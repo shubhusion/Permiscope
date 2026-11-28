@@ -4,6 +4,7 @@ const REPO = 'https://github.com/shubhusion/Permiscope';
 const NPM = 'https://www.npmjs.com/package/permiscope';
 const CONSOLE = '#/console/overview';
 const DOCS = `${REPO}/blob/main/docs/README.md`;
+const START = `${REPO}/blob/main/docs/getting-started.md`;
 const HOOKS = `${REPO}/blob/main/docs/hooks.md`;
 
 interface FixtureStats {
@@ -138,8 +139,8 @@ export default function Landing() {
               matters, and recorded with signed evidence.
             </p>
             <div className="hero-actions">
-              <a className="btn-primary" href={CONSOLE}>TRY THE LIVE CONSOLE <span aria-hidden="true">→</span></a>
-              <a className="btn-ghost" href="#start">SEE THE QUICK START</a>
+              <a className="btn-primary" href={START}>START IN 60 SECONDS <span aria-hidden="true">→</span></a>
+              <a className="btn-ghost" href={CONSOLE}>TRY THE LIVE CONSOLE</a>
             </div>
             <p className="hero-note">
               Cooperative governance, not a sandbox: it governs actions routed through its
@@ -176,6 +177,24 @@ export default function Landing() {
             <div className="scope-stamp" aria-hidden="true">SIGNED EVIDENCE</div>
           </div>
         </section>
+
+        <ol className="steps" aria-label="Three steps to a governed action">
+          <li>
+            <span>01 · INSTALL</span>
+            <code>npm install permiscope@2.1.0</code>
+            <p>One package, no agent framework changes.</p>
+          </li>
+          <li>
+            <span>02 · GOVERN</span>
+            <code>await gate.act(...)</code>
+            <p>Route one action through the default policy.</p>
+          </li>
+          <li>
+            <span>03 · VERIFY</span>
+            <code>npx permiscope --demo</code>
+            <p>See an allow, a block and the audit trail.</p>
+          </li>
+        </ol>
 
         <section className="stat-strip" id="evidence" aria-label="Live project evidence">
           <div>

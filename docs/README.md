@@ -2,8 +2,9 @@
 
 Start with the [README](../README.md) for the pitch, quick start and security configuration. This index groups the detailed guides by what you are trying to do.
 
-## Understand
+## Start here
 
+- [Getting started](./getting-started.md) — install, govern one action, choose an integration, troubleshoot
 - [Core concepts](./core-concepts.md) — actions, scopes, decisions and approvals
 - [Security model](./security-model.md) — threat model and fail-closed behavior
 - [Limitations](./limitations.md) — what Permiscope does **not** protect
