@@ -138,7 +138,7 @@ const DECISIONS = [
   { verb: 'run_command', detail: 'curl -d @id_rsa', outcome: 'BLOCK', tone: 'block' },
 ];
 
-function InstallTabs() {
+function InstallTabs({ idPrefix }: { idPrefix: string }) {
   const managers = Object.keys(INSTALL) as Manager[];
   const [active, setActive] = useState<Manager>('npm');
 
@@ -148,7 +148,7 @@ function InstallTabs() {
     const step = event.key === 'ArrowRight' ? 1 : managers.length - 1;
     const next = managers[(index + step) % managers.length];
     setActive(next);
-    document.getElementById(`install-tab-${next}`)?.focus();
+    document.getElementById(`${idPrefix}-tab-${next}`)?.focus();
   };
 
   return (
@@ -159,8 +159,8 @@ function InstallTabs() {
             key={manager}
             type="button"
             role="tab"
-            id={`install-tab-${manager}`}
-            aria-controls="install-panel"
+            id={`${idPrefix}-tab-${manager}`}
+            aria-controls={`${idPrefix}-panel`}
             aria-selected={active === manager}
             tabIndex={active === manager ? 0 : -1}
             onClick={() => setActive(manager)}
@@ -173,8 +173,8 @@ function InstallTabs() {
       <div
         className="cmd-panel"
         role="tabpanel"
-        id="install-panel"
-        aria-labelledby={`install-tab-${active}`}
+        id={`${idPrefix}-panel`}
+        aria-labelledby={`${idPrefix}-tab-${active}`}
         tabIndex={0}
       >
         <code>{INSTALL[active]}</code>
@@ -218,10 +218,7 @@ export default function Landing() {
               matters, and recorded with signed evidence.
             </p>
             <div className="hero-terminal" aria-label="Quick start commands">
-              <div className="hero-terminal-line">
-                <code><span aria-hidden="true">$ </span>{INSTALL.npm}</code>
-                <CopyButton text={INSTALL.npm} label="Copy install command" />
-              </div>
+              <InstallTabs idPrefix="hero-install" />
               <div className="hero-terminal-line">
                 <code><span aria-hidden="true">$ </span>{DEMO_COMMAND}</code>
                 <CopyButton text={DEMO_COMMAND} label="Copy demo command" />
@@ -232,6 +229,7 @@ export default function Landing() {
                 COPY PROMPT
               </CopyButton>
               <a className="btn-ghost" href={CONSOLE}>TRY THE LIVE CONSOLE</a>
+              <a className="hero-inline-link" href={NPM} target="_blank" rel="noreferrer">VIEW ON NPM ↗</a>
               <a className="hero-inline-link" href={START}>60-SECOND GUIDE ↗</a>
             </div>
             <p className="hero-star">
@@ -367,7 +365,7 @@ export default function Landing() {
               Install the package, point your agent's executable actions at the adapter,
               and let the default policy deny everything that is not explicitly safe.
             </p>
-            <InstallTabs />
+            <InstallTabs idPrefix="quick-install" />
             <a className="btn-ghost" href={`${REPO}#integration-guide`} target="_blank" rel="noreferrer">FULL INTEGRATION GUIDE ↗</a>
           </div>
           <div className="code-panel">

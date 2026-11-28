@@ -94,6 +94,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #149 | Conversion-first hero and discovery metadata |
 | #151 | Evergreen copyable install commands |
 | #152 | Self-contained agent setup prompt |
+| #153 | Hero package-manager choice and copy announcements |
 
 ## Next
 

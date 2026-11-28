@@ -29,7 +29,10 @@ test('hero command buttons copy the install and demo commands', async ({ page, c
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
 
-  await page.getByRole('button', { name: /Copy install command/i }).click();
+  await page
+    .locator('.hero-terminal')
+    .getByRole('button', { name: /Copy npm install command/i })
+    .click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     'npm install permiscope@latest',
   );
@@ -44,13 +47,14 @@ test('install tabs and copy buttons work with the keyboard', async ({ page, cont
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
 
-  await page.getByRole('tab', { name: 'pnpm' }).click();
-  await expect(page.getByRole('tab', { name: 'pnpm' })).toHaveAttribute('aria-selected', 'true');
+  const quickstart = page.locator('#start');
+  await quickstart.getByRole('tab', { name: 'pnpm' }).click();
+  await expect(quickstart.getByRole('tab', { name: 'pnpm' })).toHaveAttribute('aria-selected', 'true');
 
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'yarn' })).toHaveAttribute('aria-selected', 'true');
+  await expect(quickstart.getByRole('tab', { name: 'yarn' })).toHaveAttribute('aria-selected', 'true');
 
-  await page.getByRole('button', { name: /Copy yarn install command/i }).click();
+  await quickstart.getByRole('button', { name: /Copy yarn install command/i }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain('yarn add permiscope@latest');
 });

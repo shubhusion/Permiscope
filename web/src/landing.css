@@ -134,6 +134,9 @@
 }
 .hero-terminal-line + .hero-terminal-line { border-top: 1px solid var(--line); }
 .hero-terminal-line code { color: var(--cyan); font-size: 12px; overflow-wrap: anywhere; }
+.hero-terminal .cmd-block { width: 100%; }
+.hero-terminal .cmd-panel { margin: 0; padding: 10px 14px; border: 0; background: transparent; }
+.hero-terminal .cmd-panel + .hero-terminal-line { border-top: 1px solid var(--line); }
 
 .hero-prompt-copy.btn-primary,
 .landing .hero-prompt-copy.copy-btn {
@@ -340,6 +343,18 @@
   white-space: nowrap;
 }
 .copy-btn:hover { background: rgba(255, 176, 0, 0.12); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .agent-setup { border-top: 1px solid var(--line); background: rgba(13, 19, 22, 0.5); }
 .prompt-block { width: min(100%, 860px); margin: 0 auto 28px; border: 1px solid var(--line-bright); background: var(--panel); text-align: left; }
