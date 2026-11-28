@@ -10,16 +10,16 @@ const START = `${REPO}/blob/main/docs/getting-started.md`;
 const HOOKS = `${REPO}/blob/main/docs/hooks.md`;
 
 const INSTALL = {
-  npm: 'npm install permiscope@2.1.0',
-  pnpm: 'pnpm add permiscope@2.1.0',
-  yarn: 'yarn add permiscope@2.1.0',
-  bun: 'bun add permiscope@2.1.0',
+  npm: 'npm install permiscope@latest',
+  pnpm: 'pnpm add permiscope@latest',
+  yarn: 'yarn add permiscope@latest',
+  bun: 'bun add permiscope@latest',
 } as const;
 type Manager = keyof typeof INSTALL;
 
-const AGENT_PROMPT = `Install permiscope@2.1.0 in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.`;
+const AGENT_PROMPT = `Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.`;
 
-const DEMO_COMMAND = 'npx permiscope --demo';
+const DEMO_COMMAND = 'npx permiscope@latest --demo';
 
 const TS_SNIPPET = `import { PermiscopeAdapter } from 'permiscope';
 

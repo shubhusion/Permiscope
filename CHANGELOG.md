@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Copyable install, demo and agent-prompt commands now use `@latest` so the live site never goes stale after a release; pinned versions remain documented for reproducible CI (#151).
+
 ### Added
 
 - Conversion-first hero with copyable install and demo commands, agent-prompt copy action and a post-demo star ask; favicon, canonical URL, Open Graph/Twitter image, aligned GitHub/npm metadata and README npm badge (#149).

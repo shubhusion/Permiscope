@@ -31,12 +31,12 @@ test('hero command buttons copy the install and demo commands', async ({ page, c
 
   await page.getByRole('button', { name: /Copy install command/i }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
-    'npm install permiscope@2.1.0',
+    'npm install permiscope@latest',
   );
 
   await page.getByRole('button', { name: /Copy demo command/i }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
-    'npx permiscope --demo',
+    'npx permiscope@latest --demo',
   );
 });
 
@@ -52,5 +52,5 @@ test('install tabs and copy buttons work with the keyboard', async ({ page, cont
 
   await page.getByRole('button', { name: /Copy yarn install command/i }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toContain('yarn add permiscope@2.1.0');
+  expect(copied).toContain('yarn add permiscope@latest');
 });
