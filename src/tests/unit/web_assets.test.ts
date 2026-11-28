@@ -29,7 +29,7 @@ describeBuilt('built web assets', () => {
       .map((name) => fs.readFileSync(path.join(assetsDir, name), 'utf-8'))
       .join('');
     expect(content).toContain('Governed');
-    expect(content).toContain('Copy install command');
+    expect(content).toContain('install command');
     expect(content).toContain('Copy demo command');
     expect(content).toContain('Star the repo on GitHub');
     expect(content).toContain('Copy agent setup prompt');

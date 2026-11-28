@@ -52,6 +52,7 @@ See the [migration guide](./docs/migration.md#1x--20) for upgrade steps.
 
 ### Changed
 
+- Hero install block now offers all four package managers and a direct npm link; copy buttons announce success through a live region (#153).
 - Hardened the Playwright runner (bounded workers, 60s timeouts, one CI retry) and suppressed expected fail-closed log noise in unit tests without hiding real errors.
 - Split `ExecutionGateway.run` into focused helpers; no behavior change (#93).
 - Made the approval TTL regression test deterministic on loaded CI runners (#93).

@@ -33,6 +33,9 @@ export default function CopyButton({ text, label, className = '', children }: Co
       onClick={() => void copy()}
     >
       {copied ? 'COPIED' : (children ?? 'COPY')}
+      <span className="sr-only" aria-live="polite">
+        {copied ? `${label} copied to clipboard` : ''}
+      </span>
     </button>
   );
 }
