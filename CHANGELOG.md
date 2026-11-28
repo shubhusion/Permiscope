@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Copyable install, demo and agent-prompt commands now use `@latest` so the live site never goes stale after a release; pinned versions remain documented for reproducible CI (#151).
+- The agent setup prompt is self-contained: it embeds valid Claude Code, Cursor and Codex hook configs so an offline agent can complete setup without fetching examples (#152).
 
 ### Added
 
@@ -51,6 +52,7 @@ See the [migration guide](./docs/migration.md#1x--20) for upgrade steps.
 
 ### Changed
 
+- Hardened the Playwright runner (bounded workers, 60s timeouts, one CI retry) and suppressed expected fail-closed log noise in unit tests without hiding real errors.
 - Split `ExecutionGateway.run` into focused helpers; no behavior change (#93).
 - Made the approval TTL regression test deterministic on loaded CI runners (#93).
 - Split JWT verification into decode/signature/claims/principal helpers; no behavior change (#95).

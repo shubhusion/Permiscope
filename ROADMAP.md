@@ -93,6 +93,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #147 | One-click onboarding with copyable commands and agent prompt |
 | #149 | Conversion-first hero and discovery metadata |
 | #151 | Evergreen copyable install commands |
+| #152 | Self-contained agent setup prompt |
 
 ## Next
 
