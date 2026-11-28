@@ -29,7 +29,9 @@ describeBuilt('built web assets', () => {
       .map((name) => fs.readFileSync(path.join(assetsDir, name), 'utf-8'))
       .join('');
     expect(content).toContain('Governed');
-    expect(content).toContain('START IN 60 SECONDS');
+    expect(content).toContain('Copy install command');
+    expect(content).toContain('Copy demo command');
+    expect(content).toContain('Star the repo on GitHub');
     expect(content).toContain('Copy agent setup prompt');
     expect(content).toContain('pnpm add permiscope@2.1.0');
     expect(content).toContain('TRY THE LIVE CONSOLE');

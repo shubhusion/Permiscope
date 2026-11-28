@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 interface CopyButtonProps {
   text: string;
   label: string;
   className?: string;
+  children?: ReactNode;
 }
 
-export default function CopyButton({ text, label, className = '' }: CopyButtonProps) {
+export default function CopyButton({ text, label, className = '', children }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   const copy = async (): Promise<void> => {
@@ -23,10 +25,14 @@ export default function CopyButton({ text, label, className = '' }: CopyButtonPr
     <button
       type="button"
       className={`copy-btn ${className}`.trim()}
-      aria-label={copied ? `${label}, copied` : label}
+      aria-label={
+        copied
+          ? `${label}, copied`
+          : `${label} — ${typeof children === 'string' ? children : 'COPY'}`
+      }
       onClick={() => void copy()}
     >
-      {copied ? 'COPIED' : 'COPY'}
+      {copied ? 'COPIED' : (children ?? 'COPY')}
     </button>
   );
 }
