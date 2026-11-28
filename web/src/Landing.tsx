@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import CopyButton from './CopyButton';
 
 const REPO = 'https://github.com/shubhusion/Permiscope';
 const NPM = 'https://www.npmjs.com/package/permiscope';
@@ -6,6 +8,25 @@ const CONSOLE = '#/console/overview';
 const DOCS = `${REPO}/blob/main/docs/README.md`;
 const START = `${REPO}/blob/main/docs/getting-started.md`;
 const HOOKS = `${REPO}/blob/main/docs/hooks.md`;
+
+const INSTALL = {
+  npm: 'npm install permiscope@2.1.0',
+  pnpm: 'pnpm add permiscope@2.1.0',
+  yarn: 'yarn add permiscope@2.1.0',
+  bun: 'bun add permiscope@2.1.0',
+} as const;
+type Manager = keyof typeof INSTALL;
+
+const AGENT_PROMPT = `Install permiscope@2.1.0 in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.`;
+
+const TS_SNIPPET = `import { PermiscopeAdapter } from 'permiscope';
+
+const gate = new PermiscopeAdapter();
+
+const content = await gate.act('run_command', {
+  command: 'echo hello',
+});
+// -> "hello"`;
 
 interface FixtureStats {
   passed: number;
@@ -106,6 +127,52 @@ const DECISIONS = [
   { verb: 'run_command', detail: 'curl -d @id_rsa', outcome: 'BLOCK', tone: 'block' },
 ];
 
+function InstallTabs() {
+  const managers = Object.keys(INSTALL) as Manager[];
+  const [active, setActive] = useState<Manager>('npm');
+
+  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const step = event.key === 'ArrowRight' ? 1 : managers.length - 1;
+    const next = managers[(index + step) % managers.length];
+    setActive(next);
+    document.getElementById(`install-tab-${next}`)?.focus();
+  };
+
+  return (
+    <div className="cmd-block">
+      <div className="cmd-tabs" role="tablist" aria-label="Package manager">
+        {managers.map((manager, index) => (
+          <button
+            key={manager}
+            type="button"
+            role="tab"
+            id={`install-tab-${manager}`}
+            aria-controls="install-panel"
+            aria-selected={active === manager}
+            tabIndex={active === manager ? 0 : -1}
+            onClick={() => setActive(manager)}
+            onKeyDown={(event) => move(event, index)}
+          >
+            {manager}
+          </button>
+        ))}
+      </div>
+      <div
+        className="cmd-panel"
+        role="tabpanel"
+        id="install-panel"
+        aria-labelledby={`install-tab-${active}`}
+        tabIndex={0}
+      >
+        <code>{INSTALL[active]}</code>
+        <CopyButton text={INSTALL[active]} label={`Copy ${active} install command`} />
+      </div>
+    </div>
+  );
+}
+
 export default function Landing() {
   const stats = useFixtureStats();
 
@@ -119,6 +186,7 @@ export default function Landing() {
         <nav aria-label="Landing sections">
           <a href="#how">How it works</a>
           <a href="#hosts">Hooks</a>
+          <a href="#agent">Agent setup</a>
           <a href="#start">Quick start</a>
           <a href="#evidence">Evidence</a>
           <a href={CONSOLE}>Console</a>
@@ -248,6 +316,22 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="agent-setup" id="agent">
+          <div className="section-head">
+            <p className="eyebrow">LET YOUR AGENT DO IT</p>
+            <h2>Paste one prompt. Keep reviewing the diff.</h2>
+            <p>The agent installs the package, detects your host, writes the hook config and runs the demo. Nothing is committed.</p>
+          </div>
+          <div className="prompt-block">
+            <div className="code-head"><span>AGENT PROMPT</span><span>claude · cursor · codex</span></div>
+            <pre><code>{AGENT_PROMPT}</code></pre>
+            <div className="code-actions">
+              <CopyButton text={AGENT_PROMPT} label="Copy agent setup prompt" />
+            </div>
+          </div>
+          <a className="btn-ghost" href={START}>MANUAL SETUP GUIDE ↗</a>
+        </section>
+
         <section className="quickstart" id="start">
           <div className="quickstart-copy">
             <p className="eyebrow">QUICK START</p>
@@ -256,20 +340,15 @@ export default function Landing() {
               Install the package, point your agent's executable actions at the adapter,
               and let the default policy deny everything that is not explicitly safe.
             </p>
+            <InstallTabs />
             <a className="btn-ghost" href={`${REPO}#integration-guide`} target="_blank" rel="noreferrer">FULL INTEGRATION GUIDE ↗</a>
           </div>
           <div className="code-panel">
             <div className="code-head"><span>TERMINAL</span><span>node 24+</span></div>
-            <pre><code>{`npm install permiscope
-
-import { PermiscopeAdapter } from 'permiscope';
-
-const gate = new PermiscopeAdapter();
-
-const content = await gate.act('run_command', {
-  command: 'echo hello',
-});
-// -> "hello"`}</code></pre>
+            <pre><code>{TS_SNIPPET}</code></pre>
+            <div className="code-actions">
+              <CopyButton text={TS_SNIPPET} label="Copy TypeScript example" />
+            </div>
           </div>
         </section>
 

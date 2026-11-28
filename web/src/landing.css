@@ -272,6 +272,48 @@
 .steps code { display: block; margin: 12px 0 8px; color: var(--cyan); font-size: 12px; }
 .steps p { margin: 0; color: var(--muted); font-size: 12px; }
 
+.cmd-block { width: min(100%, 420px); text-align: left; }
+.cmd-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.cmd-tabs button {
+  padding: 7px 12px;
+  border: 1px solid var(--line-bright);
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.cmd-tabs button[aria-selected='true'] { background: var(--amber); color: #070b0d; border-color: var(--amber); font-weight: 600; }
+.cmd-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-bright);
+  background: var(--bg);
+}
+.cmd-panel code { color: var(--cyan); font-size: 12px; }
+
+.copy-btn {
+  padding: 7px 12px;
+  border: 1px solid var(--amber);
+  background: transparent;
+  color: var(--amber);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.copy-btn:hover { background: rgba(255, 176, 0, 0.12); }
+
+.agent-setup { border-top: 1px solid var(--line); background: rgba(13, 19, 22, 0.5); }
+.prompt-block { width: min(100%, 860px); margin: 0 auto 28px; border: 1px solid var(--line-bright); background: var(--panel); text-align: left; }
+.prompt-block pre { margin: 0; padding: 24px; overflow-x: auto; color: #cfe0e4; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
+.code-actions { display: flex; justify-content: flex-end; padding: 0 24px 18px; }
+.quickstart .code-panel .code-actions { padding-top: 12px; }
+
 .stat-strip {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -439,6 +481,7 @@
   .stat-strip, .steps { grid-template-columns: 1fr; }
   .stat-strip > div { border-right: 0; border-bottom: 1px solid var(--line); }
   .steps li { border-right: 0; border-bottom: 1px solid var(--line); }
+  .cmd-panel { flex-direction: column; align-items: flex-start; }
   .feature-grid { grid-template-columns: 1fr; }
   .decision-row { grid-template-columns: 1fr; gap: 6px; }
   .scope-stamp { display: none; }

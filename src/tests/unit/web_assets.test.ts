@@ -30,6 +30,8 @@ describeBuilt('built web assets', () => {
       .join('');
     expect(content).toContain('Governed');
     expect(content).toContain('START IN 60 SECONDS');
+    expect(content).toContain('Copy agent setup prompt');
+    expect(content).toContain('pnpm add permiscope@2.1.0');
     expect(content).toContain('TRY THE LIVE CONSOLE');
     expect(content).toContain('Works with the agent you already use');
     expect(content).toContain('permiscope hook codex');

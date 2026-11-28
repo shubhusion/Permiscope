@@ -90,6 +90,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #141 | WCAG 2.2 AA gate for the web UI ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
 | #143 | Centered, problem-led landing composition |
 | #145 | User-first README and Getting Started guide |
+| #147 | One-click onboarding with copyable commands and agent prompt |
 
 ## Next
 
