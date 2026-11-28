@@ -13,7 +13,7 @@ which integration you need, jump to [choose your path](#choose-your-path).
 ## 1. See it work (60 seconds)
 
 ```bash
-npx permiscope --demo
+npx permiscope@latest --demo
 ```
 
 Expected outline:
@@ -29,10 +29,10 @@ a demo; hosts require a secret in production ([security configuration](../README
 ## 2. Govern one action in your code
 
 ```bash
-npm install permiscope@2.1.0
-# or: pnpm add permiscope@2.1.0
-# or: yarn add permiscope@2.1.0
-# or: bun add permiscope@2.1.0
+npm install permiscope@latest
+# or: pnpm add permiscope@latest
+# or: yarn add permiscope@latest
+# or: bun add permiscope@latest
 ```
 
 ```typescript
@@ -60,7 +60,7 @@ Copy this into Claude Code, Cursor or Codex. It installs the package, detects th
 writes the matching hook config, runs the demo, and leaves changes uncommitted:
 
 ```text
-Install permiscope@2.1.0 in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.
+Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.
 ```
 
 Manual alternative: [native hooks](./hooks.md) and the

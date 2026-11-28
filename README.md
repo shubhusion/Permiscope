@@ -18,8 +18,8 @@ see the [trust boundary](#trust-boundary) below.
 ## Try it in 60 seconds
 
 ```bash
-npm install permiscope@2.1.0
-npx permiscope --demo
+npm install permiscope@latest
+npx permiscope@latest --demo
 ```
 
 The demo shows one allowed command and one blocked command:
@@ -31,6 +31,9 @@ The demo shows one allowed command and one blocked command:
 
 That is the whole model: actions flow through a gateway; the default policy allows a small
 set of safe commands and denies everything else. Need a human? The scope decides.
+
+For reproducible CI, pin a version instead of `@latest`, for example
+`npm install permiscope@2.1.0`.
 
 > Requires Node.js 24+ and npm 10+. The package ships CommonJS and ESM builds.
 > Upgrading from 1.x? Read the [migration guide](./docs/migration.md#1x--20) first.
@@ -62,7 +65,7 @@ Copy this prompt into Claude Code, Cursor or Codex. It installs the package, det
 host, writes the matching hook config, runs the demo and leaves the diff for you to review:
 
 ```text
-Install permiscope@2.1.0 in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.
+Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.
 ```
 
 Prefer doing it yourself? The guide includes

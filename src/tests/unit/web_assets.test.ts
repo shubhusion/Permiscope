@@ -33,7 +33,7 @@ describeBuilt('built web assets', () => {
     expect(content).toContain('Copy demo command');
     expect(content).toContain('Star the repo on GitHub');
     expect(content).toContain('Copy agent setup prompt');
-    expect(content).toContain('pnpm add permiscope@2.1.0');
+    expect(content).toContain('pnpm add permiscope@latest');
     expect(content).toContain('TRY THE LIVE CONSOLE');
     expect(content).toContain('Works with the agent you already use');
     expect(content).toContain('permiscope hook codex');
