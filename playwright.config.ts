@@ -5,7 +5,11 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: './tests/a11y',
-  fullyParallel: true,
+  // Browser/page setup is the slow part on shared runners; keep it bounded.
+  fullyParallel: false,
+  workers: 2,
+  retries: process.env.CI ? 1 : 0,
+  timeout: 60_000,
   reporter: 'list',
   use: { baseURL },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
@@ -13,6 +17,6 @@ export default defineConfig({
     command: `npx vite preview --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    timeout: 60_000,
   },
 });

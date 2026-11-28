@@ -60,7 +60,16 @@ Copy this into Claude Code, Cursor or Codex. It installs the package, detects th
 writes the matching hook config, runs the demo, and leaves changes uncommitted:
 
 ```text
-Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.
+Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
+
+Claude Code (.claude/settings.json):
+{"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Write|Edit|Read|WebFetch","hooks":[{"type":"command","command":"npx","args":["-y","permiscope@latest","hook"],"timeout":30}]}]}}
+
+Cursor (.cursor/hooks.json):
+{"version":1,"hooks":{"beforeShellExecution":[{"command":"npx -y permiscope@latest hook cursor","matcher":"curl|wget|rm|npm|git|node|python","timeout":30,"failClosed":true}],"beforeReadFile":[{"command":"npx -y permiscope@latest hook cursor","failClosed":true}],"preToolUse":[{"command":"npx -y permiscope@latest hook cursor","matcher":"Shell|Read|Write|Edit|Delete|Grep|MCP:","failClosed":true}]}}
+
+Codex (.codex/hooks.json):
+{"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex"}]}]}}
 ```
 
 Manual alternative: [native hooks](./hooks.md) and the

@@ -5,6 +5,7 @@ module.exports = {
   verbose: true,
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.test.ts'],
+  setupFiles: ['<rootDir>/src/tests/console-setup.ts'],
   // Keep workers bounded: several suites share temp directories and lockfiles,
   // and unconstrained workers make CI flaky on small runners.
   maxWorkers: 2,
