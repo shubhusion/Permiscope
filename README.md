@@ -3,6 +3,7 @@
   <h1>Permiscope</h1>
   <p><b>Governed side effects for cooperative agents</b></p>
   <p>
+    <a href="https://www.npmjs.com/package/permiscope"><img src="https://img.shields.io/npm/v/permiscope.svg?style=for-the-badge" alt="npm version"></a>
     <img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge" alt="License">
     <img src="https://img.shields.io/badge/status-alpha-orange.svg?style=for-the-badge" alt="Status">
     <img src="https://img.shields.io/badge/node-24%2B-green.svg?style=for-the-badge" alt="Node 24+">

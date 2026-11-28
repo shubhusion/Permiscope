@@ -25,6 +25,21 @@ test('the skip link is the first keyboard stop on the landing page', async ({ pa
   await expect(page.getByRole('link', { name: /skip to main content/i })).toBeFocused();
 });
 
+test('hero command buttons copy the install and demo commands', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+
+  await page.getByRole('button', { name: /Copy install command/i }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    'npm install permiscope@2.1.0',
+  );
+
+  await page.getByRole('button', { name: /Copy demo command/i }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    'npx permiscope --demo',
+  );
+});
+
 test('install tabs and copy buttons work with the keyboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');

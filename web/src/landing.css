@@ -110,9 +110,42 @@
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: 14px;
-  margin-top: 36px;
+  margin-top: 22px;
 }
+
+.hero-terminal {
+  width: min(100%, 520px);
+  margin: 32px auto 0;
+  padding: 8px 0;
+  border: 1px solid var(--line-bright);
+  background: var(--panel);
+  text-align: left;
+}
+
+.hero-terminal-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+}
+.hero-terminal-line + .hero-terminal-line { border-top: 1px solid var(--line); }
+.hero-terminal-line code { color: var(--cyan); font-size: 12px; overflow-wrap: anywhere; }
+
+.hero-prompt-copy.btn-primary,
+.landing .hero-prompt-copy.copy-btn {
+  background: var(--amber);
+  color: #070b0d;
+  border-color: var(--amber);
+  font-weight: 600;
+}
+
+.hero-inline-link { color: var(--cyan); font-size: 11px; text-underline-offset: 3px; }
+.hero-star { margin: 18px 0 0; color: var(--muted); font-size: 11px; }
+.hero-star a { color: var(--amber); text-underline-offset: 3px; }
 
 .btn-primary,
 .btn-ghost {

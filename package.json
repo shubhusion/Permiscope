@@ -1,7 +1,7 @@
 {
   "name": "permiscope",
   "version": "2.1.0",
-  "description": "The Trust Layer for AI Agents - Secure gateway for autonomous tools.",
+  "description": "Governed side effects for cooperative agents: policy, human approval and signed audit evidence.",
   "main": "dist/index.js",
   "bin": {
     "permiscope": "dist/cli/index.js"
@@ -41,7 +41,13 @@
     "policy-engine",
     "automation-security",
     "governance",
-    "ai-safety"
+    "ai-safety",
+    "claude-code",
+    "cursor",
+    "codex",
+    "mcp",
+    "agent-hooks",
+    "audit-log"
   ],
   "author": "Shubham Sharma <shubham27.sharma03@gmail.com>",
   "license": "MIT",
@@ -49,7 +55,7 @@
     "type": "git",
     "url": "git+https://github.com/shubhusion/permiscope.git"
   },
-  "homepage": "https://github.com/shubhusion/permiscope",
+  "homepage": "https://shubhusion.github.io/Permiscope/",
   "bugs": {
     "url": "https://github.com/shubhusion/permiscope/issues"
   },

@@ -19,6 +19,8 @@ type Manager = keyof typeof INSTALL;
 
 const AGENT_PROMPT = `Install permiscope@2.1.0 in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.`;
 
+const DEMO_COMMAND = 'npx permiscope --demo';
+
 const TS_SNIPPET = `import { PermiscopeAdapter } from 'permiscope';
 
 const gate = new PermiscopeAdapter();
@@ -206,10 +208,26 @@ export default function Landing() {
               file write and API call is checked against policy, paused for a human when it
               matters, and recorded with signed evidence.
             </p>
-            <div className="hero-actions">
-              <a className="btn-primary" href={START}>START IN 60 SECONDS <span aria-hidden="true">→</span></a>
-              <a className="btn-ghost" href={CONSOLE}>TRY THE LIVE CONSOLE</a>
+            <div className="hero-terminal" aria-label="Quick start commands">
+              <div className="hero-terminal-line">
+                <code><span aria-hidden="true">$ </span>{INSTALL.npm}</code>
+                <CopyButton text={INSTALL.npm} label="Copy install command" />
+              </div>
+              <div className="hero-terminal-line">
+                <code><span aria-hidden="true">$ </span>{DEMO_COMMAND}</code>
+                <CopyButton text={DEMO_COMMAND} label="Copy demo command" />
+              </div>
             </div>
+            <div className="hero-actions">
+              <CopyButton text={AGENT_PROMPT} label="Copy agent setup prompt" className="hero-prompt-copy">
+                COPY PROMPT
+              </CopyButton>
+              <a className="btn-ghost" href={CONSOLE}>TRY THE LIVE CONSOLE</a>
+              <a className="hero-inline-link" href={START}>60-SECOND GUIDE ↗</a>
+            </div>
+            <p className="hero-star">
+              Found it useful? <a href={REPO} target="_blank" rel="noreferrer">Star the repo on GitHub ↗</a>
+            </p>
             <p className="hero-note">
               Cooperative governance, not a sandbox: it governs actions routed through its
               gateway and cannot stop direct <code>fs</code> calls or spawned processes.{' '}

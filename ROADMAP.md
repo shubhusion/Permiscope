@@ -91,6 +91,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #143 | Centered, problem-led landing composition |
 | #145 | User-first README and Getting Started guide |
 | #147 | One-click onboarding with copyable commands and agent prompt |
+| #149 | Conversion-first hero and discovery metadata |
 
 ## Next
 
