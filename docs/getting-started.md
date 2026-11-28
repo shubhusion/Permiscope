@@ -1,0 +1,100 @@
+# Getting started
+
+This page gets you from zero to one governed action in a few minutes. If you already know
+which integration you need, jump to [choose your path](#choose-your-path).
+
+## Before you start
+
+- Node.js 24+ and npm 10+
+- A project where an agent can call your code (TypeScript/JavaScript, or any language via
+  the sidecar)
+- No credentials are needed for the demo or the default TypeScript adapter
+
+## 1. See it work (60 seconds)
+
+```bash
+npx permiscope --demo
+```
+
+Expected outline:
+
+```text
+✔ ALLOWED: echo "Hello World"  -> "Hello World"
+🛡️ BLOCKED BY POLICY: rm -rf /
+```
+
+You may see a local warning that `PERMISCOPE_AUDIT_SECRET` is not set. That is expected for
+a demo; hosts require a secret in production ([security configuration](../README.md#security-configuration)).
+
+## 2. Govern one action in your code
+
+```bash
+npm install permiscope@2.1.0
+```
+
+```typescript
+import { PermiscopeAdapter } from 'permiscope';
+
+const gate = new PermiscopeAdapter();
+
+const result = await gate.act('run_command', {
+  command: 'echo hello',
+});
+// -> "hello"
+```
+
+Now try `npm test` (allowed) and `rm -r -f /` (blocked). The default policy allows only
+`echo`, `pwd`, `git status`, `git diff`, `git log`, `git show`, `git rev-parse` and
+`npm test`, and confines file actions to the workspace and temp directory.
+
+**What just happened:** the gateway evaluated the action, wrote a signed INTENT record
+before execution, ran the command as argv without a shell, then wrote a RESULT record.
+See [the execution gateway](./execution-gateway.md) and [audit logging](./audit-logging.md).
+
+## 3. Choose your path
+
+| Your situation | Next read |
+|---|---|
+| You have a TypeScript agent loop | [Integrations](./integrations.md) and `PermiscopeAdapter.wrap()` |
+| You use LangChain, CrewAI or another framework | [Framework examples](../examples/README.md) |
+| You use Claude Code, Cursor or Codex | [Native hooks](./hooks.md) and the [copy-paste configs](../examples/README.md) |
+| Your agent is not written in TypeScript | [HTTP sidecar](./integrations.md) |
+| Your agent calls MCP tools | [MCP governor](./integrations.md) |
+| You need Python | [Python SDK](../python/README.md) |
+| You want to check the security claims first | [Security model](./security-model.md) and [limitations](./limitations.md) |
+
+## 4. Add guardrails deliberately
+
+Start from the default policy and add only what your agent needs:
+
+```typescript
+import { PermiscopeAdapter, defaultPolicy } from 'permiscope';
+
+const gate = new PermiscopeAdapter({
+  policy: {
+    scopes: [
+      ...defaultPolicy.scopes,
+      { actionName: 'call_api', decision: 'REQUIRE_APPROVAL' },
+    ],
+  },
+});
+```
+
+A `REQUIRE_APPROVAL` scope pauses the action for a verified principal and a single-use,
+TTL-bound human decision. See [approvals](./approvals-workflow.md) and
+[policy engine](./policy-engine.md).
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `GUARDRAIL_COMMAND_NOT_ALLOWED` | Command is outside the executable allowlist | Add the command to `allowedCommands` in your own scope; see [policy engine](./policy-engine.md#command-allowlist) |
+| `GUARDRAIL_PATH` | Path is outside the workspace/temp roots or resolves through a symlink | Use an in-workspace path or add explicit `allowedPaths` |
+| An approval never seems to apply | Grants are single-use and expire | Request approval again for the next action |
+| `PERMISCOPE_AUDIT_SECRET` warning | No signing secret is configured | Set it in production; see [security configuration](../README.md#security-configuration) |
+| Dashboard returns 401 | `PERMISCOPE_DASHBOARD_TOKEN` is unset or wrong | Set the token and send `Authorization: Bearer <token>` |
+| A hook does not fire | Host has not trusted the hook, or matcher excludes the tool | See [hook setup](./hooks.md) and the host's `/hooks` review |
+| `EBADENGINE` on install | Node is older than 24 | Upgrade to Node 24 or 26 |
+
+If something still does not work, open a question issue with your Node version, integration
+path, expected decision and actual `reasonCode`. Do not post credentials or bearer tokens.
