@@ -41,31 +41,40 @@ function useFixtureStats(): FixtureStats | null {
   return stats;
 }
 
-const FEATURES = [
+const PROBLEMS = [
   {
     number: '01',
-    title: 'Policy as code',
-    body: 'Typed scopes decide ALLOW, BLOCK or REQUIRE_APPROVAL. Paths are canonical and contained; commands are parsed and matched against an executable allowlist — never a shell string.',
+    risk: 'An agent tries “rm -r -f /”',
+    answer: 'Blocked before it runs',
+    detail:
+      'Commands are parsed into argv and matched against an executable allowlist. Operators, substitution and interpreters fail closed.',
   },
   {
     number: '02',
-    title: 'Approvals that expire',
-    body: 'Sensitive actions pause for a human. Grants are single-use and TTL-bound, so one decision never becomes an hour of silent replays.',
+    risk: 'One approval covers a thousand calls',
+    answer: 'One grant, one action',
+    detail:
+      'Sensitive actions pause for a human. Grants are single-use and TTL-bound, so consent cannot be replayed.',
   },
   {
     number: '03',
-    title: 'Signed evidence',
-    body: 'Every intent and result is written before and after execution, linked by hash and HMAC. Segment heads make tail truncation visible to verifiers.',
+    risk: 'You need to prove what happened',
+    answer: 'Signed evidence, not a screenshot',
+    detail:
+      'Intent and result records are hash-linked and HMAC-signed. Segment heads make tail truncation visible to verifiers.',
   },
   {
     number: '04',
-    title: 'One gate, many runtimes',
-    body: 'Use the TypeScript adapter, the HTTP sidecar, the MCP wrapper, or native hooks. The same policy engine decides in every runtime.',
+    risk: 'Every agent uses different tools',
+    answer: 'One policy engine in every runtime',
+    detail:
+      'Use the TypeScript adapter, the HTTP sidecar, the MCP wrapper, or native hooks for Claude Code, Cursor and Codex.',
   },
   {
     number: '05',
-    title: 'Measured, not asserted',
-    body: 'A versioned corpus of adversarial actions runs on every CI job. The public numbers on this page are read from the generated fixture, not typed in by hand.',
+    risk: 'Security claims without evidence',
+    answer: 'A corpus that runs on every CI job',
+    detail: 'The numbers on this page come from a generated fixture, not from hand-typed marketing copy.',
   },
 ];
 
@@ -187,14 +196,15 @@ export default function Landing() {
           <div className="section-head">
             <p className="eyebrow">WHAT YOU GET</p>
             <h2>A gate, not a promise.</h2>
-            <p>Each layer is small enough to audit and strict enough to matter.</p>
+            <p>Real agent risks, and the control that answers each one.</p>
           </div>
           <div className="feature-grid">
-            {FEATURES.map((feature, index) => (
-              <article className={`feature reveal-${(index % 3) + 1}`} key={feature.number}>
-                <span className="feature-number">{feature.number}</span>
-                <h3>{feature.title}</h3>
-                <p>{feature.body}</p>
+            {PROBLEMS.map((item, index) => (
+              <article className={`feature reveal-${(index % 3) + 1}`} key={item.number}>
+                <span className="feature-number">{item.number}</span>
+                <h3 className="feature-risk">{item.risk}</h3>
+                <p className="feature-answer">{item.answer}</p>
+                <p className="feature-detail">{item.detail}</p>
               </article>
             ))}
           </div>
