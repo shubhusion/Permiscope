@@ -30,6 +30,9 @@ a demo; hosts require a secret in production ([security configuration](../README
 
 ```bash
 npm install permiscope@2.1.0
+# or: pnpm add permiscope@2.1.0
+# or: yarn add permiscope@2.1.0
+# or: bun add permiscope@2.1.0
 ```
 
 ```typescript
@@ -50,6 +53,18 @@ Now try `npm test` (allowed) and `rm -r -f /` (blocked). The default policy allo
 **What just happened:** the gateway evaluated the action, wrote a signed INTENT record
 before execution, ran the command as argv without a shell, then wrote a RESULT record.
 See [the execution gateway](./execution-gateway.md) and [audit logging](./audit-logging.md).
+
+### Or let your agent do it
+
+Copy this into Claude Code, Cursor or Codex. It installs the package, detects the host,
+writes the matching hook config, runs the demo, and leaves changes uncommitted:
+
+```text
+Install permiscope@2.1.0 in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.
+```
+
+Manual alternative: [native hooks](./hooks.md) and the
+[config examples](../examples/README.md).
 
 ## 3. Choose your path
 

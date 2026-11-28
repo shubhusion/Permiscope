@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- One-click onboarding: copy buttons, package-manager tabs and a copyable agent setup prompt on the landing page, mirrored in README and Getting Started (#147).
 - User-first README and `docs/getting-started.md`: 60-second demo, first governed action, integration chooser and troubleshooting; landing CTA and 3-step strip point to the same path (#145).
 - Centered, problem-led landing composition: real agent risks paired with their governed outcomes, with desktop and mobile layouts verified (#143).
 - WCAG 2.2 AA gate: skip link, visible focus, sticky-header focus margins, larger targets and a Playwright+axe scan of both web routes in CI and Release workflows. See [ADR-0024](./docs/adr/0024-accessibility-gate.md) (#141).

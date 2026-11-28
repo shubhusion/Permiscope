@@ -55,6 +55,19 @@ to extend it.
 New here? Follow the [Getting Started guide](./docs/getting-started.md) for a decision tree
 and a first governed action.
 
+### Let your agent set it up
+
+Copy this prompt into Claude Code, Cursor or Codex. It installs the package, detects the
+host, writes the matching hook config, runs the demo and leaves the diff for you to review:
+
+```text
+Install permiscope@2.1.0 in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Add the matching Permiscope hook config from https://github.com/shubhusion/Permiscope/tree/main/examples to that host's config file. If a config already exists, merge the Permiscope entry and keep all other hooks. Do not commit any changes. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask me before changing anything outside the host config folder or package.json.
+```
+
+Prefer doing it yourself? The guide includes
+[manual hook setup](./docs/hooks.md) and
+[copy-paste configs](./examples/README.md).
+
 ## Choose your integration
 
 | You want to… | Use | Start here |

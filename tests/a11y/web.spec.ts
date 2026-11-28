@@ -24,3 +24,18 @@ test('the skip link is the first keyboard stop on the landing page', async ({ pa
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: /skip to main content/i })).toBeFocused();
 });
+
+test('install tabs and copy buttons work with the keyboard', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+
+  await page.getByRole('tab', { name: 'pnpm' }).click();
+  await expect(page.getByRole('tab', { name: 'pnpm' })).toHaveAttribute('aria-selected', 'true');
+
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'yarn' })).toHaveAttribute('aria-selected', 'true');
+
+  await page.getByRole('button', { name: /Copy yarn install command/i }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('yarn add permiscope@2.1.0');
+});
