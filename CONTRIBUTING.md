@@ -11,6 +11,10 @@ core, so we keep a deliberately tight change process. Please read
   **Bug report** for incorrect behaviour, and **Feature request** for new capabilities.
   They ask for the evidence, ADR, security impact and verification gates that review
   requires. Fill in every section; do not delete headings you cannot answer — write "N/A".
+- Keep labels meaningful. Planned work gets `enhancement` by default; add `security`
+  or `correctness` for boundary fixes, `docs` for documentation, `release` for publish
+  readiness, `test` for corpus/gate work, and a priority (`P0`, `P1`, `P2`). Bug reports
+  start with `bug`; feature requests start with `enhancement`.
 - Use the pull request template for every PR. It records the architecture decision,
   security impact, regression tests, actual gate results and release status.
 - For security vulnerabilities, **do not open a public issue** — use GitHub's private

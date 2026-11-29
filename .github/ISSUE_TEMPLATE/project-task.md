@@ -2,7 +2,7 @@
 name: Project task / planned work
 about: Plan a scoped change with evidence, ADR, security impact, release status and verification gates
 title: ''
-labels: ''
+labels: enhancement
 assignees: ''
 ---
 
