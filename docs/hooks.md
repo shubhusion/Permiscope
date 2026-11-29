@@ -188,11 +188,13 @@ cp -r <permiscope-repo>/plugins/opencode .opencode/plugins/permiscope
 
 OpenCode auto-loads plugins from `.opencode/plugins/` and applies config changes live.
 The hook maps permission actions (`bash`, `read`, `write`, `edit`, `webfetch`,
-`external_directory`) to governed actions and uses the shared evaluator. It never upgrades
-an approval request to `allow`. Because `opencode run --auto` approves `ask` decisions, an
-approval-required action is converted to a **deny** with instructions to rerun without
-`--auto`; this prevents silent approval of sensitive reads. Unmapped tools and external
-directory access fail closed with explicit reason codes.
+`external_directory`) to governed actions and uses the shared evaluator. Harmless host
+capabilities (`skill`, `glob`, `grep`, `subagent`, `websearch`, `question`) map to an
+allowed `host_capability` action; tools they invoke still pass through policy. It never
+upgrades an approval request to `allow`. Because `opencode run --auto` approves `ask`
+decisions, an approval-required action is converted to a **deny** with instructions to
+rerun without `--auto`; this prevents silent approval of sensitive reads. Unknown tools and
+external directory access fail closed with explicit reason codes.
 
 Verify with the [live agent smoke test](./live-agent-smoke.md): a harmless allowed command
 should proceed, while a blocked one is denied with a Permiscope reason.

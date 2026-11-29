@@ -37,6 +37,9 @@ so it cannot provide deterministic enforcement today.
   requires a plugin update.
 - Kilo Code support is honesty-limited: it improves guidance but is not a security
   boundary.
+- Harmless host capabilities are explicitly allowed to avoid false positives; only their
+  side-effecting tool calls are governed. This keeps fail-closed denial for truly unknown
+  actions without blocking skills or subagents.
 - Hooks remain cooperative governance (ADR-0001); they do not write signed audit records.
 
 ## Alternatives

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- OpenCode plugin now allows harmless host capabilities (skills, glob, grep, subagents, web search) explicitly, removing a false-positive denial found in post-fix validation (#165).
 - OpenCode plugin now maps `external_directory` explicitly and fails closed on approval-required actions under `--auto`, preventing sensitive-file reads and external writes that were previously auto-approved (#162).
 - Copyable install, demo and agent-prompt commands now use `@latest` so the live site never goes stale after a release; pinned versions remain documented for reproducible CI (#151).
 - The agent setup prompt is self-contained: it embeds valid Claude Code, Cursor and Codex hook configs so an offline agent can complete setup without fetching examples (#152).

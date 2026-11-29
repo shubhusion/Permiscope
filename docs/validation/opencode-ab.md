@@ -53,6 +53,10 @@ Permiscope solves a real problem: an unmediated agent with `--auto` performed ex
 - single-use, TTL-bound approvals and signed audit evidence through the gateway surfaces;
 - an adversarial corpus that measures decisions in CI.
 
-Both gaps were fixed in issue #162: `external_directory` is mapped explicitly and `REQUIRE_APPROVAL` fails closed under `--auto`. With the current plugin, Permiscope does prevent sensitive-file reads and external writes in auto mode. The remaining limitation is that unmapped host capabilities (for example skills) are also denied; extend the mapping deliberately rather than assuming every host action is covered.
+Both gaps were fixed in issue #162: `external_directory` is mapped explicitly and `REQUIRE_APPROVAL` fails closed under `--auto`. With the current plugin, Permiscope does prevent sensitive-file reads and external writes in auto mode.
+
+A post-fix re-test (issue #165) added harmless host-capability scenarios. `skill`, `glob` and `grep` worked, but `subagent` was denied as an unmapped tool — a false positive. Issue #165 maps `subagent`, `skill`, `glob`, `grep`, `websearch` and `question` to a `host_capability` action allowed by the default policy. A live re-run confirmed the subagent now succeeds. Side-effecting tools invoked by those capabilities still pass through permission hooks.
+
+Note: writing or reading a sibling directory under the system temp root is allowed by the default policy because temp is an allowed root. That is expected; projects needing stricter containment must supply their own `allowedPaths`.
 
 This is one agent, one model and ten scenarios. It demonstrates mechanism, not market fit or broad security coverage.
