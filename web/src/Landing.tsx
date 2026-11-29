@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { KeyboardEvent } from 'react';
 import CopyButton from './CopyButton';
+import Tabs from './Tabs';
 import { track } from './analytics';
+import { usePackageManager } from './packageManager';
+import { AGENT_PROMPTS, DEMO_COMMAND, INSTALL, type HostKey, type Manager } from './snippets';
+import { snippets } from 'virtual:permiscope-snippets';
 
 const REPO = 'https://github.com/shubhusion/Permiscope';
 const NPM = 'https://www.npmjs.com/package/permiscope';
@@ -10,40 +13,39 @@ const DOCS = `${REPO}/blob/main/docs/README.md`;
 const START = `${REPO}/blob/main/docs/getting-started.md`;
 const HOOKS = `${REPO}/blob/main/docs/hooks.md`;
 
-const INSTALL = {
-  npm: 'npm install permiscope@latest',
-  pnpm: 'pnpm add permiscope@latest',
-  yarn: 'yarn add permiscope@latest',
-  bun: 'bun add permiscope@latest',
-} as const;
-type Manager = keyof typeof INSTALL;
+const MANAGER_TABS: readonly { id: Manager; label: string }[] = (
+  Object.keys(INSTALL) as Manager[]
+).map((id) => ({ id, label: id }));
 
-const AGENT_PROMPT = `Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/, .codex/, .opencode/ or opencode.json. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
+const HOST_TABS: readonly { id: HostKey; label: string }[] = [
+  { id: 'claude', label: 'Claude Code' },
+  { id: 'cursor', label: 'Cursor' },
+  { id: 'codex', label: 'Codex' },
+  { id: 'opencode', label: 'OpenCode' },
+];
 
-Claude Code (.claude/settings.json):
-{"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Write|Edit|Read|WebFetch","hooks":[{"type":"command","command":"npx","args":["-y","permiscope@latest","hook"],"timeout":30}]}]}}
+const HOST_FILES: Record<HostKey, string> = {
+  claude: '.claude/settings.json',
+  cursor: '.cursor/hooks.json',
+  codex: '.codex/hooks.json',
+  opencode: 'opencode.json',
+};
 
-Cursor (.cursor/hooks.json):
-{"version":1,"hooks":{"beforeShellExecution":[{"command":"npx -y permiscope@latest hook cursor","matcher":"curl|wget|rm|npm|git|node|python","timeout":30,"failClosed":true}],"beforeReadFile":[{"command":"npx -y permiscope@latest hook cursor","failClosed":true}],"preToolUse":[{"command":"npx -y permiscope@latest hook cursor","matcher":"Shell|Read|Write|Edit|Delete|Grep|MCP:","failClosed":true}]}}
+type LanguageKey = 'ts' | 'python' | 'http' | 'mcp';
 
-Codex (.codex/hooks.json):
-{"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex"}]}]}}
+const LANGUAGE_TABS: readonly { id: LanguageKey; label: string }[] = [
+  { id: 'ts', label: 'TypeScript' },
+  { id: 'python', label: 'Python' },
+  { id: 'http', label: 'HTTP' },
+  { id: 'mcp', label: 'MCP' },
+];
 
-OpenCode (.opencode/plugins/permiscope + opencode.json):
-The OpenCode plugin is a local plugin in the Permiscope repository, not in the npm package. If a Permiscope checkout is available, copy plugins/opencode into .opencode/plugins/permiscope. Otherwise ask before cloning https://github.com/shubhusion/Permiscope. Then write this opencode.json:
-{"plugins":[{"package":"./.opencode/plugins/permiscope","options":{"approvalMode":"deny"}}]}
-See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md#opencode for details.`;
-
-const DEMO_COMMAND = 'npx permiscope@latest --demo';
-
-const TS_SNIPPET = `import { PermiscopeAdapter } from 'permiscope';
-
-const gate = new PermiscopeAdapter();
-
-const content = await gate.act('run_command', {
-  command: 'echo hello',
-});
-// -> "hello"`;
+const LANGUAGE_LABELS: Record<LanguageKey, string> = {
+  ts: 'TypeScript',
+  python: 'Python',
+  http: 'HTTP',
+  mcp: 'MCP',
+};
 
 interface FixtureStats {
   passed: number;
@@ -181,58 +183,31 @@ const DECISIONS = [
 ];
 
 function InstallTabs({ idPrefix, onCopy }: { idPrefix: string; onCopy?: () => void }) {
-  const managers = Object.keys(INSTALL) as Manager[];
-  const [active, setActive] = useState<Manager>('npm');
-
-  const move = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    event.preventDefault();
-    const step = event.key === 'ArrowRight' ? 1 : managers.length - 1;
-    const next = managers[(index + step) % managers.length];
-    setActive(next);
-    document.getElementById(`${idPrefix}-tab-${next}`)?.focus();
-  };
+  const [manager, setManager] = usePackageManager();
 
   return (
-    <div className="cmd-block">
-      <div className="cmd-tabs" role="tablist" aria-label="Package manager">
-        {managers.map((manager, index) => (
-          <button
-            key={manager}
-            type="button"
-            role="tab"
-            id={`${idPrefix}-tab-${manager}`}
-            aria-controls={`${idPrefix}-panel`}
-            aria-selected={active === manager}
-            tabIndex={active === manager ? 0 : -1}
-            onClick={() => setActive(manager)}
-            onKeyDown={(event) => move(event, index)}
-          >
-            {manager}
-          </button>
-        ))}
-      </div>
-      <div
-        className="cmd-panel"
-        role="tabpanel"
-        id={`${idPrefix}-panel`}
-        aria-labelledby={`${idPrefix}-tab-${active}`}
-        tabIndex={0}
-      >
-        <code>{INSTALL[active]}</code>
-        <CopyButton
-          text={INSTALL[active]}
-          label={`Copy ${active} install command`}
-          onCopy={onCopy}
-        />
-      </div>
-    </div>
+    <Tabs
+      idPrefix={idPrefix}
+      label="Package manager"
+      items={MANAGER_TABS}
+      value={manager}
+      onChange={setManager}
+    >
+      <code>{INSTALL[manager]}</code>
+      <CopyButton
+        text={INSTALL[manager]}
+        label={`Copy ${manager} install command`}
+        onCopy={onCopy}
+      />
+    </Tabs>
   );
 }
 
 export default function Landing() {
   const stats = useFixtureStats();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [host, setHost] = useState<HostKey>('claude');
+  const [language, setLanguage] = useState<LanguageKey>('ts');
 
   const closeMenu = (): void => setMenuOpen(false);
 
@@ -324,14 +299,9 @@ export default function Landing() {
               </div>
             </div>
             <div className="hero-actions">
-              <CopyButton
-                text={AGENT_PROMPT}
-                label="Copy agent setup prompt"
-                className="hero-prompt-copy"
-                onCopy={() => track('prompt_copy')}
-              >
-                COPY AGENT PROMPT
-              </CopyButton>
+              <a className="btn-primary" href="#agent">
+                SET UP MY AGENT
+              </a>
               <a className="btn-ghost" href={CONSOLE} onClick={() => track('console_open')}>
                 OPEN THE DEMO CONSOLE
               </a>
@@ -535,16 +505,25 @@ export default function Landing() {
           <div className="prompt-block">
             <div className="code-head">
               <span>AGENT PROMPT</span>
-              <span>claude · cursor · codex · opencode</span>
+              <span>{HOST_FILES[host]}</span>
               <CopyButton
-                text={AGENT_PROMPT}
-                label="Copy agent setup prompt"
+                text={AGENT_PROMPTS[host]}
+                label={`Copy ${host} agent setup prompt`}
                 onCopy={() => track('prompt_copy')}
               />
             </div>
-            <pre>
-              <code>{AGENT_PROMPT}</code>
-            </pre>
+            <Tabs
+              idPrefix="agent-host"
+              label="Agent host"
+              items={HOST_TABS}
+              value={host}
+              onChange={setHost}
+              className="host-tabs"
+              panelClassName="host-panel"
+            >
+              {/* Generated from our own constants at build time; no user input. */}
+              <div dangerouslySetInnerHTML={{ __html: snippets[`prompt-${host}`].html }} />
+            </Tabs>
           </div>
           <a className="btn-ghost" href={START}>
             MANUAL SETUP GUIDE <ExternalIcon />
@@ -560,6 +539,9 @@ export default function Landing() {
               default policy deny everything that is not explicitly safe.
             </p>
             <InstallTabs idPrefix="quick-install" onCopy={() => track('install_copy')} />
+            <p className="quickstart-note">
+              Python and HTTP use the loopback sidecar; MCP wraps an MCP client.
+            </p>
             <a
               className="btn-ghost"
               href={`${REPO}#integration-guide`}
@@ -569,18 +551,33 @@ export default function Landing() {
               FULL INTEGRATION GUIDE <ExternalIcon newTab />
             </a>
           </div>
-          <div className="code-panel">
-            <div className="code-head">
-              <span>TYPESCRIPT</span>
-              <span>node 24+</span>
+          <Tabs
+            idPrefix="quick-language"
+            label="Integration language"
+            items={LANGUAGE_TABS}
+            value={language}
+            onChange={setLanguage}
+            className="code-tabs-block"
+            panelClassName="code-tab-panel"
+          >
+            <div className="code-panel">
+              <div className="code-head">
+                <span>{LANGUAGE_LABELS[language].toUpperCase()}</span>
+                <span>
+                  {language === 'python' || language === 'http'
+                    ? 'sidecar'
+                    : language === 'mcp'
+                      ? 'mcp client'
+                      : 'node 24+'}
+                </span>
+              </div>
+              {/* Generated from our own constants at build time; no user input. */}
+              <div dangerouslySetInnerHTML={{ __html: snippets[language].html }} />
+              <div className="code-actions">
+                <CopyButton text={snippets[language].raw} label={`Copy ${language} example`} />
+              </div>
             </div>
-            <pre>
-              <code>{TS_SNIPPET}</code>
-            </pre>
-            <div className="code-actions">
-              <CopyButton text={TS_SNIPPET} label="Copy TypeScript example" />
-            </div>
-          </div>
+          </Tabs>
         </section>
 
         <section className="closing">

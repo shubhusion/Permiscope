@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Host-specific agent prompts with accessible host tabs, quickstart examples for TypeScript/Python/HTTP/MCP, build-time syntax highlighting and a visible clipboard-failure state. Package-manager choice now persists and is shared by both install blocks. See [ADR-0030](./docs/adr/0030-build-time-snippet-highlighting.md) (#187).
+
 ### Changed
 
 - Landing visual correctness: host cards fill every row at all breakpoints, brand marks are mask-tinted and hoverable, Codex no longer has a duplicate label, internal path cards use an arrow instead of an external-link icon, new-tab links announce their behaviour, and decision examples use repo-relative paths (#185).

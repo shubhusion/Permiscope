@@ -110,6 +110,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #177 | Two-column hero, host logos, flow diagram and two integration paths |
 | #178 | Lazy console chunk, self-hosted fonts, wider lint/typecheck and SEO metadata |
 | #185 | Landing grid, brand marks and link affordance fixes |
+| #187 | Host-specific onboarding prompts, highlighted snippets and persisted package-manager choice ([ADR-0030](./docs/adr/0030-build-time-snippet-highlighting.md)) |
 
 ## Next
 
