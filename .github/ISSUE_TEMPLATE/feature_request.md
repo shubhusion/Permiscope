@@ -6,16 +6,19 @@ labels: enhancement
 assignees: ''
 ---
 
-## Problem
+## Problem / user evidence
 
-What real agent workflow is currently unsafe, awkward, or impossible? Describe the
-use case rather than the implementation.
+What real agent workflow is currently unsafe, awkward or impossible? Describe the use case, and say where the evidence comes from (user report, A/B study, issue, observed defect).
 
 ## Who needs it
 
-- Integration: library / sidecar / dashboard / MCP / Python SDK
+- Integration: library / sidecar / dashboard / MCP / Python SDK / native hook
 - Deployment: local development / single machine service / team deployment
-- Is this a security boundary change? (yes/no)
+- Is this a security boundary change? yes / no
+
+## Goal and non-goals
+
+One sentence for the outcome, followed by what this idea explicitly excludes.
 
 ## Proposed behavior
 
@@ -32,13 +35,26 @@ Describe the decision or API you want. For policy features, show the intended sc
 ## Security boundary review
 
 - Does this widen or narrow what an agent can do?
-- What is the fail-closed behavior when configuration is missing or invalid?
-- Which existing ADR does it extend or supersede?
+- What is the fail-closed behaviour when configuration is missing or invalid?
+- Which existing ADR does it extend or supersede? If none, a new ADR will be required.
+- Which eval cases or red-team cases prove the new behaviour?
 
 ## Alternatives considered
 
-Include approaches you rejected and why.
+Include approaches you rejected and why, especially host-native features and third-party tools that already solve part of the problem.
 
 ## Acceptance criteria
 
-List the regression tests, docs and ADR changes that would make this issue done.
+Numbered, testable statements covering code, regression tests, docs and ADR changes.
+
+1.
+2.
+3.
+
+## Verification gates
+
+List the gates that must be green before review.
+
+## Release note
+
+One line for CHANGELOG, or "no release note needed". State whether this is unreleased v2.2.0 work and confirm no tag or publish is included.

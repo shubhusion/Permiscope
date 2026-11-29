@@ -7,6 +7,12 @@ core, so we keep a deliberately tight change process. Please read
 ## Before you start
 
 - Open or claim an **issue** first. Every change traces back to one.
+- Use the GitHub issue templates: **Project task / planned work** for scoped work,
+  **Bug report** for incorrect behaviour, and **Feature request** for new capabilities.
+  They ask for the evidence, ADR, security impact and verification gates that review
+  requires. Fill in every section; do not delete headings you cannot answer — write "N/A".
+- Use the pull request template for every PR. It records the architecture decision,
+  security impact, regression tests, actual gate results and release status.
 - For security vulnerabilities, **do not open a public issue** — use GitHub's private
   vulnerability reporting as described in [SECURITY.md](./SECURITY.md).
 - By contributing you agree to follow our [Code of Conduct](./CODE_OF_CONDUCT.md).
