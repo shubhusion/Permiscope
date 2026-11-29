@@ -104,6 +104,20 @@ const gate = new PermiscopeAdapter({
 });
 ```
 
+To use the same rules in native hooks, the sidecar and every adapter, put them in
+`.permiscope/policy.json` instead:
+
+```json
+{
+  "version": 1,
+  "scopes": [
+    { "id": "run_command:default", "mode": "extend", "allowedCommands": ["python --version"] }
+  ]
+}
+```
+
+Check the result with `permiscope policy show`. See [policy files](./policy-files.md).
+
 A `REQUIRE_APPROVAL` scope pauses the action for a verified principal and a single-use,
 TTL-bound human decision. See [approvals](./approvals-workflow.md) and
 [policy engine](./policy-engine.md).

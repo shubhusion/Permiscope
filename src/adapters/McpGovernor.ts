@@ -1,6 +1,8 @@
 import { ExecutionGateway, GatewayOptions } from '../gateway/ExecutionGateway';
 import { PolicyEngine } from '../engine/PolicyEngine';
 import { Action, PermissionDecision, Policy } from '../core/types';
+import { loadPolicyFile } from '../policy/loadPolicy';
+import { defaultPolicy } from '../defaults/defaultPolicy';
 
 export interface McpToolDescriptor {
   name: string;
@@ -19,7 +21,10 @@ export interface McpClientLike {
 
 export interface McpGovernorOptions {
   client: McpClientLike;
-  policy: Policy;
+  policy?: Policy;
+  /** Declarative policy file; mutually exclusive with `policy`. */
+  policyFile?: string;
+  policyBaseDir?: string;
   gatewayOptions?: GatewayOptions;
   principalId?: string;
 }
@@ -38,11 +43,19 @@ export class McpGovernor {
   private principalId: string;
 
   constructor(options: McpGovernorOptions) {
+    if (options.policy && options.policyFile) {
+      throw new Error('Provide policy or policyFile, not both');
+    }
+    const policy = options.policy
+      ? options.policy
+      : options.policyFile
+        ? loadPolicyFile(options.policyFile, { baseDir: options.policyBaseDir }).policy
+        : defaultPolicy;
     this.client = options.client;
     this.principalId =
       options.principalId ?? options.gatewayOptions?.defaultPrincipalId ?? 'mcp-client';
     this.gateway = new ExecutionGateway(
-      new PolicyEngine(options.policy),
+      new PolicyEngine(policy),
       {},
       {
         ...options.gatewayOptions,

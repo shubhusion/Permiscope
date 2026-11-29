@@ -9,6 +9,8 @@ import { withRequestContext } from '../core/requestContext';
 import { IdempotencyCache } from '../gateway/IdempotencyCache';
 import { BudgetStore } from '../gateway/BudgetTracker';
 import { AuditLogger } from '../logging/AuditLogger';
+import { loadPolicyFile } from '../policy/loadPolicy';
+import { defaultPolicy } from '../defaults/defaultPolicy';
 
 const ActionInputSchema = z.object({
   actionName: z.string().min(1),
@@ -19,7 +21,10 @@ const ActionInputSchema = z.object({
 type ActionInput = z.infer<typeof ActionInputSchema>;
 
 export interface SidecarOptions {
-  policy: Policy;
+  policy?: Policy;
+  /** Declarative policy file; mutually exclusive with `policy`. */
+  policyFile?: string;
+  policyBaseDir?: string;
   token: string;
   host?: string;
   port?: number;
@@ -64,6 +69,14 @@ export function createSidecar(options: SidecarOptions): {
   gateway: ExecutionGateway;
 } {
   if (!options.token) throw new Error('Sidecar requires a bearer token');
+  if (options.policy && options.policyFile) {
+    throw new Error('Provide policy or policyFile, not both');
+  }
+  const policy = options.policy
+    ? options.policy
+    : options.policyFile
+      ? loadPolicyFile(options.policyFile, { baseDir: options.policyBaseDir }).policy
+      : defaultPolicy;
 
   const host = options.host ?? '127.0.0.1';
   if (!options.allowRemote && !LOOPBACK_HOSTS.has(host)) {
@@ -99,7 +112,7 @@ export function createSidecar(options: SidecarOptions): {
     approvalTimeoutMs: options.gatewayOptions?.approvalTimeoutMs ?? 1000,
   };
   const gateway = new ExecutionGateway(
-    new PolicyEngine(options.policy),
+    new PolicyEngine(policy),
     options.customExecutors ?? {},
     gatewayOptions,
   );

@@ -4,8 +4,9 @@ These are ready-to-copy configs for the native hook adapters. They use the publi
 `permiscope` CLI, so no repository checkout is required.
 
 > Hooks are cooperative governance, not a sandbox. They can deny a tool call but cannot
-> override a host's deny rule, and they do not write signed audit entries. Use the
-> `ExecutionGateway`, sidecar or MCP wrapper when you need signed evidence.
+> override a host's deny rule. They write [signed decision records](../docs/hook-decisions.md),
+> not execution results. Use the `ExecutionGateway`, sidecar or MCP wrapper when you need
+> signed evidence for the execution itself.
 
 ## Install
 
@@ -17,6 +18,8 @@ npm install -g permiscope@2.1.0
 The default policy allows only `echo`, `pwd`, `git status`, `git diff`, `git log`,
 `git show`, `git rev-parse` and `npm test`, and confines file actions to the workspace
 and temp directories. See the [policy engine docs](../docs/policy-engine.md) to extend it.
+To use the same policy everywhere, copy [`policy.json`](./policy.json) to
+`.permiscope/policy.json` in your project; see [policy files](../docs/policy-files.md).
 
 ## Claude Code
 

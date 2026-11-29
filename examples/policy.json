@@ -1,0 +1,15 @@
+{
+  "$schema": "../docs/policy.schema.json",
+  "version": 1,
+  "scopes": [
+    {
+      "id": "run_command:default",
+      "mode": "extend",
+      "allowedCommands": ["python --version", "python -V"]
+    },
+    {
+      "actionName": "mcp:delete_all",
+      "decision": "BLOCK"
+    }
+  ]
+}

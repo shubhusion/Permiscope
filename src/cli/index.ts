@@ -3,7 +3,8 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { createAgent } from '../index';
 import { AuditLogger } from '../logging/AuditLogger';
-import { defaultPolicy } from '../defaults/defaultPolicy';
+import { resolvePolicy } from '../policy/loadPolicy';
+import { Policy } from '../core/types';
 
 /**
  * Verification is read-only: never construct a logger against a path that does
@@ -32,6 +33,67 @@ export function resolveVerifyTarget(raw: string | undefined): {
       ? { segmented: true, logDir: isDirectory ? target : path.dirname(target) }
       : { segmented: false, logPath: target },
   };
+}
+
+const OBSERVATIONAL_HOOK_EVENTS = new Set([
+  'PostToolUse',
+  'postToolUse',
+  'afterShellExecution',
+  'afterMCPExecution',
+  'afterFileEdit',
+  'sessionStart',
+  'sessionEnd',
+  'preCompact',
+  'PreCompact',
+  'stop',
+  'Stop',
+]);
+
+type HookTarget = 'claude' | 'cursor' | 'codex';
+
+/** An invalid policy file must produce a host-shaped deny, never an implicit allow. */
+function policyDenyOutput(host: HookTarget, raw: string, message: string): unknown | null {
+  const reason = `Permiscope blocked: POLICY_FILE_INVALID: ${message}`;
+  let event = 'PreToolUse';
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      const value = parsed as { hookEventName?: string; hook_event_name?: string };
+      event = value.hookEventName ?? value.hook_event_name ?? event;
+    }
+  } catch {
+    // A malformed payload still gets a deny for permission events.
+  }
+  if (OBSERVATIONAL_HOOK_EVENTS.has(event)) return null;
+
+  if (host === 'cursor') {
+    return { permission: 'deny', user_message: reason, agent_message: reason };
+  }
+  if (host === 'codex' && event === 'PermissionRequest') {
+    return {
+      hookSpecificOutput: {
+        hookEventName: 'PermissionRequest',
+        decision: { behavior: 'deny', message: reason },
+      },
+    };
+  }
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: reason,
+    },
+  };
+}
+
+function readHookPolicy(host: HookTarget, raw: string): Policy | null {
+  try {
+    return resolvePolicy().policy;
+  } catch (error: any) {
+    const output = policyDenyOutput(host, raw, error.message);
+    if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
+    return null;
+  }
 }
 
 async function runDemo() {
@@ -84,25 +146,37 @@ async function main() {
       process.exit(1);
     }
     const { startSidecar } = await import('../sidecar/server');
+    let policy: Policy;
+    try {
+      policy = resolvePolicy().policy;
+    } catch (error: any) {
+      console.error(`❌ ${error.message}`);
+      process.exit(1);
+      return;
+    }
     const host = process.env.PERMISCOPE_SIDECAR_HOST ?? '127.0.0.1';
     const port = Number(process.env.PERMISCOPE_SIDECAR_PORT ?? 8787);
-    await startSidecar({ policy: defaultPolicy, token, host, port });
+    await startSidecar({ policy, token, host, port });
     console.log(`Permiscope sidecar listening on http://${host}:${port}`);
     return;
   }
 
   if (args[0] === 'hook' && args[1] === 'cursor') {
-    const { runCursorHook } = await import('../hooks/cursor');
     const raw = fs.readFileSync(0, 'utf-8');
-    const output = await runCursorHook(raw);
+    const policy = readHookPolicy('cursor', raw);
+    if (!policy) return;
+    const { runCursorHook } = await import('../hooks/cursor');
+    const output = await runCursorHook(raw, policy);
     if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
     return;
   }
 
   if (args[0] === 'hook' && args[1] === 'codex') {
-    const { runCodexHook } = await import('../hooks/codex');
     const raw = fs.readFileSync(0, 'utf-8');
-    const output = await runCodexHook(raw);
+    const policy = readHookPolicy('codex', raw);
+    if (!policy) return;
+    const { runCodexHook } = await import('../hooks/codex');
+    const output = await runCodexHook(raw, policy);
     if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
     return;
   }
@@ -114,9 +188,11 @@ async function main() {
   }
 
   if (args[0] === 'hook') {
-    const { runHook } = await import('../hooks/claude');
     const raw = fs.readFileSync(0, 'utf-8');
-    const output = await runHook(raw);
+    const policy = readHookPolicy('claude', raw);
+    if (!policy) return;
+    const { runHook } = await import('../hooks/claude');
+    const output = await runHook(raw, policy);
     if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
     return;
   }
@@ -210,6 +286,37 @@ async function main() {
     process.exit(result.valid ? 0 : 1);
   }
 
+  if (args[0] === 'policy' && (args[1] === 'show' || args[1] === 'validate')) {
+    try {
+      const loaded = resolvePolicy();
+      if (args[1] === 'validate') {
+        console.log(`✅ Policy valid: ${loaded.source} (${loaded.policy.scopes.length} scopes)`);
+      } else {
+        console.log(`Source: ${loaded.source}`);
+        for (const scope of loaded.policy.scopes) {
+          const guardrails = [
+            scope.allowedCommands ? `commands=${scope.allowedCommands.length}` : undefined,
+            scope.allowedPaths ? `paths=${scope.allowedPaths.length}` : undefined,
+            scope.blockedCommandPatterns
+              ? `blocks=${scope.blockedCommandPatterns.length}`
+              : undefined,
+            scope.roles ? `roles=${scope.roles.length}` : undefined,
+          ].filter(Boolean);
+          console.log(
+            `  [${scope.id ?? '-'}] ${scope.actionName} ${scope.decision}${
+              guardrails.length ? ` (${guardrails.join(', ')})` : ''
+            }${scope.when || scope.guard || scope.validator ? ' [code predicate]' : ''}`,
+          );
+        }
+        for (const warning of loaded.warnings) console.log(`  ⚠ ${warning}`);
+      }
+    } catch (error: any) {
+      console.error(`❌ ${error.message}`);
+      process.exit(1);
+    }
+    return;
+  }
+
   if (args.length === 0) {
     console.log('Usage: permiscope <command> [args...]');
     console.log('Example: permiscope run_command "echo hello"');
@@ -218,6 +325,7 @@ async function main() {
     console.log(
       '         permiscope hook [cursor|codex]  (hook JSON on stdin; default: Claude Code)',
     );
+    console.log('         permiscope policy show | policy validate');
     console.log('         permiscope verify [audit.log|segment-dir|manifest.json]');
     console.log('         permiscope audit show [hook-log-dir] [--limit N] [--json]');
     console.log('         permiscope audit migrate [audit.log] [segment-dir]');

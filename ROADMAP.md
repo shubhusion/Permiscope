@@ -101,6 +101,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #162 | OpenCode external-path mapping and auto-approval hardening |
 | #165 | OpenCode false-positive reduction for host capabilities |
 | #167 | Signed hook decision records with per-project verification |
+| #169 | One shared declarative policy file for every adapter |
 
 ## Next
 

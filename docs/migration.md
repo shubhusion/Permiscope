@@ -1,5 +1,18 @@
 # Migration guide
 
+## 2.1.x → 2.2.x (unreleased)
+
+No breaking changes. New capabilities:
+
+- Native hooks write [signed decision records](./hook-decisions.md) to `.permiscope/logs/hooks`.
+  Add `.permiscope/` to your `.gitignore`. Set `PERMISCOPE_HOOK_LOG=off` to opt out.
+- One [shared policy file](./policy-files.md) can now govern hooks, the OpenCode plugin, the
+  sidecar, `PermiscopeAdapter` and `McpGovernor`. Copy
+  [`examples/policy.json`](../examples/policy.json) to `.permiscope/policy.json`. Existing
+  code-supplied `policy` objects keep precedence and need no change.
+- Invalid policy files fail closed. If you had an unreadable file in a project directory,
+  hooks will now return `POLICY_FILE_INVALID` until it is fixed or removed.
+
 ## 1.x → 2.0
 
 Version 2.0.0 contains breaking changes. Review them before upgrading from any 1.x release.

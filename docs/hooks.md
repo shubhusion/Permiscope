@@ -188,7 +188,8 @@ cp -r <permiscope-repo>/plugins/opencode .opencode/plugins/permiscope
 ```
 
 OpenCode auto-loads plugins from `.opencode/plugins/` and applies config changes live.
-The hook maps permission actions (`bash`, `read`, `write`, `edit`, `webfetch`,
+It reads the [shared policy file](./policy-files.md) from the project directory at setup;
+invalid files deny allow/ask decisions. The hook maps permission actions (`bash`, `read`, `write`, `edit`, `webfetch`,
 `external_directory`) to governed actions and uses the shared evaluator. Harmless host
 capabilities (`skill`, `glob`, `grep`, `subagent`, `websearch`, `question`) map to an
 allowed `host_capability` action; tools they invoke still pass through policy. It never
@@ -216,6 +217,10 @@ This is guidance the model may ignore. It is **not** deterministic enforcement a
 security boundary. See [ADR-0025](./adr/0025-opencode-and-kilo-code.md).
 
 ## Shared rules
+
+All hosts and the OpenCode plugin read `.permiscope/policy.json` when it exists (or the file
+named by `PERMISCOPE_POLICY_FILE`), so one checked-in policy can govern every adapter. An
+invalid file fails closed with `POLICY_FILE_INVALID`. See [policy files](./policy-files.md).
 
 The default policy allows only `echo`, `pwd`, `git status`, `git diff`, `git log`,
 `git show`, `git rev-parse` and `npm test`, and confines file actions to the workspace

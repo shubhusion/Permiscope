@@ -14,6 +14,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 ## Integrate
 
 - [Policy engine](./policy-engine.md) — guardrails, decision order and the command allowlist
+- [Shared policy files](./policy-files.md) — one declarative policy for every adapter
 - [Approvals workflow](./approvals-workflow.md) — identity-bound, single-use approvals
 - [Execution gateway](./execution-gateway.md) — the governed execution path
 - [Custom executors](./custom-executors.md) — wrap your own actions
