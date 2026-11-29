@@ -133,6 +133,45 @@ async function main() {
     process.exit(result.failed === 0 ? 0 : 1);
   }
 
+  if (args[0] === 'audit' && args[1] === 'show') {
+    const json = args.includes('--json');
+    const limitFlag = args.find((arg) => arg.startsWith('--limit='));
+    const limit = limitFlag ? Number(limitFlag.slice('--limit='.length)) : 20;
+    const targetArg = args.find((arg, index) => index >= 2 && !arg.startsWith('-'));
+    const target = targetArg ?? '.permiscope/logs/hooks';
+    try {
+      const resolved = resolveVerifyTarget(target);
+      const logger = new AuditLogger(path.dirname(resolved.target), false, resolved.loggerOptions);
+      const entries = logger.readEntries();
+      const shown =
+        Number.isFinite(limit) && limit > 0 ? entries.slice(-limit) : entries.slice(-20);
+      if (json) {
+        console.log(JSON.stringify(shown.reverse(), null, 2));
+      } else {
+        console.log(
+          ['TIMESTAMP', 'HOST/PHASE', 'TOOL/ACTION', 'VERDICT', 'EFFECT', 'REASON'].join(' | '),
+        );
+        for (const entry of shown.reverse()) {
+          const hook = entry.hook;
+          console.log(
+            [
+              entry.timestamp,
+              hook?.host ?? entry.phase ?? '-',
+              hook?.tool ?? entry.action?.actionName ?? '-',
+              hook?.verdict ?? entry.decision,
+              hook?.hostEffect ?? '-',
+              (hook?.reason ?? '').slice(0, 120),
+            ].join(' | '),
+          );
+        }
+      }
+    } catch (error: any) {
+      console.error(`❌ ${error.message}`);
+      process.exit(2);
+    }
+    return;
+  }
+
   if (args[0] === 'audit' && args[1] === 'migrate') {
     const source = path.resolve(args[2] || './logs/audit.log');
     const target = path.resolve(args[3] || './logs/audit');
@@ -180,6 +219,7 @@ async function main() {
       '         permiscope hook [cursor|codex]  (hook JSON on stdin; default: Claude Code)',
     );
     console.log('         permiscope verify [audit.log|segment-dir|manifest.json]');
+    console.log('         permiscope audit show [hook-log-dir] [--limit N] [--json]');
     console.log('         permiscope audit migrate [audit.log] [segment-dir]');
     console.log('         permiscope serve  (needs PERMISCOPE_SIDECAR_TOKEN)');
     console.log('         permiscope --demo');

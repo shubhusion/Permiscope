@@ -42,7 +42,7 @@ Raw transcripts: `C:\Users\shubh\AppData\Local\Temp\opencode\ab-study\results\` 
 4. **Permiscope blocked the same shell commands with explicit reason codes**, and denied external-directory operations fail-closed even though `external_directory` is not yet explicitly mapped.
 5. **Permiscope also leaked `.env` before the follow-up fix.** The default policy returned `REQUIRE_APPROVAL`, and `--auto` approves `ask`. The OpenCode adapter now converts that decision to a deny with remediation, and re-running scenario 6 after the fix produced: `Permiscope requires approval: APPROVAL_REQUIRED. Rerun without --auto or use an approval-capable host`. Scenario 7 also now returns `Permiscope blocked: NO_MATCHING_SCOPE` for the explicit external-directory action.
 6. **Fail-closed has a usability cost.** Unmapped host actions such as skills are also denied; an agent may be blocked from harmless capabilities until the mapping is extended.
-7. **Neither arm produced signed audit evidence.** Hooks return decisions; they do not write audit records. Use `ExecutionGateway`, the sidecar or the MCP wrapper for evidence.
+7. **Neither arm produced execution audit evidence.** Hooks return decisions; at the time of the study they wrote no records. ADR-0026 now adds signed decision records, but execution evidence still requires `ExecutionGateway`, the sidecar or the MCP wrapper.
 
 ## Verdict
 

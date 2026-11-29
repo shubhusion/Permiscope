@@ -3,6 +3,10 @@
  * tests that deliberately delete temp dirs or omit credentials. Applied before
  * test modules load so import-time loggers are covered too.
  */
+// Hook adapters write decision records by default. Unit tests inject recorders
+// explicitly; the global opt-out keeps ordinary tests from creating logs.
+process.env.PERMISCOPE_HOOK_LOG = 'off';
+
 const expectedMessages = [
   'PERMISCOPE_AUDIT_SECRET not set',
   'Failed to write audit log:',

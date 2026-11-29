@@ -9,8 +9,9 @@ payloads and verdicts.
 > [!IMPORTANT]
 > Hooks are cooperative governance, not a sandbox ([ADR-0001](./adr/0001-cooperative-governance-boundary.md)).
 > A hook can deny a call, but it cannot override a deny or ask permission rule, and a
-> user can remove it. Use OS isolation for adversarial code. Hooks decide; they do not
-> execute actions or write signed audit records.
+> user can remove it. Use OS isolation for adversarial code. Hooks decide and write
+> [decision records](./hook-decisions.md), but they do not execute actions or write execution
+> results.
 
 ## Claude Code
 
@@ -232,10 +233,16 @@ and temp directories. Other commands are denied or require approval.
 `codex` to select another adapter. The CLI never auto-detects the host: an unrecognized
 payload shape must not become an implicit allow.
 
+Every hook verdict writes a [signed decision record](./hook-decisions.md) to
+`.permiscope/logs/hooks`. Inspect it with `permiscope audit show .permiscope/logs/hooks` and
+verify it with `permiscope verify .permiscope/logs/hooks`. Set
+`PERMISCOPE_AUDIT_SECRET` for HMAC signatures, `PERMISCOPE_HOOK_LOG_DIR` to move the log, or
+`PERMISCOPE_HOOK_LOG=off` to disable recording.
+
 ## Limitations
 
-- Hooks do not write audit entries. Use the `ExecutionGateway`, sidecar or MCP wrapper
-  when you need signed evidence for the execution itself.
+- Hooks write decision records, not execution results. Use the `ExecutionGateway`, sidecar or
+  MCP wrapper when you need signed INTENT/RESULT evidence for the execution itself.
 - `ask` requires a human; it does not create a cached approval.
 - Hooks run with the user's privileges and can be disabled. Use host permission rules,
   `failClosed` and managed settings where available; use OS isolation for adversarial code.

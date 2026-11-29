@@ -129,6 +129,9 @@ Hosts fail closed without credentials. Set these before deploying:
 | `PERMISCOPE_DASHBOARD_TOKEN` | **High** | Bearer token for every dashboard API route; requests are rejected without it. |
 | `PERMISCOPE_SIDECAR_TOKEN` | **High** | Bearer token required by the HTTP sidecar. |
 | `PERMISCOPE_STRICT_LOGGING` | Medium | Set `true` to block actions when the audit log cannot be written. Hosts enable this. |
+| `PERMISCOPE_HOOK_LOG_DIR` | Medium | Override the per-project hook decision log directory. |
+| `PERMISCOPE_HOOK_LOG` | Medium | Set `off` to disable hook decision records entirely. |
+| `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Medium | Set `true` to require a signing key for hook decision records. |
 | `PERMISCOPE_DASHBOARD_ALLOW_ANONYMOUS` | Dev only | Explicit opt-out of dashboard authentication. |
 | `PERMISCOPE_ALLOW_UNSIGNED_AUDIT` | Dev only | Opt out of the host signing requirement; strict logging stays on. |
 
@@ -153,6 +156,7 @@ permiscope run_command "echo hello"   # ALLOW
 permiscope run_command "rm -rf /"     # BLOCK
 permiscope hook cursor                # reads Cursor hook JSON on stdin
 permiscope verify ./logs/audit.log    # read-only chain verification
+permiscope audit show .permiscope/logs/hooks  # inspect hook decisions
 ```
 
 Run the local console with `npm run dev:dashboard` and `npm run dev:web`, then open
@@ -178,7 +182,8 @@ Permiscope is cooperative governance, not a sandbox ([ADR-0001](./docs/adr/0001-
 - It does not detect prompt injection and is not an OAuth provider.
 - It is single-machine and file-backed by default; multi-host audit and distributed state
   are roadmap items.
-- Hooks only return decisions — they do not execute actions or write audit records.
+- Hooks write signed [decision records](./docs/hook-decisions.md) but do not execute actions
+  or write execution results.
 - For adversarial code, use containers, VMs or gVisor and short-lived credentials.
 
 See [limitations](./docs/limitations.md) and the [security model](./docs/security-model.md).
@@ -190,7 +195,7 @@ Start with the [documentation index](./docs/README.md).
 - [Getting started](./docs/getting-started.md) — first governed action and troubleshooting
 - [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup
 - [Policy engine](./docs/policy-engine.md) and [approvals](./docs/approvals-workflow.md)
-- [Audit logging](./docs/audit-logging.md) and [security model](./docs/security-model.md)
+- [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md) and [security model](./docs/security-model.md)
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)
 - [Migration guide](./docs/migration.md) and [release procedure](./docs/releases.md)
 - [Roadmap](./ROADMAP.md) and [security policy](./SECURITY.md)

@@ -1,12 +1,36 @@
-import { Action, Policy } from '../../../src/core/types';
+import { Action, HookEffect, Policy } from '../../../src/core/types';
 import { defaultPolicy } from '../../../src/defaults/defaultPolicy';
-import { evaluateHookAction } from '../../../src/hooks/evaluate';
+import {
+  finalizeHookDecision,
+  HookAdapterOptions,
+  HookDecision as HookDecisionEvent,
+} from '../../../src/hooks/decisions';
+import { evaluateHookAction, HookVerdict, unmappedDenyVerdict } from '../../../src/hooks/evaluate';
 
 export interface PermissionEvent {
   action: string;
   resources: readonly string[];
   effect: 'allow' | 'ask' | 'deny';
   message?: string;
+  sessionID?: string;
+}
+
+function decisionRecord(
+  event: PermissionEvent,
+  action: Action | undefined,
+  verdict: HookVerdict,
+  effect: HookEffect,
+): HookDecisionEvent {
+  return {
+    host: 'opencode',
+    tool: event.action,
+    sessionId: event.sessionID,
+    action,
+    verdict: verdict.decision,
+    effect,
+    reason: verdict.reason,
+    reasonCode: verdict.reasonCode,
+  };
 }
 
 export interface PermissionVerdict {
@@ -72,27 +96,50 @@ export async function evaluatePermission(
   event: PermissionEvent,
   policy: Policy = defaultPolicy,
   now: Date = new Date(),
+  options: HookAdapterOptions = {},
 ): Promise<PermissionVerdict | null> {
   if (event.effect === 'deny') return null;
+
+  const recorder = options.recorder ?? null;
+  const finalize = (
+    record: HookDecisionEvent,
+    result: PermissionVerdict | null,
+  ): Promise<PermissionVerdict | null> =>
+    finalizeHookDecision({
+      decision: record,
+      output: result,
+      recorder,
+      isDeny: (value) => value !== null && value.effect === 'deny',
+      deny: (reason) => ({ effect: 'deny', message: reason }),
+    });
 
   const action = mapPermission(event.action, event.resources ?? [], now);
   if (!action) {
     if (event.effect === 'allow') {
-      return { effect: 'deny', message: 'Permiscope does not map this tool; failing closed' };
+      const verdict = unmappedDenyVerdict();
+      return finalize(
+        decisionRecord(event, undefined, verdict, 'deny'),
+        { effect: 'deny', message: verdict.reason },
+      );
     }
     return null;
   }
 
   const verdict = await evaluateHookAction(action, policy);
-  if (verdict.decision === 'deny') return { effect: 'deny', message: verdict.reason };
+  if (verdict.decision === 'deny') {
+    return finalize(
+      decisionRecord(event, action, verdict, 'deny'),
+      { effect: 'deny', message: verdict.reason },
+    );
+  }
   if (verdict.decision === 'ask') {
     // An `ask` is auto-approved by `opencode run --auto`, which would silently
     // bypass approval. Fail closed in this adapter and tell the user how to
     // obtain a real human decision.
-    return {
+    return finalize(decisionRecord(event, action, verdict, 'deny'), {
       effect: 'deny',
       message: `${verdict.reason}. Rerun without --auto or use an approval-capable host`,
-    };
+    });
   }
-  return null;
+  return finalize(decisionRecord(event, action, verdict, event.effect), null);
 }

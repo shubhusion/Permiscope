@@ -40,9 +40,10 @@ The hosts also disagree on `ask`: Claude Code supports it, Cursor accepts it in
 - Denying `REQUIRE_APPROVAL` on generic hooks can block actions that a dedicated
   approval hook would have asked about. The docs explain the difference and recommend
   the dedicated hooks where `ask` is enforced.
-- Hooks remain cooperative governance (ADR-0001): they decide, but do not execute or
-  write signed audit records. Host trust flows (Codex `/hooks`, Cursor workspace trust)
-  still apply.
+- Hooks remain cooperative governance (ADR-0001): they decide and do not execute actions.
+  This ADR originally stated that they write no signed audit records;
+  [ADR-0026](./0026-hook-decision-records.md) supersedes that point by adding signed decision
+  records. Host trust flows (Codex `/hooks`, Cursor workspace trust) still apply.
 
 ## Alternatives
 

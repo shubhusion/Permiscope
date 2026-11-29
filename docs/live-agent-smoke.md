@@ -38,4 +38,4 @@ Use harmless blocked commands for smoke tests (`python --version`, `curl http://
 
 Claude Code, Cursor and Codex use the command hooks documented in [hooks.md](./hooks.md). Kilo Code only supports advisory instructions — see the [Kilo Code section](./hooks.md#kilo-code-advisory-only).
 
-Hooks return decisions; they do not write signed audit records. Use `ExecutionGateway`, the sidecar or the MCP wrapper when you need evidence of execution itself.
+Hooks write [signed decision records](./hook-decisions.md) but not execution results. Use `ExecutionGateway`, the sidecar or the MCP wrapper when you need evidence of execution itself.

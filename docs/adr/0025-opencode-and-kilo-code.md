@@ -40,7 +40,10 @@ so it cannot provide deterministic enforcement today.
 - Harmless host capabilities are explicitly allowed to avoid false positives; only their
   side-effecting tool calls are governed. This keeps fail-closed denial for truly unknown
   actions without blocking skills or subagents.
-- Hooks remain cooperative governance (ADR-0001); they do not write signed audit records.
+- Hooks remain cooperative governance (ADR-0001). This ADR originally stated that hooks do
+  not write signed audit records; [ADR-0026](./0026-hook-decision-records.md) supersedes that
+  point by adding signed decision records. Execution evidence still requires the gateway,
+  sidecar or MCP wrapper.
 
 ## Alternatives
 

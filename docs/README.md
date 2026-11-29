@@ -27,6 +27,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 ## Operate
 
 - [Audit logging](./audit-logging.md) — chain, signatures, segments and verification
+- [Hook decision records](./hook-decisions.md) — signed verdicts from native hooks
 - [Dashboard](./dashboard.md) — approvals and audit API
 - [Hosting the demo](./hosting.md) — local console and static deployment
 - [Concurrency model](./concurrency-model.md) — locks, budgets and idempotency
