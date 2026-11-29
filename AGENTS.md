@@ -45,6 +45,7 @@ npm run build
 npm test
 npm run eval
 npm run typecheck:web
+npm run typecheck:plugins
 npm run build:web
 npm run build:esm
 npm run check:package

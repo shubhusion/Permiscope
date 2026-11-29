@@ -8,11 +8,12 @@ module.exports = [
     ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'logs/**', 'data/**', 'web/dist/**'],
   },
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 2022,
       sourceType: 'module',
+      parserOptions: { ecmaFeatures: { jsx: true } },
     },
     plugins: {
       '@typescript-eslint': tsPlugin,

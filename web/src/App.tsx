@@ -24,7 +24,12 @@ function useHashTab(): [Tab, (tab: Tab) => void] {
     window.addEventListener('hashchange', handler);
     return () => window.removeEventListener('hashchange', handler);
   }, []);
-  return [tab, (next: Tab) => { window.location.hash = `#/console/${next}`; }];
+  return [
+    tab,
+    (next: Tab) => {
+      window.location.hash = `#/console/${next}`;
+    },
+  ];
 }
 
 function Ttl({ approval }: { approval: ApprovalView }) {
@@ -38,10 +43,19 @@ function Ttl({ approval }: { approval: ApprovalView }) {
   }
   if (!approval.expiresAt) return <span>TTL —</span>;
   const seconds = Math.max(0, Math.round((new Date(approval.expiresAt).getTime() - now) / 1000));
-  return <span>TTL {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span>;
+  return (
+    <span>
+      TTL {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+    </span>
+  );
 }
 
-function Head({ data, token, setToken, reload }: {
+function Head({
+  data,
+  token,
+  setToken,
+  reload,
+}: {
   data: DashboardData | null;
   token: string;
   setToken: (value: string) => void;
@@ -49,7 +63,9 @@ function Head({ data, token, setToken, reload }: {
 }) {
   return (
     <header className="topbar">
-      <div className="mark" aria-hidden="true">P</div>
+      <div className="mark" aria-hidden="true">
+        P
+      </div>
       <div>
         <span className="brand-name">PERMISCOPE</span>
         <div className="brand-sub">GOVERNANCE CONSOLE / MEDIATED AGENCY</div>
@@ -71,7 +87,9 @@ function Head({ data, token, setToken, reload }: {
           CHAIN {data.chain.valid ? 'VALID' : 'INVALID'}
         </span>
       )}
-      <button className="btn" onClick={reload} aria-label="Reload data">RELOAD</button>
+      <button className="btn" onClick={reload} aria-label="Reload data">
+        RELOAD
+      </button>
     </header>
   );
 }
@@ -99,7 +117,15 @@ function Nav({ tab, select }: { tab: Tab; select: (tab: Tab) => void }) {
   );
 }
 
-function PageHead({ title, subtitle, eyebrow = 'CONSOLE' }: { title: string; subtitle: string; eyebrow?: string }) {
+function PageHead({
+  title,
+  subtitle,
+  eyebrow = 'CONSOLE',
+}: {
+  title: string;
+  subtitle: string;
+  eyebrow?: string;
+}) {
   return (
     <div className="page-head">
       <div className="eyebrow">{eyebrow}</div>
@@ -113,7 +139,11 @@ function Overview({ data }: { data: DashboardData }) {
   const pending = data.approvals.filter((item) => item.status === 'PENDING').length;
   return (
     <>
-      <PageHead title="Overview" subtitle="Governance posture at a glance." eyebrow="SITUATION REPORT" />
+      <PageHead
+        title="Overview"
+        subtitle="Governance posture at a glance."
+        eyebrow="SITUATION REPORT"
+      />
       <div className="grid three">
         <section className="panel">
           <h2 className="panel-title">Adversarial eval</h2>
@@ -121,55 +151,101 @@ function Overview({ data }: { data: DashboardData }) {
           <div className="metric-label">
             {data.eval.passed}/{data.eval.total} cases · corpus v{data.eval.version}
           </div>
-          <div className="bar"><span style={{ width: `${data.eval.passRate}%` }} /></div>
+          <div className="bar">
+            <span style={{ width: `${data.eval.passRate}%` }} />
+          </div>
         </section>
         <section className="panel">
           <h2 className="panel-title">Audit chain</h2>
-          <div className="metric" style={{ color: data.chain.valid ? 'var(--green)' : 'var(--red)' }}>
+          <div
+            className="metric"
+            style={{ color: data.chain.valid ? 'var(--green)' : 'var(--red)' }}
+          >
             {data.chain.valid ? 'OK' : 'FAIL'}
           </div>
-          <div className="metric-label">
-            {data.chain.entries} entries · sequence + head anchor
+          <div className="metric-label">{data.chain.entries} entries · sequence + head anchor</div>
+          <div className="bar">
+            <span
+              style={{
+                width: '100%',
+                background: data.chain.valid ? 'var(--green)' : 'var(--red)',
+              }}
+            />
           </div>
-          <div className="bar"><span style={{ width: '100%', background: data.chain.valid ? 'var(--green)' : 'var(--red)' }} /></div>
         </section>
         <section className="panel">
           <h2 className="panel-title">Approval queue</h2>
-          <div className="metric" style={{ color: 'var(--cyan)' }}>{pending}</div>
+          <div className="metric" style={{ color: 'var(--cyan)' }}>
+            {pending}
+          </div>
           <div className="metric-label">Pending human decisions</div>
-          <div className="bar"><span style={{ width: `${Math.min(100, pending * 25)}%`, background: 'var(--cyan)' }} /></div>
+          <div className="bar">
+            <span style={{ width: `${Math.min(100, pending * 25)}%`, background: 'var(--cyan)' }} />
+          </div>
         </section>
       </div>
       <div className="grid two" style={{ marginTop: 18 }}>
         <section className="panel">
           <h2 className="panel-title">Latest governed actions</h2>
-          {data.logs.slice(-5).reverse().map((log, index) => (
-            <div className="kv" key={`${log.sequence}-${index}`}>
-              <span>{log.timestamp.slice(11, 19)} {log.actionName}</span>
-              <span className={`status-${log.decision}`}>{log.decision}</span>
-            </div>
-          ))}
+          {data.logs
+            .slice(-5)
+            .reverse()
+            .map((log, index) => (
+              <div className="kv" key={`${log.sequence}-${index}`}>
+                <span>
+                  {log.timestamp.slice(11, 19)} {log.actionName}
+                </span>
+                <span className={`status-${log.decision}`}>{log.decision}</span>
+              </div>
+            ))}
         </section>
         <section className="panel">
           <h2 className="panel-title">Trust boundaries</h2>
-          <div className="kv"><span>Mediation</span><span>policy → approval → execution</span></div>
-          <div className="kv"><span>Identity</span><span>principal provider</span></div>
-          <div className="kv"><span>Audit</span><span>HMAC + key rotation</span></div>
-          <div className="kv"><span>Sidecar</span><span>loopback + bearer token</span></div>
-          <div className="kv"><span>Isolation</span><span>OS-level required</span></div>
+          <div className="kv">
+            <span>Mediation</span>
+            <span>policy → approval → execution</span>
+          </div>
+          <div className="kv">
+            <span>Identity</span>
+            <span>principal provider</span>
+          </div>
+          <div className="kv">
+            <span>Audit</span>
+            <span>HMAC + key rotation</span>
+          </div>
+          <div className="kv">
+            <span>Sidecar</span>
+            <span>loopback + bearer token</span>
+          </div>
+          <div className="kv">
+            <span>Isolation</span>
+            <span>OS-level required</span>
+          </div>
         </section>
       </div>
     </>
   );
 }
 
-function Approvals({ data, onDecide }: { data: DashboardData; onDecide: (id: string, status: 'APPROVED' | 'REJECTED') => void }) {
+function Approvals({
+  data,
+  onDecide,
+}: {
+  data: DashboardData;
+  onDecide: (id: string, status: 'APPROVED' | 'REJECTED') => void;
+}) {
   const pending = data.approvals.filter((item) => item.status === 'PENDING');
   return (
     <>
-      <PageHead title="Approvals" subtitle="Human-in-the-loop decisions, ordered by urgency." eyebrow="CONTROL PLANE" />
+      <PageHead
+        title="Approvals"
+        subtitle="Human-in-the-loop decisions, ordered by urgency."
+        eyebrow="CONTROL PLANE"
+      />
       {pending.length === 0 ? (
-        <section className="panel"><p className="loading">No pending approvals.</p></section>
+        <section className="panel">
+          <p className="loading">No pending approvals.</p>
+        </section>
       ) : (
         <section className="panel">
           <h2 className="panel-title">Pending requests</h2>
@@ -216,12 +292,17 @@ function Logs({ logs, select }: { logs: LogView[]; select: (log: LogView) => voi
   const decisions = ['ALL', 'ALLOW', 'BLOCK', 'REQUIRE_APPROVAL', 'SHADOW_BLOCK'];
   const visible = logs.filter((log) => {
     const matchesFilter = filter === 'ALL' || log.decision === filter;
-    const haystack = `${log.actionName} ${log.agentId} ${JSON.stringify(log.parameters)}`.toLowerCase();
+    const haystack =
+      `${log.actionName} ${log.agentId} ${JSON.stringify(log.parameters)}`.toLowerCase();
     return matchesFilter && haystack.includes(search.toLowerCase());
   });
   return (
     <>
-      <PageHead title="Audit stream" subtitle="Every governed action, with its decision and signature." eyebrow="EVIDENCE" />
+      <PageHead
+        title="Audit stream"
+        subtitle="Every governed action, with its decision and signature."
+        eyebrow="EVIDENCE"
+      />
       <section className="panel">
         <div className="controls">
           <input
@@ -255,9 +336,13 @@ function Logs({ logs, select }: { logs: LogView[]; select: (log: LogView) => voi
               key={`${log.sequence}-${index}`}
               onClick={() => select(log)}
             >
-              <span className="log-time">#{log.sequence ?? '-'} {log.timestamp.slice(11, 19)}</span>
+              <span className="log-time">
+                #{log.sequence ?? '-'} {log.timestamp.slice(11, 19)}
+              </span>
               <span className={`log-action status-${log.decision}`}>{log.decision}</span>
-              <span className="log-params">{log.actionName} · {JSON.stringify(log.parameters)}</span>
+              <span className="log-params">
+                {log.actionName} · {JSON.stringify(log.parameters)}
+              </span>
               <span aria-hidden="true">{log.success ? '✓' : '✗'}</span>
               <span className="sr-only">{log.success ? ', succeeded' : ', failed'}</span>
             </button>
@@ -318,14 +403,29 @@ function Drawer({ log, close }: { log: LogView; close: () => void }) {
       aria-labelledby="drawer-title"
     >
       <div className="drawer-head">
-        <h2 id="drawer-title" style={{ fontFamily: 'var(--display)' }}>ENTRY #{log.sequence ?? '-'}</h2>
-        <button className="btn" ref={closeRef} onClick={close}>CLOSE</button>
+        <h2 id="drawer-title" style={{ fontFamily: 'var(--display)' }}>
+          ENTRY #{log.sequence ?? '-'}
+        </h2>
+        <button className="btn" ref={closeRef} onClick={close}>
+          CLOSE
+        </button>
       </div>
       <p className={`tag status-${log.decision}`}>{log.decision}</p>
-      <div className="kv"><span>Agent</span><span>{log.agentId}</span></div>
-      <div className="kv"><span>Timestamp</span><span>{log.timestamp}</span></div>
-      <div className="kv"><span>Result</span><span>{log.success ? 'success' : 'failed'}</span></div>
-      <h3 className="panel-title" style={{ marginTop: 24 }}>Parameters</h3>
+      <div className="kv">
+        <span>Agent</span>
+        <span>{log.agentId}</span>
+      </div>
+      <div className="kv">
+        <span>Timestamp</span>
+        <span>{log.timestamp}</span>
+      </div>
+      <div className="kv">
+        <span>Result</span>
+        <span>{log.success ? 'success' : 'failed'}</span>
+      </div>
+      <h3 className="panel-title" style={{ marginTop: 24 }}>
+        Parameters
+      </h3>
       <pre>{JSON.stringify(log.parameters, null, 2)}</pre>
       <h3 className="panel-title">Signature</h3>
       <pre>{log.signature ?? 'unsigned (development)'}</pre>
@@ -336,24 +436,37 @@ function Drawer({ log, close }: { log: LogView; close: () => void }) {
 function Chain({ data }: { data: DashboardData }) {
   return (
     <>
-      <PageHead title="Audit chain" subtitle="Integrity checks over the recorded action log." eyebrow="VERIFICATION" />
+      <PageHead
+        title="Audit chain"
+        subtitle="Integrity checks over the recorded action log."
+        eyebrow="VERIFICATION"
+      />
       <div className="grid two">
         <section className="panel">
           <h2 className="panel-title">Chain status</h2>
-          <div className="metric" style={{ color: data.chain.valid ? 'var(--green)' : 'var(--red)' }}>
+          <div
+            className="metric"
+            style={{ color: data.chain.valid ? 'var(--green)' : 'var(--red)' }}
+          >
             {data.chain.valid ? 'VALID' : 'INVALID'}
           </div>
           <div className="metric-label">{data.chain.entries} recorded entries</div>
           {data.chain.errors && data.chain.errors.length > 0 && (
             <ul className="check-list">
-              {data.chain.errors.map((error, index) => <li className="bad" key={index}>{error}</li>)}
+              {data.chain.errors.map((error, index) => (
+                <li className="bad" key={index}>
+                  {error}
+                </li>
+              ))}
             </ul>
           )}
         </section>
         <section className="panel">
           <h2 className="panel-title">Checks performed</h2>
           <ul className="check-list">
-            {data.chain.checks.map((check) => <li key={check}>{check}</li>)}
+            {data.chain.checks.map((check) => (
+              <li key={check}>{check}</li>
+            ))}
           </ul>
           <pre>npm run audit:verify</pre>
         </section>
@@ -372,16 +485,24 @@ function EvalPanel({ data }: { data: DashboardData }) {
       />
       <section className="panel">
         <h2 className="panel-title">Corpus v{data.eval.version}</h2>
-        <div className="metric">{data.eval.passed}/{data.eval.total}</div>
-        <div className="metric-label">{data.eval.passRate.toFixed(1)}% pass rate · reproducible with npm run eval</div>
+        <div className="metric">
+          {data.eval.passed}/{data.eval.total}
+        </div>
+        <div className="metric-label">
+          {data.eval.passRate.toFixed(1)}% pass rate · reproducible with npm run eval
+        </div>
       </section>
       <section className="panel" style={{ marginTop: 18 }}>
         <h2 className="panel-title">By category</h2>
         {Object.entries(data.eval.byCategory).map(([category, result]) => (
           <div className="category-row" key={category}>
             <span>{category}</span>
-            <div className="bar"><span style={{ width: `${(result.passed / result.total) * 100}%` }} /></div>
-            <span>{result.passed}/{result.total}</span>
+            <div className="bar">
+              <span style={{ width: `${(result.passed / result.total) * 100}%` }} />
+            </div>
+            <span>
+              {result.passed}/{result.total}
+            </span>
           </div>
         ))}
       </section>
@@ -418,7 +539,9 @@ function Scenario({ steps }: { steps: DashboardData['scenario'] }) {
 
 export function ConsoleApp() {
   const [tab, selectTab] = useHashTab();
-  const [source] = useState<DashboardDataSource>(() => (DEMO ? new FixtureDataSource() : new HttpDataSource()));
+  const [source] = useState<DashboardDataSource>(() =>
+    DEMO ? new FixtureDataSource() : new HttpDataSource(),
+  );
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
   const [token, setTokenState] = useState('');
@@ -462,13 +585,19 @@ export function ConsoleApp() {
       <div className="shell">
         <Nav tab={tab} select={selectTab} />
         <main className="main" id="main" tabIndex={-1}>
-          {error && <div className="notice" role="alert">{error}</div>}
+          {error && (
+            <div className="notice" role="alert">
+              {error}
+            </div>
+          )}
           {!data ? (
             <p className="loading">Loading governance data…</p>
           ) : (
             <>
               {tab === 'overview' && <Overview data={data} />}
-              {tab === 'approvals' && <Approvals data={data} onDecide={(id, status) => void decide(id, status)} />}
+              {tab === 'approvals' && (
+                <Approvals data={data} onDecide={(id, status) => void decide(id, status)} />
+              )}
               {tab === 'logs' && <Logs logs={data.logs} select={setSelected} />}
               {tab === 'chain' && <Chain data={data} />}
               {tab === 'eval' && <EvalPanel data={data} />}

@@ -125,20 +125,20 @@ export async function evaluatePermission(
   if (!action) {
     if (event.effect === 'allow') {
       const verdict = unmappedDenyVerdict();
-      return finalize(
-        decisionRecord(event, undefined, verdict, 'deny'),
-        { effect: 'deny', message: verdict.reason },
-      );
+      return finalize(decisionRecord(event, undefined, verdict, 'deny'), {
+        effect: 'deny',
+        message: verdict.reason,
+      });
     }
     return null;
   }
 
   const verdict = await evaluateHookAction(action, policy);
   if (verdict.decision === 'deny') {
-    return finalize(
-      decisionRecord(event, action, verdict, 'deny'),
-      { effect: 'deny', message: verdict.reason },
-    );
+    return finalize(decisionRecord(event, action, verdict, 'deny'), {
+      effect: 'deny',
+      message: verdict.reason,
+    });
   }
   if (verdict.decision === 'ask') {
     if (mode === 'ask') {

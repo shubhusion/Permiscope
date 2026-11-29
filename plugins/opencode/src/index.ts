@@ -24,10 +24,7 @@ const plugin = {
     const recorder = createHookDecisionRecorder({ directory });
     const { mode, warning } = resolveApprovalMode(ctx.options?.approvalMode);
     if (warning) console.error(`[permiscope] ${warning}`);
-    if (
-      (mode === 'ask' || mode === 'passthrough') &&
-      process.argv.includes('--auto')
-    ) {
+    if ((mode === 'ask' || mode === 'passthrough') && process.argv.includes('--auto')) {
       console.error(
         `[permiscope] approval mode "${mode}" with --auto: approval requests may be auto-approved by OpenCode`,
       );

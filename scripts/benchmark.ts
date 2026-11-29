@@ -15,11 +15,15 @@ const engine = new PolicyEngine({
 
 const auditLogger = { log: async () => undefined } as unknown as AuditLogger;
 const approvalCache = { isApproved: async () => false } as unknown as ApprovalCache;
-const gateway = new ExecutionGateway(engine, { read_file: async () => 'ok' }, {
-  auditLogger,
-  approvalCache,
-  defaultPrincipalId: 'bench',
-});
+const gateway = new ExecutionGateway(
+  engine,
+  { read_file: async () => 'ok' },
+  {
+    auditLogger,
+    approvalCache,
+    defaultPrincipalId: 'bench',
+  },
+);
 
 const readAction: Action = {
   actionName: 'read_file',
@@ -41,8 +45,8 @@ async function main(): Promise<void> {
     for (let i = 0; i < 500; i++) await gateway.run(readAction);
   });
 
-  console.log(`Policy evaluation: ${(2000 / policyMs * 1000).toFixed(0)} decisions/sec`);
-  console.log(`Gateway run (stub executor): ${(500 / gatewayMs * 1000).toFixed(0)} actions/sec`);
+  console.log(`Policy evaluation: ${((2000 / policyMs) * 1000).toFixed(0)} decisions/sec`);
+  console.log(`Gateway run (stub executor): ${((500 / gatewayMs) * 1000).toFixed(0)} actions/sec`);
   console.log(`Average gateway overhead: ${(gatewayMs / 500).toFixed(3)} ms/action`);
 }
 

@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react';
+import '@fontsource/chakra-petch/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/600.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ConsoleApp } from './App';
 import Landing from './Landing';
 import './tokens.css';
 import './styles.css';
 import './landing.css';
 
 const CONSOLE_TABS = ['overview', 'approvals', 'logs', 'chain', 'eval', 'scenario'];
+const ConsoleApp = lazy(() => import('./App').then((module) => ({ default: module.ConsoleApp })));
 
 /** The landing page is the site root; the console lives at #/console/*. */
 function Root() {
@@ -34,7 +39,13 @@ function Root() {
       >
         Skip to main content
       </a>
-      {console ? <ConsoleApp /> : <Landing />}
+      {console ? (
+        <Suspense fallback={<p className="loading">Loading governance console…</p>}>
+          <ConsoleApp />
+        </Suspense>
+      ) : (
+        <Landing />
+      )}
     </>
   );
 }
