@@ -1,6 +1,39 @@
-import { Action, Policy } from '../core/types';
+import { Action, HookEffect, Policy } from '../core/types';
 import { defaultPolicy } from '../defaults/defaultPolicy';
-import { evaluateHookAction, malformedVerdict, unmappedVerdict } from './evaluate';
+import {
+  createHookDecisionRecorder,
+  finalizeHookDecision,
+  HookAdapterOptions,
+  HookDecision as HookDecisionEvent,
+  HookDecisionRecorder,
+} from './decisions';
+import { evaluateHookAction, HookVerdict, malformedVerdict, unmappedVerdict } from './evaluate';
+
+let sharedRecorder: HookDecisionRecorder | null | undefined;
+
+function recorderFor(options: HookAdapterOptions): HookDecisionRecorder | null {
+  if (options.recorder !== undefined) return options.recorder;
+  if (sharedRecorder === undefined) sharedRecorder = createHookDecisionRecorder();
+  return sharedRecorder;
+}
+
+function decisionRecord(
+  input: ClaudeHookInput | undefined,
+  action: Action | undefined,
+  verdict: HookVerdict,
+  effect: HookEffect,
+): HookDecisionEvent {
+  return {
+    host: 'claude-code',
+    tool: input?.tool_name,
+    sessionId: input?.session_id,
+    action,
+    verdict: verdict.decision,
+    effect,
+    reason: verdict.reason,
+    reasonCode: verdict.reasonCode,
+  };
+}
 
 export interface ClaudeHookInput {
   hookEventName?: string;
@@ -76,28 +109,47 @@ export async function runHook(
   raw: string,
   policy: Policy = defaultPolicy,
   now: Date = new Date(),
+  options: HookAdapterOptions = {},
 ): Promise<ClaudeHookOutput | null> {
-  let input: ClaudeHookInput;
+  const recorder = recorderFor(options);
+  const finalize = (
+    record: HookDecisionEvent,
+    output: ClaudeHookOutput,
+  ): Promise<ClaudeHookOutput> =>
+    finalizeHookDecision({
+      decision: record,
+      output,
+      recorder,
+      isDeny: (value) => value.hookSpecificOutput.permissionDecision === 'deny',
+      deny: (reason) => decision('deny', reason),
+    });
+
+  let input: ClaudeHookInput | undefined;
   try {
-    input = JSON.parse(raw) as ClaudeHookInput;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') throw new Error('non-object payload');
+    input = parsed as ClaudeHookInput;
   } catch {
     const verdict = malformedVerdict('Permiscope could not parse hook input; failing closed');
-    return decision(verdict.decision, verdict.reason);
-  }
-  if (!input || typeof input !== 'object') {
-    const verdict = malformedVerdict(
-      'Permiscope received a non-object hook payload; failing closed',
+    return finalize(
+      decisionRecord(undefined, undefined, verdict, 'deny'),
+      decision(verdict.decision, verdict.reason),
     );
-    return decision(verdict.decision, verdict.reason);
   }
   if (input.hookEventName === 'PostToolUse') return null;
 
   const action = mapHookAction(input, now);
   if (!action) {
     const verdict = unmappedVerdict();
-    return decision(verdict.decision, verdict.reason);
+    return finalize(
+      decisionRecord(input, undefined, verdict, 'ask'),
+      decision(verdict.decision, verdict.reason),
+    );
   }
 
   const verdict = await evaluateHookAction(action, policy);
-  return decision(verdict.decision, verdict.reason);
+  return finalize(
+    decisionRecord(input, action, verdict, verdict.decision),
+    decision(verdict.decision, verdict.reason),
+  );
 }

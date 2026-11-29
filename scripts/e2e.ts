@@ -1,4 +1,4 @@
-import { spawn, execSync, ChildProcess } from 'child_process';
+import { spawn, execSync, execFileSync, ChildProcess } from 'child_process';
 import { setTimeout as delay } from 'timers/promises';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -216,6 +216,41 @@ async function main(): Promise<void> {
     );
     check(true, 'signed audit chain verifies via CLI');
     fs.rmSync(auditDir, { recursive: true, force: true });
+
+    console.log('Hook decision records:');
+    const hookDir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-e2e-hook-'));
+    const hookEnv = {
+      ...process.env,
+      PERMISCOPE_AUDIT_SECRET: 'e2e-hook-key',
+      PERMISCOPE_HOOK_LOG: 'on',
+      PERMISCOPE_HOOK_LOG_DIR: hookDir,
+    };
+    const payload = JSON.stringify({
+      hookEventName: 'PreToolUse',
+      tool_name: 'Bash',
+      tool_input: { command: 'npm test' },
+      session_id: 'e2e',
+    });
+    const hookOutput = execFileSync(
+      process.execPath,
+      ['-r', 'ts-node/register', 'src/cli/index.ts', 'hook'],
+      { cwd: root, input: payload, env: hookEnv, encoding: 'utf8' },
+    );
+    check(
+      JSON.parse(hookOutput).hookSpecificOutput.permissionDecision === 'allow',
+      'hook verdict returned with decision recording enabled',
+    );
+    execSync(
+      `"${process.execPath}" -r ts-node/register src/cli/index.ts verify "${hookDir}"`,
+      { cwd: root, stdio: 'ignore', env: hookEnv },
+    );
+    check(true, 'signed hook decision chain verifies via CLI');
+    const showOutput = execSync(
+      `"${process.execPath}" -r ts-node/register src/cli/index.ts audit show "${hookDir}"`,
+      { cwd: root, env: hookEnv, encoding: 'utf8' },
+    );
+    check(showOutput.includes('claude-code'), 'hook decisions visible via audit show');
+    fs.rmSync(hookDir, { recursive: true, force: true });
 
     console.log('E2E PASSED');
   } finally {

@@ -1,6 +1,39 @@
-import { Action, Policy } from '../core/types';
+import { Action, HookEffect, Policy } from '../core/types';
 import { defaultPolicy } from '../defaults/defaultPolicy';
-import { evaluateHookAction, malformedVerdict } from './evaluate';
+import {
+  createHookDecisionRecorder,
+  finalizeHookDecision,
+  HookAdapterOptions,
+  HookDecision as HookDecisionEvent,
+  HookDecisionRecorder,
+} from './decisions';
+import { evaluateHookAction, HookVerdict, malformedVerdict, unmappedDenyVerdict } from './evaluate';
+
+let sharedRecorder: HookDecisionRecorder | null | undefined;
+
+function recorderFor(options: HookAdapterOptions): HookDecisionRecorder | null {
+  if (options.recorder !== undefined) return options.recorder;
+  if (sharedRecorder === undefined) sharedRecorder = createHookDecisionRecorder();
+  return sharedRecorder;
+}
+
+function decisionRecord(
+  input: CodexHookInput | undefined,
+  action: Action | undefined,
+  verdict: HookVerdict,
+  effect: HookEffect,
+): HookDecisionEvent {
+  return {
+    host: 'codex',
+    tool: input?.tool_name,
+    sessionId: input?.session_id,
+    action,
+    verdict: verdict.decision,
+    effect,
+    reason: verdict.reason,
+    reasonCode: verdict.reasonCode,
+  };
+}
 
 export interface CodexHookInput {
   hook_event_name?: string;
@@ -113,30 +146,59 @@ export async function runCodexHook(
   raw: string,
   policy: Policy = defaultPolicy,
   now: Date = new Date(),
+  options: HookAdapterOptions = {},
 ): Promise<CodexHookOutput | null> {
-  let input: CodexHookInput;
+  const recorder = recorderFor(options);
+  let event: 'PreToolUse' | 'PermissionRequest' = 'PreToolUse';
+  const finalize = (
+    record: HookDecisionEvent,
+    result: CodexHookOutput | null,
+  ): Promise<CodexHookOutput | null> =>
+    finalizeHookDecision({
+      decision: record,
+      output: result,
+      recorder,
+      isDeny: (value) =>
+        value !== null &&
+        (value.hookSpecificOutput.permissionDecision === 'deny' ||
+          value.hookSpecificOutput.decision?.behavior === 'deny'),
+      deny: (reason) => denyOutput(event, reason),
+    });
+
+  let input: CodexHookInput | undefined;
   try {
-    input = JSON.parse(raw) as CodexHookInput;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') throw new Error('non-object payload');
+    input = parsed as CodexHookInput;
   } catch {
     const verdict = malformedVerdict('Permiscope could not parse hook input; failing closed');
-    return denyOutput('PreToolUse', verdict.reason);
-  }
-  if (!input || typeof input !== 'object') {
-    const verdict = malformedVerdict(
-      'Permiscope received a non-object hook payload; failing closed',
+    return finalize(
+      decisionRecord(undefined, undefined, verdict, 'deny'),
+      denyOutput('PreToolUse', verdict.reason),
     );
-    return denyOutput('PreToolUse', verdict.reason);
   }
   if (OBSERVATIONAL_EVENTS.has(input.hook_event_name ?? '')) return null;
 
-  const event: 'PreToolUse' | 'PermissionRequest' =
-    input.hook_event_name === 'PermissionRequest' ? 'PermissionRequest' : 'PreToolUse';
+  event = input.hook_event_name === 'PermissionRequest' ? 'PermissionRequest' : 'PreToolUse';
   const action = mapCodexAction(input, now);
-  if (!action) return denyOutput(event, 'Permiscope does not map this tool; failing closed');
+  if (!action) {
+    const verdict = unmappedDenyVerdict();
+    return finalize(
+      decisionRecord(input, undefined, verdict, 'deny'),
+      denyOutput(event, verdict.reason),
+    );
+  }
 
   const verdict = await evaluateHookAction(action, policy);
-  if (verdict.decision === 'deny') return denyOutput(event, verdict.reason);
+  if (verdict.decision === 'deny') {
+    return finalize(
+      decisionRecord(input, action, verdict, 'deny'),
+      denyOutput(event, verdict.reason),
+    );
+  }
   // Codex does not support `ask` here; no decision leaves the human prompt in place.
-  if (verdict.decision === 'ask') return null;
-  return allowOutput(event);
+  if (verdict.decision === 'ask') {
+    return finalize(decisionRecord(input, action, verdict, 'none'), null);
+  }
+  return finalize(decisionRecord(input, action, verdict, 'allow'), allowOutput(event));
 }

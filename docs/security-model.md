@@ -82,6 +82,7 @@ Permiscope defaults to **fail-closed** (deny on error):
 | Unknown action type | `BLOCK` |
 | Validator throws error | `BLOCK` |
 | Audit log write fails (strict mode; hosts enable it) | Action blocked |
+| Hook decision record write fails | Allow/ask becomes deny; existing deny unchanged |
 | Dashboard token missing | Every API request returns 401 |
 | Host audit secret missing | Dashboard/sidecar refuse to start |
 | Lock acquisition fails | Operation retried or fails |
@@ -96,6 +97,7 @@ Permiscope defaults to **fail-closed** (deny on error):
 | **Authenticity** | HMAC-SHA256 signature; required for hosts, optional for library callers (ADR-0020) |
 | **Tamper Detection** | `verifyChain()` method |
 | **Atomicity** | File locking via `proper-lockfile` |
+| **Hook decisions** | Separate `DECISION` chain; signed when a key is configured ([ADR-0026](./adr/0026-hook-decision-records.md)) |
 
 ## Environment Variables
 
@@ -104,6 +106,9 @@ Permiscope defaults to **fail-closed** (deny on error):
 | `PERMISCOPE_AUDIT_SECRET` | HMAC signing key | Yes (production) |
 | `PERMISCOPE_DASHBOARD_TOKEN` | Dashboard API auth | Yes (production) |
 | `PERMISCOPE_STRICT_LOGGING` | Block on log failure | Recommended |
+| `PERMISCOPE_HOOK_LOG_DIR` | Hook decision log directory | No |
+| `PERMISCOPE_HOOK_LOG=off` | Disable hook decision records | No |
+| `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Require a key for hook decision records | Recommended for compliance |
 
 ## Best Practices
 

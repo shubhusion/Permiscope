@@ -164,6 +164,21 @@ Migration copies the entries into `segment-000001`, signs its head and the manif
 leaves the original file untouched. A corrupt segment or manifest fails verification
 rather than being skipped.
 
+## Hook decision log
+
+Native hooks write a separate, segmented log of pre-execution decisions at
+`.permiscope/logs/hooks`. It uses the same chain and signature rules described above but
+contains `phase: "DECISION"` entries with `hook` metadata instead of INTENT/RESULT pairs.
+See [hook decisions](./hook-decisions.md) and [ADR-0026](./adr/0026-hook-decision-records.md).
+
+```bash
+permiscope verify .permiscope/logs/hooks
+permiscope audit show .permiscope/logs/hooks --limit 20
+```
+
+A decision record proves what Permiscope decided; it does not prove the tool's resulting
+side effects. Keep it separate from the execution audit log.
+
 ## Best Practices
 
 1. **Set PERMISCOPE_AUDIT_SECRET** in production

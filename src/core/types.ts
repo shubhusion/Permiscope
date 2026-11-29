@@ -55,15 +55,31 @@ export interface DecisionExplanation {
   remediation?: string;
 }
 
+export type HookHost = 'claude-code' | 'cursor' | 'codex' | 'opencode';
+export type HookEffect = 'allow' | 'deny' | 'ask' | 'none';
+
+/** Metadata attached to a pre-execution decision record from a native hook. */
+export interface HookDecisionMetadata {
+  host: HookHost;
+  tool?: string;
+  sessionId?: string;
+  verdict: 'allow' | 'deny' | 'ask';
+  hostEffect: HookEffect;
+  reasonCode?: string;
+  reason: string;
+}
+
 export interface AuditLogEntry {
   timestamp: string;
   agentId: string;
   action: Action;
   decision: PermissionDecision;
-  /** INTENT is written before any side effect; RESULT records the outcome. */
-  phase?: 'INTENT' | 'RESULT';
+  /** INTENT/RESULT are execution phases; DECISION records a hook verdict. */
+  phase?: 'INTENT' | 'RESULT' | 'DECISION';
   /** Links a RESULT to the INTENT record it follows. */
   intentHash?: string;
+  /** Present on DECISION records; see HookDecisionMetadata. */
+  hook?: HookDecisionMetadata;
   result?: any;
   previousHash?: string;
   signature?: string;

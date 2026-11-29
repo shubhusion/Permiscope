@@ -12,13 +12,23 @@ export interface HookVerdict {
 
 /** Shared fail-closed responses for payloads that cannot be mapped to an action. */
 export function malformedVerdict(message: string): HookVerdict {
-  return { decision: 'deny', reason: message };
+  return { decision: 'deny', reason: message, reasonCode: 'MALFORMED_INPUT' };
 }
 
 export function unmappedVerdict(): HookVerdict {
   return {
     decision: 'ask',
     reason: 'Permiscope does not map this tool; confirm the tool call manually',
+    reasonCode: 'UNMAPPED_TOOL',
+  };
+}
+
+/** For hosts where an unmapped tool cannot ask and must fail closed. */
+export function unmappedDenyVerdict(): HookVerdict {
+  return {
+    decision: 'deny',
+    reason: 'Permiscope does not map this tool; failing closed',
+    reasonCode: 'UNMAPPED_TOOL',
   };
 }
 
@@ -56,6 +66,7 @@ export async function evaluateHookAction(
         return {
           decision: 'deny',
           reason: 'Permiscope received an unknown policy decision; failing closed',
+          reasonCode: 'UNKNOWN_DECISION',
         };
     }
   } catch (error) {
@@ -63,6 +74,7 @@ export async function evaluateHookAction(
     return {
       decision: 'deny',
       reason: `Permiscope policy evaluation failed; failing closed: ${message}`,
+      reasonCode: 'EVALUATION_ERROR',
     };
   }
 }

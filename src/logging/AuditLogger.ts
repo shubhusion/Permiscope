@@ -29,6 +29,8 @@ export function redactSensitive(value: any, seen = new WeakSet<object>()): any {
 }
 
 export interface AuditLoggerOptions {
+  /** Environment to read signing configuration from; defaults to process.env. */
+  env?: NodeJS.ProcessEnv;
   secret?: string;
   keyId?: string;
   keyRing?: Record<string, string>;
@@ -40,6 +42,8 @@ export interface AuditLoggerOptions {
    * the library default stays permissive for local development (ADR-0020).
    */
   requireSignature?: boolean;
+  /** Suppress the repeated no-secret warning for high-frequency decision logs. */
+  warnOnUnsigned?: boolean;
   /** Opt-in segmented storage (see ADR-0017). Legacy single file remains the default. */
   segmented?: boolean;
   /** Directory for segments; defaults to <baseDir>/audit. */
@@ -91,9 +95,9 @@ function redactResult(result: any, allowed: Set<string>): any {
 }
 
 /** Parses the environment key ring; shared with the migration CLI. */
-export function readEnvKeyRing(): Record<string, string> {
+export function readEnvKeyRing(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
   try {
-    const parsed: unknown = JSON.parse(process.env.PERMISCOPE_AUDIT_KEY_RING || '{}');
+    const parsed: unknown = JSON.parse(env.PERMISCOPE_AUDIT_KEY_RING || '{}');
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
   } catch {
     return {};
@@ -133,15 +137,16 @@ export class AuditLogger {
     strictMode: boolean = process.env.PERMISCOPE_STRICT_LOGGING === 'true',
     options: AuditLoggerOptions = {},
   ) {
+    const env = options.env ?? process.env;
     if (!fs.existsSync(baseDir)) fs.mkdirSync(baseDir, { recursive: true });
     this.logPath = options.logPath ?? path.join(baseDir, 'audit.log');
     this.headPath = `${this.logPath}.head`;
     this.strictMode = strictMode;
-    this.keyId = options.keyId ?? process.env.PERMISCOPE_AUDIT_KEY_ID ?? 'default';
-    this.keyRing = new Map(Object.entries(options.keyRing ?? readEnvKeyRing()));
+    this.keyId = options.keyId ?? env.PERMISCOPE_AUDIT_KEY_ID ?? 'default';
+    this.keyRing = new Map(Object.entries(options.keyRing ?? readEnvKeyRing(env)));
     this.allowedOutputKeys = new Set(options.allowedOutputKeys ?? []);
     this.secret =
-      options.secret ?? this.keyRing.get(this.keyId) ?? process.env.PERMISCOPE_AUDIT_SECRET ?? null;
+      options.secret ?? this.keyRing.get(this.keyId) ?? env.PERMISCOPE_AUDIT_SECRET ?? null;
     this.requireSignature = options.requireSignature ?? false;
     if (this.requireSignature && !this.secret) {
       throw new Error(
@@ -154,7 +159,7 @@ export class AuditLogger {
     this.maxSegmentEntries = options.maxSegmentEntries ?? 1000;
     this.maxSegmentBytes = options.maxSegmentBytes ?? 5 * 1024 * 1024;
 
-    if (!this.secret) {
+    if (!this.secret && (options.warnOnUnsigned ?? true)) {
       console.warn(
         '⚠️  PERMISCOPE_AUDIT_SECRET not set. Audit logs are not cryptographically signed. ' +
           'Set this environment variable in production for tamper detection.',

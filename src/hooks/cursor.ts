@@ -1,6 +1,38 @@
-import { Action, Policy } from '../core/types';
+import { Action, HookEffect, Policy } from '../core/types';
 import { defaultPolicy } from '../defaults/defaultPolicy';
-import { evaluateHookAction, malformedVerdict } from './evaluate';
+import {
+  createHookDecisionRecorder,
+  finalizeHookDecision,
+  HookAdapterOptions,
+  HookDecision as HookDecisionEvent,
+  HookDecisionRecorder,
+} from './decisions';
+import { evaluateHookAction, HookVerdict, malformedVerdict, unmappedDenyVerdict } from './evaluate';
+
+let sharedRecorder: HookDecisionRecorder | null | undefined;
+
+function recorderFor(options: HookAdapterOptions): HookDecisionRecorder | null {
+  if (options.recorder !== undefined) return options.recorder;
+  if (sharedRecorder === undefined) sharedRecorder = createHookDecisionRecorder();
+  return sharedRecorder;
+}
+
+function decisionRecord(
+  input: CursorHookInput | undefined,
+  action: Action | undefined,
+  verdict: HookVerdict,
+  effect: HookEffect,
+): HookDecisionEvent {
+  return {
+    host: 'cursor',
+    tool: input?.tool_name || input?.hook_event_name,
+    action,
+    verdict: verdict.decision,
+    effect,
+    reason: verdict.reason,
+    reasonCode: verdict.reasonCode,
+  };
+}
 
 export interface CursorHookInput {
   hook_event_name?: string;
@@ -97,19 +129,32 @@ export async function runCursorHook(
   raw: string,
   policy: Policy = defaultPolicy,
   now: Date = new Date(),
+  options: HookAdapterOptions = {},
 ): Promise<CursorHookOutput | null> {
-  let input: CursorHookInput;
+  const recorder = recorderFor(options);
+  const finalize = (
+    record: HookDecisionEvent,
+    result: CursorHookOutput,
+  ): Promise<CursorHookOutput> =>
+    finalizeHookDecision({
+      decision: record,
+      output: result,
+      recorder,
+      isDeny: (value) => value.permission === 'deny',
+      deny: (reason) => output('deny', reason),
+    });
+
+  let input: CursorHookInput | undefined;
   try {
-    input = JSON.parse(raw) as CursorHookInput;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') throw new Error('non-object payload');
+    input = parsed as CursorHookInput;
   } catch {
     const verdict = malformedVerdict('Permiscope could not parse hook input; failing closed');
-    return output('deny', verdict.reason);
-  }
-  if (!input || typeof input !== 'object') {
-    const verdict = malformedVerdict(
-      'Permiscope received a non-object hook payload; failing closed',
+    return finalize(
+      decisionRecord(undefined, undefined, verdict, 'deny'),
+      output('deny', verdict.reason),
     );
-    return output('deny', verdict.reason);
   }
   if (OBSERVATIONAL_EVENTS.has(input.hook_event_name ?? '')) return null;
 
@@ -118,12 +163,24 @@ export async function runCursorHook(
   if (!action) {
     // Cursor only enforces `ask` on the dedicated before* hooks. On preToolUse
     // it would silently continue, so an unmapped tool must deny.
-    return output('deny', 'Permiscope does not map this tool; failing closed');
+    const verdict = unmappedDenyVerdict();
+    return finalize(
+      decisionRecord(input, undefined, verdict, 'deny'),
+      output('deny', verdict.reason),
+    );
   }
 
   const verdict = await evaluateHookAction(action, policy);
   if (verdict.decision === 'ask' && !ASK_EVENTS.has(event)) {
-    return output('deny', `${verdict.reason}. Use a dedicated before* hook to ask for approval`);
+    const denied: HookVerdict = {
+      decision: 'deny',
+      reason: `${verdict.reason}. Use a dedicated before* hook to ask for approval`,
+      reasonCode: verdict.reasonCode,
+    };
+    return finalize(decisionRecord(input, action, verdict, 'deny'), output('deny', denied.reason));
   }
-  return output(verdict.decision, verdict.reason);
+  return finalize(
+    decisionRecord(input, action, verdict, verdict.decision),
+    output(verdict.decision, verdict.reason),
+  );
 }

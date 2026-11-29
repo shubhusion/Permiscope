@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Signed hook decision records: every Claude Code, Cursor, Codex and OpenCode verdict is hash-chained and HMAC-signed when `PERMISCOPE_AUDIT_SECRET` is set, stored per project in `.permiscope/logs/hooks`, with `permiscope audit show` for inspection and fail-closed behavior on write failure. See [ADR-0026](./docs/adr/0026-hook-decision-records.md) (#167).
 - OpenCode A/B/C validation results with baseline, native-permission and Permiscope arms, plus an honest verdict and follow-up gaps (#161).
 - OpenCode V2 plugin using `permission.evaluate` and the shared hook evaluator, plus advisory Kilo Code `AGENTS.md` setup and a live agent smoke-test guide. See [ADR-0025](./docs/adr/0025-opencode-and-kilo-code.md) (#158).
 - `PermiscopeAdapter` now exposes `budget`, `budgetStore` and `budgetTracker` so per-principal call/spend limits work through the primary public API (#157).

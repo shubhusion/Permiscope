@@ -4,6 +4,9 @@ node_modules/
 # Build output
 dist/
 
+# Local hook decision logs and policy overrides
+.permiscope/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*
