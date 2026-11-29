@@ -51,12 +51,20 @@ interface FixtureStats {
   chainValid: boolean;
 }
 
-function ExternalIcon() {
+function ExternalIcon({ newTab = false }: { newTab?: boolean }) {
   return (
-    <svg className="external-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
+    <>
+      <svg className="external-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      {newTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
+    </>
   );
+}
+
+function brandLogoStyle(logo: string) {
+  const url = `url(${import.meta.env.BASE_URL}logos/${logo})`;
+  return { maskImage: url, WebkitMaskImage: url };
 }
 
 function useFixtureStats(): FixtureStats | null {
@@ -91,7 +99,7 @@ function useFixtureStats(): FixtureStats | null {
 const PROBLEMS = [
   {
     number: '01',
-    risk: 'An agent tries “rm -r -f /”',
+    risk: 'An agent tries “rm -rf .”',
     answer: 'Blocked before it runs',
     detail:
       'Commands are parsed into argv and matched against an executable allowlist. Operators, substitution and interpreters fail closed.',
@@ -169,7 +177,7 @@ const HOSTS: Host[] = [
 const DECISIONS = [
   { verb: 'run_command', detail: 'npm test', outcome: 'ALLOW', tone: 'allow' },
   { verb: 'read_file', detail: '.env', outcome: 'REQUIRE_APPROVAL', tone: 'ask' },
-  { verb: 'write_file', detail: '/etc/passwd', outcome: 'BLOCK', tone: 'block' },
+  { verb: 'write_file', detail: 'config/prod.env', outcome: 'BLOCK', tone: 'block' },
 ];
 
 function InstallTabs({ idPrefix, onCopy }: { idPrefix: string; onCopy?: () => void }) {
@@ -282,7 +290,7 @@ export default function Landing() {
               track('github_click');
             }}
           >
-            GitHub <ExternalIcon />
+            GitHub <ExternalIcon newTab />
           </a>
         </nav>
       </header>
@@ -341,7 +349,7 @@ export default function Landing() {
                 target="_blank"
                 rel="noreferrer"
               >
-                See ADR-0001 <ExternalIcon />
+                See ADR-0001 <ExternalIcon newTab />
               </a>
             </p>
           </div>
@@ -349,12 +357,12 @@ export default function Landing() {
           <div
             className="hero-visual"
             role="img"
-            aria-label="Example policy decisions: npm test is allowed, reading .env requires approval, and writing to /etc/passwd is blocked"
+            aria-label="Example policy decisions: npm test is allowed, reading .env requires approval, and writing to config/prod.env is blocked"
           >
             <div className="scope-card">
               <div className="scope-head">
                 <span>POLICY EVALUATION</span>
-                <span className="scope-id">run_command:default</span>
+                <span className="scope-id">policy: default</span>
               </div>
               {DECISIONS.map((row, index) => (
                 <div className={`decision-row reveal-${index + 1}`} key={row.detail}>
@@ -384,17 +392,13 @@ export default function Landing() {
           {HOSTS.map((host) => (
             <span className="logo-strip-item" key={host.name}>
               {host.logo ? (
-                <img
-                  src={`${import.meta.env.BASE_URL}logos/${host.logo}`}
-                  alt=""
-                  aria-hidden="true"
-                />
+                <span className="brand-logo" aria-hidden="true" style={brandLogoStyle(host.logo)} />
               ) : (
                 <span className="host-wordmark" aria-hidden="true">
                   {host.wordmark}
                 </span>
               )}
-              <span>{host.name}</span>
+              {host.logo ? <span>{host.name}</span> : null}
             </span>
           ))}
         </div>
@@ -426,7 +430,10 @@ export default function Landing() {
               changes.
             </p>
             <span className="path-link">
-              SEE HOOK SETUP <ExternalIcon />
+              SEE HOOK SETUP{' '}
+              <span className="path-arrow" aria-hidden="true">
+                →
+              </span>
             </span>
           </a>
           <a className="path-card" href="#start">
@@ -434,7 +441,10 @@ export default function Landing() {
             <h2>I have a custom agent</h2>
             <p>Use the TypeScript adapter, HTTP sidecar, MCP wrapper or Python SDK.</p>
             <span className="path-link">
-              SEE QUICK START <ExternalIcon />
+              SEE QUICK START{' '}
+              <span className="path-arrow" aria-hidden="true">
+                →
+              </span>
             </span>
           </a>
         </section>
@@ -492,11 +502,10 @@ export default function Landing() {
               >
                 <span className="host-index">0{index + 1}</span>
                 {host.logo ? (
-                  <img
-                    className="host-logo"
-                    src={`${import.meta.env.BASE_URL}logos/${host.logo}`}
-                    alt=""
+                  <span
+                    className="brand-logo host-logo"
                     aria-hidden="true"
+                    style={brandLogoStyle(host.logo)}
                   />
                 ) : (
                   <span className="host-wordmark" aria-hidden="true">
@@ -507,7 +516,7 @@ export default function Landing() {
                 <code>{host.command}</code>
                 <p>{host.note}</p>
                 <span className="host-link" aria-hidden="true">
-                  SETUP <ExternalIcon />
+                  SETUP <ExternalIcon newTab />
                 </span>
               </a>
             ))}
@@ -557,7 +566,7 @@ export default function Landing() {
               target="_blank"
               rel="noreferrer"
             >
-              FULL INTEGRATION GUIDE <ExternalIcon />
+              FULL INTEGRATION GUIDE <ExternalIcon newTab />
             </a>
           </div>
           <div className="code-panel">
@@ -583,7 +592,7 @@ export default function Landing() {
               GET STARTED
             </a>
             <a className="btn-ghost" href={REPO} target="_blank" rel="noreferrer">
-              STAR ON GITHUB <ExternalIcon />
+              STAR ON GITHUB <ExternalIcon newTab />
             </a>
             <a className="btn-ghost" href={NPM} target="_blank" rel="noreferrer">
               VIEW ON NPM

@@ -85,7 +85,7 @@ for (const { name, width, height } of viewports) {
           heroHeight: Math.round(document.querySelector('.hero')!.getBoundingClientRect().height),
           cardTop: Math.round(document.querySelector('.scope-card')!.getBoundingClientRect().top),
           actions: document.querySelectorAll('.hero .hero-actions > *').length,
-          hostLogos: document.querySelectorAll('.host-card img.host-logo').length,
+          hostLogos: document.querySelectorAll('.host-card .brand-logo.host-logo').length,
           stripItems: document.querySelectorAll('.logo-strip-item').length,
         }));
 
@@ -96,6 +96,49 @@ for (const { name, width, height } of viewports) {
         expect(metrics.stripItems).toBe(4);
       });
     }
+
+    test('host cards fill every row without an orphan', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('.host-card').first()).toBeVisible();
+
+      const tops = await page
+        .locator('.host-card')
+        .evaluateAll((elements) =>
+          elements.map((element) => Math.round(element.getBoundingClientRect().top)),
+        );
+      const rows: number[][] = [];
+      for (const top of [...tops].sort((a, b) => a - b)) {
+        const last = rows[rows.length - 1];
+        if (last && Math.abs(last[0] - top) <= 8) last.push(top);
+        else rows.push([top]);
+      }
+
+      const columns = width >= 1200 ? 4 : width > 900 ? 2 : 1;
+      expect(rows.map((row) => row.length)).toEqual(Array(Math.ceil(4 / columns)).fill(columns));
+    });
+
+    test('brand marks are masked and tinted', async ({ page }) => {
+      await page.goto('/');
+      const mark = page.locator('.brand-logo').first();
+      await expect(mark).toBeVisible();
+
+      const style = await mark.evaluate((element) => {
+        const computed = getComputedStyle(element);
+        return { mask: computed.maskImage, background: computed.backgroundColor };
+      });
+      expect(style.mask).toContain('/logos/');
+      expect(style.background).not.toBe('rgba(0, 0, 0, 0)');
+    });
+
+    test('new-tab links announce their behaviour and internal cards use an arrow', async ({ page }) => {
+      await page.goto('/');
+
+      await expect(
+        page.getByRole('link', { name: /ADR-0001.*opens in a new tab/ }),
+      ).toBeVisible();
+      expect(await page.locator('.path-card .external-icon').count()).toBe(0);
+      expect(await page.locator('.path-card .path-arrow').count()).toBe(2);
+    });
 
     test('feature cards stay equal width with a bounded measure', async ({ page }) => {
       await page.goto('/');
