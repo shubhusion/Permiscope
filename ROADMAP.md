@@ -96,6 +96,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #152 | Self-contained agent setup prompt |
 | #153 | Hero package-manager choice and copy announcements |
 | #157 | Budget configuration through PermiscopeAdapter |
+| #158 | OpenCode plugin and advisory Kilo Code setup ([ADR-0025](./docs/adr/0025-opencode-and-kilo-code.md)) |
 
 ## Next
 

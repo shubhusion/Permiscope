@@ -1,0 +1,10 @@
+{
+  "name": "permiscope-opencode-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local OpenCode plugin that applies Permiscope policy to tool permissions",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

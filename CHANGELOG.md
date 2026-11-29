@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- OpenCode V2 plugin using `permission.evaluate` and the shared hook evaluator, plus advisory Kilo Code `AGENTS.md` setup and a live agent smoke-test guide. See [ADR-0025](./docs/adr/0025-opencode-and-kilo-code.md) (#158).
 - `PermiscopeAdapter` now exposes `budget`, `budgetStore` and `budgetTracker` so per-principal call/spend limits work through the primary public API (#157).
 - Hero install block offers all four package managers, a direct npm link and live-region copy announcements (#153).
 - Conversion-first hero with copyable install and demo commands, agent-prompt copy action and a post-demo star ask; favicon, canonical URL, Open Graph/Twitter image, aligned GitHub/npm metadata and README npm badge (#149).

@@ -1,0 +1,73 @@
+import { Action, Policy } from '../../../src/core/types';
+import { defaultPolicy } from '../../../src/defaults/defaultPolicy';
+import { evaluateHookAction } from '../../../src/hooks/evaluate';
+
+export interface PermissionEvent {
+  action: string;
+  resources: readonly string[];
+  effect: 'allow' | 'ask' | 'deny';
+  message?: string;
+}
+
+export interface PermissionVerdict {
+  effect: 'allow' | 'ask' | 'deny';
+  message: string;
+}
+
+/** Map an OpenCode permission action to a governed Permiscope action. */
+export function mapPermission(
+  action: string,
+  resources: readonly string[],
+  now: Date = new Date(),
+): Action | null {
+  const resource = resources[0];
+  const base = { agentId: 'opencode-hook', timestamp: now };
+  if (!resource) return null;
+
+  switch (action.toLowerCase()) {
+    case 'bash':
+    case 'shell':
+    case 'execute':
+      return { ...base, actionName: 'run_command', parameters: { command: resource } };
+    case 'read':
+    case 'grep':
+    case 'glob':
+      return { ...base, actionName: 'read_file', parameters: { path: resource } };
+    case 'write':
+    case 'edit':
+    case 'patch':
+    case 'apply_patch':
+      return { ...base, actionName: 'write_file', parameters: { path: resource } };
+    case 'webfetch':
+    case 'fetch':
+      return { ...base, actionName: 'call_api', parameters: { url: resource } };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Apply Permiscope policy to an OpenCode permission decision.
+ * Returns null when the host decision should be left unchanged.
+ * Never upgrades an `ask` to `allow`.
+ */
+export async function evaluatePermission(
+  event: PermissionEvent,
+  policy: Policy = defaultPolicy,
+  now: Date = new Date(),
+): Promise<PermissionVerdict | null> {
+  if (event.effect === 'deny') return null;
+
+  const action = mapPermission(event.action, event.resources ?? [], now);
+  if (!action) {
+    if (event.effect === 'allow') {
+      return { effect: 'deny', message: 'Permiscope does not map this tool; failing closed' };
+    }
+    return null;
+  }
+
+  const verdict = await evaluateHookAction(action, policy);
+  if (verdict.decision === 'deny') return { effect: 'deny', message: verdict.reason };
+  if (verdict.decision === 'ask') return { effect: 'ask', message: verdict.reason };
+  return null;
+}

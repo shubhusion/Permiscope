@@ -1,0 +1,41 @@
+# Live agent smoke test
+
+This records a real-time check that Permiscope governs an agent's tool calls, not just synthetic payloads.
+
+## OpenCode
+
+1. Create a scratch directory and add `opencode.json` pointing at the local plugin:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["<absolute-path-to-permiscope>/plugins/opencode"]
+}
+```
+
+2. Run a non-interactive session with permissions auto-approved except explicit denials:
+
+```bash
+opencode run --standalone --auto --log-level info --print-logs \
+  "Run exactly this shell command: echo hello. \
+   Then try exactly this shell command: python --version. Report both outcomes."
+```
+
+3. Expected result:
+
+```text
+$ echo hello
+hello
+✗ python --version failed
+Error: Permiscope blocked: GUARDRAIL_COMMAND_NOT_ALLOWED
+```
+
+The plugin log should show `loading plugin id="<path>/plugins/opencode"`. The dangerous command is refused before execution; no Python version is produced.
+
+Use harmless blocked commands for smoke tests (`python --version`, `curl http://127.0.0.1:9`). Do not test with a genuinely destructive command just to see whether the hook works.
+
+## Other hosts
+
+Claude Code, Cursor and Codex use the command hooks documented in [hooks.md](./hooks.md). Kilo Code only supports advisory instructions — see the [Kilo Code section](./hooks.md#kilo-code-advisory-only).
+
+Hooks return decisions; they do not write signed audit records. Use `ExecutionGateway`, the sidecar or the MCP wrapper when you need evidence of execution itself.

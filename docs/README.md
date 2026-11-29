@@ -18,7 +18,8 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Execution gateway](./execution-gateway.md) — the governed execution path
 - [Custom executors](./custom-executors.md) — wrap your own actions
 - [Integrations](./integrations.md) — adapters, sidecar and MCP
-- [Native hooks](./hooks.md) — Claude Code, Cursor and Codex setup
+- [Native hooks](./hooks.md) — Claude Code, Cursor, Codex and OpenCode setup
+- [Live agent smoke test](./live-agent-smoke.md) — verify decisions in a real agent session
 - [Shadow mode](./shadow-mode.md) — observe without executing
 - [Python SDK](../python/README.md) — stdlib-only sidecar client
 

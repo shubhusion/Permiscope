@@ -175,19 +175,53 @@ If Permiscope returns no decision, Codex continues with its normal approval prom
 `apply_patch` payloads without a stable file path are denied rather than guessed.
 Malformed input, unmapped tools and policy errors deny. Other events return no verdict.
 
+## OpenCode
+
+OpenCode V2 plugins can register `ctx.permission.hook("evaluate")`. A local plugin is
+included in this repository at [`plugins/opencode`](../plugins/opencode). Copy or symlink it
+into a project's `.opencode/plugins/permiscope/` directory:
+
+```bash
+mkdir -p .opencode/plugins
+cp -r <permiscope-repo>/plugins/opencode .opencode/plugins/permiscope
+```
+
+OpenCode auto-loads plugins from `.opencode/plugins/` and applies config changes live.
+The hook maps permission actions (`bash`, `read`, `write`, `edit`, `webfetch`) to governed
+actions and uses the shared evaluator. It never upgrades an approval request to `allow`.
+Unmapped tools fail closed when the host would otherwise allow them.
+
+Verify with the [live agent smoke test](./live-agent-smoke.md): a harmless allowed command
+should proceed, while a blocked one is denied with a Permiscope reason.
+
+## Kilo Code (advisory only)
+
+Kilo Code recognises `AGENTS.md` and custom instructions, but Claude-Code-compatible
+`PreToolUse` hooks are not available yet ([feature request](https://github.com/Kilo-Org/kilocode/issues/15160)).
+Add these instructions to `AGENTS.md` if you use Kilo Code:
+
+```text
+Before running any shell command, file write, or network request, route it through
+Permiscope: use `permiscope run_command "<command>"` or the PermiscopeAdapter in code.
+Do not run destructive commands or write outside the workspace without approval.
+```
+
+This is guidance the model may ignore. It is **not** deterministic enforcement and not a
+security boundary. See [ADR-0025](./adr/0025-opencode-and-kilo-code.md).
+
 ## Shared rules
 
 The default policy allows only `echo`, `pwd`, `git status`, `git diff`, `git log`,
 `git show`, `git rev-parse` and `npm test`, and confines file actions to the workspace
 and temp directories. Other commands are denied or require approval.
 
-| Permiscope decision | Claude Code | Cursor `before*` | Cursor `preToolUse` | Codex |
-|---|---|---|---|---|
-| `ALLOW` | `allow` | `allow` | `allow` | `allow` / `behavior: allow` |
-| `BLOCK` / `SHADOW_BLOCK` | `deny` | `deny` | `deny` | `deny` / `behavior: deny` |
-| `REQUIRE_APPROVAL` | `ask` | `ask` | `deny` | no decision (native prompt) |
-| Unmapped tool | `ask` | `deny` | `deny` | `deny` |
-| Malformed input or policy error | `deny` | `deny` | `deny` | `deny` |
+| Permiscope decision | Claude Code | Cursor `before*` | Cursor `preToolUse` | Codex | OpenCode |
+|---|---|---|---|---|---|
+| `ALLOW` | `allow` | `allow` | `allow` | `allow` / `behavior: allow` | leave host effect |
+| `BLOCK` / `SHADOW_BLOCK` | `deny` | `deny` | `deny` | `deny` / `behavior: deny` | `deny` |
+| `REQUIRE_APPROVAL` | `ask` | `ask` | `deny` | no decision (native prompt) | `ask` |
+| Unmapped tool | `ask` | `deny` | `deny` | `deny` | `deny` when host allowed |
+| Malformed input or policy error | `deny` | `deny` | `deny` | `deny` | `deny` |
 
 `permiscope hook` remains the Claude Code command for compatibility; pass `cursor` or
 `codex` to select another adapter. The CLI never auto-detects the host: an unrecognized
