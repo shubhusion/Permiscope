@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import CopyButton from './CopyButton';
+import { track } from './analytics';
 
 const REPO = 'https://github.com/shubhusion/Permiscope';
 const NPM = 'https://www.npmjs.com/package/permiscope';
@@ -120,7 +121,8 @@ const PROBLEMS = [
     number: '05',
     risk: 'Security claims without evidence',
     answer: 'A corpus that runs on every CI job',
-    detail: 'The numbers on this page come from a generated fixture, not from hand-typed marketing copy.',
+    detail:
+      'The numbers on this page come from a generated fixture, not from hand-typed marketing copy.',
   },
 ];
 
@@ -170,7 +172,7 @@ const DECISIONS = [
   { verb: 'write_file', detail: '/etc/passwd', outcome: 'BLOCK', tone: 'block' },
 ];
 
-function InstallTabs({ idPrefix }: { idPrefix: string }) {
+function InstallTabs({ idPrefix, onCopy }: { idPrefix: string; onCopy?: () => void }) {
   const managers = Object.keys(INSTALL) as Manager[];
   const [active, setActive] = useState<Manager>('npm');
 
@@ -210,7 +212,11 @@ function InstallTabs({ idPrefix }: { idPrefix: string }) {
         tabIndex={0}
       >
         <code>{INSTALL[active]}</code>
-        <CopyButton text={INSTALL[active]} label={`Copy ${active} install command`} />
+        <CopyButton
+          text={INSTALL[active]}
+          label={`Copy ${active} install command`}
+          onCopy={onCopy}
+        />
       </div>
     </div>
   );
@@ -226,7 +232,9 @@ export default function Landing() {
     <div className="landing">
       <header className="landing-nav">
         <a className="landing-brand" href="#/" onClick={closeMenu}>
-          <span className="mark" aria-hidden="true">P</span>
+          <span className="mark" aria-hidden="true">
+            P
+          </span>
           <span className="brand-name">PERMISCOPE</span>
         </a>
         <button
@@ -242,15 +250,40 @@ export default function Landing() {
           id="landing-nav-links"
           className={menuOpen ? 'nav-open' : ''}
           aria-label="Landing sections"
-          onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(); }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') closeMenu();
+          }}
         >
-          <a href="#how" onClick={closeMenu}>How it works</a>
-          <a href="#hosts" onClick={closeMenu}>Hooks</a>
-          <a href="#agent" onClick={closeMenu}>Agent setup</a>
-          <a href="#start" onClick={closeMenu}>Quick start</a>
-          <a href="#evidence" onClick={closeMenu}>Evidence</a>
-          <a href={CONSOLE} onClick={closeMenu}>Console</a>
-          <a className="nav-github" href={REPO} target="_blank" rel="noreferrer" onClick={closeMenu}>GitHub <ExternalIcon /></a>
+          <a href="#how" onClick={closeMenu}>
+            How it works
+          </a>
+          <a href="#hosts" onClick={closeMenu}>
+            Hooks
+          </a>
+          <a href="#agent" onClick={closeMenu}>
+            Agent setup
+          </a>
+          <a href="#start" onClick={closeMenu}>
+            Quick start
+          </a>
+          <a href="#evidence" onClick={closeMenu}>
+            Evidence
+          </a>
+          <a href={CONSOLE} onClick={closeMenu}>
+            Console
+          </a>
+          <a
+            className="nav-github"
+            href={REPO}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => {
+              closeMenu();
+              track('github_click');
+            }}
+          >
+            GitHub <ExternalIcon />
+          </a>
         </nav>
       </header>
 
@@ -259,31 +292,57 @@ export default function Landing() {
           <div className="hero-copy">
             <p className="eyebrow">POLICY · APPROVAL · SIGNED EVIDENCE</p>
             <h1>
-              Governed <em>side effects</em><br />for cooperative agents.
+              Governed <em>side effects</em>
+              <br />
+              for cooperative agents.
             </h1>
             <p className="hero-lede">
-              Permiscope is the gate between your agent and the real world. Every command,
-              file write and API call is checked against policy, paused for a human when it
-              matters, and recorded with signed evidence.
+              Permiscope is the gate between your agent and the real world. Every command, file
+              write and API call is checked against policy, paused for a human when it matters, and
+              recorded with signed evidence.
             </p>
             <div className="hero-terminal" aria-label="Quick start commands">
-              <InstallTabs idPrefix="hero-install" />
+              <InstallTabs idPrefix="hero-install" onCopy={() => track('install_copy')} />
               <div className="hero-terminal-line">
-                <code><span aria-hidden="true">$ </span>{DEMO_COMMAND}</code>
-                <CopyButton text={DEMO_COMMAND} label="Copy demo command" />
+                <code>
+                  <span aria-hidden="true">$ </span>
+                  {DEMO_COMMAND}
+                </code>
+                <CopyButton
+                  text={DEMO_COMMAND}
+                  label="Copy demo command"
+                  onCopy={() => track('demo_copy')}
+                />
               </div>
             </div>
             <div className="hero-actions">
-              <CopyButton text={AGENT_PROMPT} label="Copy agent setup prompt" className="hero-prompt-copy">
+              <CopyButton
+                text={AGENT_PROMPT}
+                label="Copy agent setup prompt"
+                className="hero-prompt-copy"
+                onCopy={() => track('prompt_copy')}
+              >
                 COPY AGENT PROMPT
               </CopyButton>
-              <a className="btn-ghost" href={CONSOLE}>OPEN THE DEMO CONSOLE</a>
+              <a className="btn-ghost" href={CONSOLE} onClick={() => track('console_open')}>
+                OPEN THE DEMO CONSOLE
+              </a>
             </div>
-            <p className="hero-guide"><a href={START}>60-second setup guide <ExternalIcon /></a></p>
+            <p className="hero-guide">
+              <a href={START}>
+                60-second setup guide <ExternalIcon />
+              </a>
+            </p>
             <p className="hero-note">
-              Cooperative governance, not a sandbox: it governs actions routed through its
-              gateway and cannot stop direct <code>fs</code> calls or spawned processes.{' '}
-              <a href={`${REPO}/blob/main/docs/adr/0001-cooperative-governance-boundary.md`} target="_blank" rel="noreferrer">See ADR-0001 <ExternalIcon /></a>
+              Cooperative governance, not a sandbox: it governs actions routed through its gateway
+              and cannot stop direct <code>fs</code> calls or spawned processes.{' '}
+              <a
+                href={`${REPO}/blob/main/docs/adr/0001-cooperative-governance-boundary.md`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                See ADR-0001 <ExternalIcon />
+              </a>
             </p>
           </div>
 
@@ -308,11 +367,15 @@ export default function Landing() {
                 <span className="pulse" aria-hidden="true" />
                 <span>{stats ? `${stats.passed}/${stats.total} eval cases` : 'loading eval…'}</span>
                 <span className="scope-divider" />
-                <span>{stats ? (stats.chainValid ? 'chain verified' : 'chain invalid') : 'verifying…'}</span>
+                <span>
+                  {stats ? (stats.chainValid ? 'chain verified' : 'chain invalid') : 'verifying…'}
+                </span>
               </div>
               <span className="scanline" aria-hidden="true" />
             </div>
-            <div className="scope-stamp" aria-hidden="true">CHAIN VERIFIED</div>
+            <div className="scope-stamp" aria-hidden="true">
+              CHAIN VERIFIED
+            </div>
           </div>
         </section>
 
@@ -321,9 +384,15 @@ export default function Landing() {
           {HOSTS.map((host) => (
             <span className="logo-strip-item" key={host.name}>
               {host.logo ? (
-                <img src={`${import.meta.env.BASE_URL}logos/${host.logo}`} alt="" aria-hidden="true" />
+                <img
+                  src={`${import.meta.env.BASE_URL}logos/${host.logo}`}
+                  alt=""
+                  aria-hidden="true"
+                />
               ) : (
-                <span className="host-wordmark" aria-hidden="true">{host.wordmark}</span>
+                <span className="host-wordmark" aria-hidden="true">
+                  {host.wordmark}
+                </span>
               )}
               <span>{host.name}</span>
             </span>
@@ -333,12 +402,16 @@ export default function Landing() {
         <section className="flow" aria-label="How a governed action flows">
           <div className="flow-nodes">
             <span className="flow-node">AGENT</span>
-            <span className="flow-arrow" aria-hidden="true">→</span>
+            <span className="flow-arrow" aria-hidden="true">
+              →
+            </span>
             <span className="flow-node flow-core">
               PERMISCOPE
               <small>policy · approval · evidence</small>
             </span>
-            <span className="flow-arrow" aria-hidden="true">→</span>
+            <span className="flow-arrow" aria-hidden="true">
+              →
+            </span>
             <span className="flow-node">TOOLS</span>
           </div>
           <p>Actions routed through the gate are checked, paused when sensitive, and recorded.</p>
@@ -348,14 +421,21 @@ export default function Landing() {
           <a className="path-card" href="#hosts">
             <span className="path-index">01</span>
             <h2>I use a coding agent</h2>
-            <p>Native hooks and plugins for Claude Code, Cursor, Codex and OpenCode. No framework changes.</p>
-            <span className="path-link">SEE HOOK SETUP <ExternalIcon /></span>
+            <p>
+              Native hooks and plugins for Claude Code, Cursor, Codex and OpenCode. No framework
+              changes.
+            </p>
+            <span className="path-link">
+              SEE HOOK SETUP <ExternalIcon />
+            </span>
           </a>
           <a className="path-card" href="#start">
             <span className="path-index">02</span>
             <h2>I have a custom agent</h2>
             <p>Use the TypeScript adapter, HTTP sidecar, MCP wrapper or Python SDK.</p>
-            <span className="path-link">SEE QUICK START <ExternalIcon /></span>
+            <span className="path-link">
+              SEE QUICK START <ExternalIcon />
+            </span>
           </a>
         </section>
 
@@ -396,11 +476,20 @@ export default function Landing() {
           <div className="section-head">
             <p className="eyebrow">NATIVE INTEGRATIONS</p>
             <h2>Works with the agent you already use.</h2>
-            <p>Four native integrations, one policy file, one evaluator and one set of decisions. No policy logic is duplicated.</p>
+            <p>
+              Four native integrations, one policy file, one evaluator and one set of decisions. No
+              policy logic is duplicated.
+            </p>
           </div>
           <div className="host-grid">
             {HOSTS.map((host, index) => (
-              <a className={`host-card reveal-${index + 1}`} href={host.href} key={host.name} target="_blank" rel="noreferrer">
+              <a
+                className={`host-card reveal-${index + 1}`}
+                href={host.href}
+                key={host.name}
+                target="_blank"
+                rel="noreferrer"
+              >
                 <span className="host-index">0{index + 1}</span>
                 {host.logo ? (
                   <img
@@ -410,12 +499,16 @@ export default function Landing() {
                     aria-hidden="true"
                   />
                 ) : (
-                  <span className="host-wordmark" aria-hidden="true">{host.wordmark}</span>
+                  <span className="host-wordmark" aria-hidden="true">
+                    {host.wordmark}
+                  </span>
                 )}
                 <h3>{host.name}</h3>
                 <code>{host.command}</code>
                 <p>{host.note}</p>
-                <span className="host-link" aria-hidden="true">SETUP <ExternalIcon /></span>
+                <span className="host-link" aria-hidden="true">
+                  SETUP <ExternalIcon />
+                </span>
               </a>
             ))}
           </div>
@@ -425,17 +518,28 @@ export default function Landing() {
           <div className="section-head">
             <p className="eyebrow">LET YOUR AGENT DO IT</p>
             <h2>Paste one prompt. Keep reviewing the diff.</h2>
-            <p>The agent installs the package, detects your host, writes the hook config and runs the demo. Nothing is committed.</p>
+            <p>
+              The agent installs the package, detects your host, writes the hook config and runs the
+              demo. Nothing is committed.
+            </p>
           </div>
           <div className="prompt-block">
             <div className="code-head">
               <span>AGENT PROMPT</span>
               <span>claude · cursor · codex · opencode</span>
-              <CopyButton text={AGENT_PROMPT} label="Copy agent setup prompt" />
+              <CopyButton
+                text={AGENT_PROMPT}
+                label="Copy agent setup prompt"
+                onCopy={() => track('prompt_copy')}
+              />
             </div>
-            <pre><code>{AGENT_PROMPT}</code></pre>
+            <pre>
+              <code>{AGENT_PROMPT}</code>
+            </pre>
           </div>
-          <a className="btn-ghost" href={START}>MANUAL SETUP GUIDE <ExternalIcon /></a>
+          <a className="btn-ghost" href={START}>
+            MANUAL SETUP GUIDE <ExternalIcon />
+          </a>
         </section>
 
         <section className="quickstart" id="start">
@@ -443,15 +547,27 @@ export default function Landing() {
             <p className="eyebrow">QUICK START</p>
             <h2>One import. One gate.</h2>
             <p>
-              Install the package, point your agent's executable actions at the adapter,
-              and let the default policy deny everything that is not explicitly safe.
+              Install the package, point your agent's executable actions at the adapter, and let the
+              default policy deny everything that is not explicitly safe.
             </p>
-            <InstallTabs idPrefix="quick-install" />
-            <a className="btn-ghost" href={`${REPO}#integration-guide`} target="_blank" rel="noreferrer">FULL INTEGRATION GUIDE <ExternalIcon /></a>
+            <InstallTabs idPrefix="quick-install" onCopy={() => track('install_copy')} />
+            <a
+              className="btn-ghost"
+              href={`${REPO}#integration-guide`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              FULL INTEGRATION GUIDE <ExternalIcon />
+            </a>
           </div>
           <div className="code-panel">
-            <div className="code-head"><span>TYPESCRIPT</span><span>node 24+</span></div>
-            <pre><code>{TS_SNIPPET}</code></pre>
+            <div className="code-head">
+              <span>TYPESCRIPT</span>
+              <span>node 24+</span>
+            </div>
+            <pre>
+              <code>{TS_SNIPPET}</code>
+            </pre>
             <div className="code-actions">
               <CopyButton text={TS_SNIPPET} label="Copy TypeScript example" />
             </div>
@@ -463,10 +579,23 @@ export default function Landing() {
           <h2>Make your agent's actions reviewable.</h2>
           <p>Read the code, run the eval corpus, and bring the gate into your own loop.</p>
           <div className="hero-actions">
-            <a className="btn-primary" href="#start">GET STARTED</a>
-            <a className="btn-ghost" href={REPO} target="_blank" rel="noreferrer">STAR ON GITHUB <ExternalIcon /></a>
-            <a className="btn-ghost" href={NPM} target="_blank" rel="noreferrer">VIEW ON NPM</a>
-            <a className="btn-ghost" href={`${REPO}/labels/good%20first%20issue`} target="_blank" rel="noreferrer">FIND A FIRST ISSUE</a>
+            <a className="btn-primary" href="#start">
+              GET STARTED
+            </a>
+            <a className="btn-ghost" href={REPO} target="_blank" rel="noreferrer">
+              STAR ON GITHUB <ExternalIcon />
+            </a>
+            <a className="btn-ghost" href={NPM} target="_blank" rel="noreferrer">
+              VIEW ON NPM
+            </a>
+            <a
+              className="btn-ghost"
+              href={`${REPO}/labels/good%20first%20issue`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              FIND A FIRST ISSUE
+            </a>
           </div>
         </section>
       </main>
@@ -477,15 +606,25 @@ export default function Landing() {
           Host names and logos are trademarks of their respective owners; no endorsement is implied.
         </span>
         <span>
-          <a href={NPM} target="_blank" rel="noreferrer">npm</a>
+          <a href={NPM} target="_blank" rel="noreferrer">
+            npm
+          </a>
           {' · '}
-          <a href={DOCS} target="_blank" rel="noreferrer">Docs</a>
+          <a href={DOCS} target="_blank" rel="noreferrer">
+            Docs
+          </a>
           {' · '}
-          <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">Security</a>
+          <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">
+            Security
+          </a>
           {' · '}
-          <a href={`${REPO}/blob/main/docs/adr/README.md`} target="_blank" rel="noreferrer">Decisions</a>
+          <a href={`${REPO}/blob/main/docs/adr/README.md`} target="_blank" rel="noreferrer">
+            Decisions
+          </a>
           {' · '}
-          <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer">Contributing</a>
+          <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer">
+            Contributing
+          </a>
         </span>
       </footer>
     </div>

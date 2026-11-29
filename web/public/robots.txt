@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://shubhusion.github.io/Permiscope/sitemap.xml

@@ -6,15 +6,23 @@ interface CopyButtonProps {
   label: string;
   className?: string;
   children?: ReactNode;
+  onCopy?: () => void;
 }
 
-export default function CopyButton({ text, label, className = '', children }: CopyButtonProps) {
+export default function CopyButton({
+  text,
+  label,
+  className = '',
+  children,
+  onCopy,
+}: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   const copy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      onCopy?.();
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);

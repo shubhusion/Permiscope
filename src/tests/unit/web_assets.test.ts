@@ -22,6 +22,18 @@ describeBuilt('built web assets', () => {
     expect(fs.existsSync(path.join(webDir, 'fixtures/demo.json'))).toBe(true);
   });
 
+  test('the console is a separate lazy chunk', () => {
+    const assetsDir = path.join(webDir, 'assets');
+    const bundles = fs.readdirSync(assetsDir).filter((name) => name.endsWith('.js'));
+    expect(bundles.length).toBeGreaterThanOrEqual(2);
+
+    const consoleChunk = bundles.find((name) =>
+      fs.readFileSync(path.join(assetsDir, name), 'utf8').includes('MEDIATED AGENCY'),
+    );
+    expect(consoleChunk).toBeDefined();
+    expect(consoleChunk).not.toBe(bundles.find((name) => name.startsWith('index-')));
+  });
+
   test('the built bundle contains the landing page', () => {
     const assetsDir = path.join(webDir, 'assets');
     const bundles = fs.readdirSync(assetsDir).filter((name) => name.endsWith('.js'));

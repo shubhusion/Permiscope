@@ -57,12 +57,16 @@ const stubCache = {
 } as unknown as ApprovalCache;
 
 function gateway(policy: Policy, options: Record<string, any> = {}): ExecutionGateway {
-  return new ExecutionGateway(new PolicyEngine(policy), { noop: async () => 'ok' }, {
-    auditLogger: stubAudit,
-    approvalCache: stubCache,
-    defaultPrincipalId: 'e2e',
-    ...options,
-  });
+  return new ExecutionGateway(
+    new PolicyEngine(policy),
+    { noop: async () => 'ok' },
+    {
+      auditLogger: stubAudit,
+      approvalCache: stubCache,
+      defaultPrincipalId: 'e2e',
+      ...options,
+    },
+  );
 }
 
 async function main(): Promise<void> {
@@ -102,19 +106,30 @@ async function main(): Promise<void> {
       });
     const allowed = await post({ actionName: 'run_command', parameters: { command: 'echo e2e' } });
     const allowedBody = await allowed.json();
-    check(allowedBody.decision === 'ALLOW' && allowedBody.success === true, 'allowed command executes');
+    check(
+      allowedBody.decision === 'ALLOW' && allowedBody.success === true,
+      'allowed command executes',
+    );
     const blocked = await post({ actionName: 'run_command', parameters: { command: 'rm -rf /' } });
     const blockedBody = await blocked.json();
     check(blockedBody.decision === 'BLOCK', 'dangerous command is blocked');
 
     console.log('Log redaction:');
-    const redacted = await (await fetch(`${dashboardUrl}/api/logs`, { headers: authHeaders })).json();
+    const redacted = await (
+      await fetch(`${dashboardUrl}/api/logs`, { headers: authHeaders })
+    ).json();
     const entry = redacted.find((item: any) => item.action?.parameters?.command !== undefined);
-    check(entry?.action?.parameters?.command === '[redacted]', 'log parameters are redacted by default');
+    check(
+      entry?.action?.parameters?.command === '[redacted]',
+      'log parameters are redacted by default',
+    );
     const raw = await (
       await fetch(`${dashboardUrl}/api/logs?raw=1`, { headers: authHeaders })
     ).json();
-    check(raw.some((item: any) => item.action?.parameters?.command === 'echo e2e'), 'raw=1 reveals original parameters');
+    check(
+      raw.some((item: any) => item.action?.parameters?.command === 'echo e2e'),
+      'raw=1 reveals original parameters',
+    );
 
     console.log('Python SDK:');
     const python = spawn('python', ['python/example_agent.py'], {
@@ -148,29 +163,48 @@ async function main(): Promise<void> {
       gatewayOptions: { auditLogger: stubAudit, approvalCache: stubCache },
     });
     const mcpResult = await mcp.callTool('echo', { text: 'hi' });
-    check(mcpResult.isError === false && mcpResult.decision === 'ALLOW', 'MCP tool call is governed');
+    check(
+      mcpResult.isError === false && mcpResult.decision === 'ALLOW',
+      'MCP tool call is governed',
+    );
 
     console.log('Budgets:');
-    const budgeted = gateway({ scopes: [{ actionName: 'noop', decision: 'ALLOW' }] }, {
-      budget: { maxCalls: 1 },
+    const budgeted = gateway(
+      { scopes: [{ actionName: 'noop', decision: 'ALLOW' }] },
+      {
+        budget: { maxCalls: 1 },
+      },
+    );
+    await budgeted.run({
+      actionName: 'noop',
+      parameters: {},
+      agentId: 'e2e',
+      timestamp: new Date(),
     });
-    await budgeted.run({ actionName: 'noop', parameters: {}, agentId: 'e2e', timestamp: new Date() });
-    const budgetResult = await budgeted.run({ actionName: 'noop', parameters: {}, agentId: 'e2e', timestamp: new Date() });
+    const budgetResult = await budgeted.run({
+      actionName: 'noop',
+      parameters: {},
+      agentId: 'e2e',
+      timestamp: new Date(),
+    });
     check(budgetResult.reasonCode === 'BUDGET_EXCEEDED', 'second call exceeds budget');
 
     console.log('Post-conditions:');
-    const postchecked = gateway(
-      {
-        scopes: [
-          {
-            actionName: 'noop',
-            decision: 'ALLOW',
-            postconditions: [{ description: 'must fail', check: () => false }],
-          },
-        ],
-      },
-    );
-    const postResult = await postchecked.run({ actionName: 'noop', parameters: {}, agentId: 'e2e', timestamp: new Date() });
+    const postchecked = gateway({
+      scopes: [
+        {
+          actionName: 'noop',
+          decision: 'ALLOW',
+          postconditions: [{ description: 'must fail', check: () => false }],
+        },
+      ],
+    });
+    const postResult = await postchecked.run({
+      actionName: 'noop',
+      parameters: {},
+      agentId: 'e2e',
+      timestamp: new Date(),
+    });
     check(postResult.reasonCode === 'POSTCONDITION_FAILED', 'post-condition failure is reported');
 
     console.log('JWT principals:');
@@ -184,7 +218,10 @@ async function main(): Promise<void> {
         timestamp: new Date(),
       }),
     );
-    check(principal.id === 'alice' && !!principal.roles?.includes('admin'), 'JWT principal verified');
+    check(
+      principal.id === 'alice' && !!principal.roles?.includes('admin'),
+      'JWT principal verified',
+    );
 
     console.log('Package and audit:');
     execSync(`${npm} run check:package`, { cwd: root, stdio: 'ignore' });
@@ -203,17 +240,14 @@ async function main(): Promise<void> {
       decision: 'ALLOW',
     });
     const logPath = path.join(auditDir, 'audit.log');
-    execSync(
-      `"${process.execPath}" -r ts-node/register src/cli/index.ts verify "${logPath}"`,
-      {
-        cwd: root,
-        stdio: 'ignore',
-        env: {
-          ...process.env,
-          PERMISCOPE_AUDIT_KEY_RING: JSON.stringify({ v1: 'e2e-key' }),
-        },
+    execSync(`"${process.execPath}" -r ts-node/register src/cli/index.ts verify "${logPath}"`, {
+      cwd: root,
+      stdio: 'ignore',
+      env: {
+        ...process.env,
+        PERMISCOPE_AUDIT_KEY_RING: JSON.stringify({ v1: 'e2e-key' }),
       },
-    );
+    });
     check(true, 'signed audit chain verifies via CLI');
     fs.rmSync(auditDir, { recursive: true, force: true });
 
@@ -240,10 +274,11 @@ async function main(): Promise<void> {
       JSON.parse(hookOutput).hookSpecificOutput.permissionDecision === 'allow',
       'hook verdict returned with decision recording enabled',
     );
-    execSync(
-      `"${process.execPath}" -r ts-node/register src/cli/index.ts verify "${hookDir}"`,
-      { cwd: root, stdio: 'ignore', env: hookEnv },
-    );
+    execSync(`"${process.execPath}" -r ts-node/register src/cli/index.ts verify "${hookDir}"`, {
+      cwd: root,
+      stdio: 'ignore',
+      env: hookEnv,
+    });
     check(true, 'signed hook decision chain verifies via CLI');
     const showOutput = execSync(
       `"${process.execPath}" -r ts-node/register src/cli/index.ts audit show "${hookDir}"`,

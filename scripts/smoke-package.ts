@@ -6,7 +6,9 @@ import * as path from 'path';
 const root = path.resolve(__dirname, '..');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const node = `"${process.execPath}"`;
-const expectedVersion = (require('../package.json') as { version: string }).version;
+const expectedVersion = (
+  JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { version: string }
+).version;
 
 function check(condition: boolean, message: string): void {
   if (!condition) throw new Error(`PACKAGE SMOKE FAILED: ${message}`);
@@ -16,8 +18,9 @@ function check(condition: boolean, message: string): void {
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-package-'));
 try {
   console.log(`Packing permiscope@${expectedVersion}...`);
-  const packed = JSON.parse(execSync(`${npm} pack --json`, { cwd: root, encoding: 'utf8' })) as
-    | Array<{ filename: string }>;
+  const packed = JSON.parse(
+    execSync(`${npm} pack --json`, { cwd: root, encoding: 'utf8' }),
+  ) as Array<{ filename: string }>;
   const tarball = path.join(root, packed[0].filename);
   check(packed[0].filename.includes(expectedVersion), `tarball version is ${expectedVersion}`);
 
@@ -25,9 +28,9 @@ try {
   execSync(`${npm} init -y`, { cwd: temp, stdio: 'ignore' });
   execSync(`${npm} install "${tarball}" --no-audit --no-fund`, { cwd: temp, stdio: 'ignore' });
 
-  const installed = require(path.join(temp, 'node_modules', 'permiscope', 'package.json')) as {
-    version: string;
-  };
+  const installed = JSON.parse(
+    fs.readFileSync(path.join(temp, 'node_modules', 'permiscope', 'package.json'), 'utf8'),
+  ) as { version: string };
   check(installed.version === expectedVersion, `installed package reports ${expectedVersion}`);
 
   execSync(`${node} -e "require('permiscope')"`, { cwd: temp, stdio: 'ignore' });
