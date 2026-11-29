@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `PermiscopeAdapter` now exposes `budget`, `budgetStore` and `budgetTracker` so per-principal call/spend limits work through the primary public API (#157).
+- Hero install block offers all four package managers, a direct npm link and live-region copy announcements (#153).
 - Conversion-first hero with copyable install and demo commands, agent-prompt copy action and a post-demo star ask; favicon, canonical URL, Open Graph/Twitter image, aligned GitHub/npm metadata and README npm badge (#149).
 - One-click onboarding: copy buttons, package-manager tabs and a copyable agent setup prompt on the landing page, mirrored in README and Getting Started (#147).
 - User-first README and `docs/getting-started.md`: 60-second demo, first governed action, integration chooser and troubleshooting; landing CTA and 3-step strip point to the same path (#145).
