@@ -50,7 +50,8 @@ describe('CLI host setup', () => {
   test('writes a valid config for every host', () => {
     for (const host of ['claude', 'cursor', 'codex', 'opencode'] as Host[]) {
       const root = tempDir();
-      if (host === 'opencode') fs.mkdirSync(path.join(root, '.opencode', 'plugins', 'permiscope'), { recursive: true });
+      if (host === 'opencode')
+        fs.mkdirSync(path.join(root, '.opencode', 'plugins', 'permiscope'), { recursive: true });
       const plan = planInit(root, host);
       applyInit(plan);
       const parsed = JSON.parse(fs.readFileSync(plan.file, 'utf-8'));
