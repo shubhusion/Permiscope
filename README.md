@@ -97,8 +97,10 @@ The OpenCode plugin is a local plugin in the Permiscope repository, not in the n
 See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md#opencode for details.
 ```
 
-Prefer doing it yourself? The guide includes
-[manual hook setup](./docs/hooks.md) and
+Prefer doing it yourself? `permiscope init` detects the host, prints the config it would write
+and keeps every existing hook. `permiscope doctor` checks Node, policy, signing and host wiring.
+See [ADR-0032](./docs/adr/0032-cli-host-detection.md) for why detection lives in the CLI.
+The guide also includes [manual hook setup](./docs/hooks.md) and
 [copy-paste configs](./examples/README.md).
 
 ## Choose your integration

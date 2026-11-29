@@ -1,0 +1,90 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import {
+  applyInit,
+  detectHost,
+  mergeConfig,
+  planInit,
+  runDoctor,
+  type Host,
+} from '../../cli/setup';
+
+function tempDir(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-setup-'));
+}
+
+describe('CLI host setup', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = tempDir();
+  });
+
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  test('detects exactly one host, or requires an explicit override', () => {
+    expect(detectHost(dir)).toBeNull();
+    fs.mkdirSync(path.join(dir, '.claude'));
+    expect(detectHost(dir)).toBe('claude');
+    fs.mkdirSync(path.join(dir, '.cursor'));
+    expect(detectHost(dir)).toBeNull();
+    expect(detectHost(dir, 'cursor')).toBe('cursor');
+    expect(detectHost(dir, 'unknown')).toBeNull();
+  });
+
+  test('merges config without removing existing hooks', () => {
+    fs.mkdirSync(path.join(dir, '.claude'));
+    fs.writeFileSync(
+      path.join(dir, '.claude', 'settings.json'),
+      JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Other', hooks: [] }] }, theme: 'dark' }),
+    );
+    const plan = planInit(dir, 'claude');
+    applyInit(plan);
+    const written = JSON.parse(fs.readFileSync(plan.file, 'utf-8'));
+    expect(written.theme).toBe('dark');
+    expect(written.hooks.PreToolUse).toHaveLength(2);
+    expect(JSON.stringify(written.hooks.PreToolUse)).toContain('permiscope@latest');
+  });
+
+  test('writes a valid config for every host', () => {
+    for (const host of ['claude', 'cursor', 'codex', 'opencode'] as Host[]) {
+      const root = tempDir();
+      if (host === 'opencode') fs.mkdirSync(path.join(root, '.opencode', 'plugins', 'permiscope'), { recursive: true });
+      const plan = planInit(root, host);
+      applyInit(plan);
+      const parsed = JSON.parse(fs.readFileSync(plan.file, 'utf-8'));
+      expect(JSON.stringify(parsed)).toContain('permiscope');
+      if (host === 'opencode') expect(plan.warning).toBeUndefined();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('refuses to overwrite an unparseable config', () => {
+    fs.mkdirSync(path.join(dir, '.cursor'));
+    fs.writeFileSync(path.join(dir, '.cursor', 'hooks.json'), '{not json');
+    expect(() => planInit(dir, 'cursor')).toThrow(/Cannot parse/);
+  });
+
+  test('merge keeps unique array entries only', () => {
+    const merged = mergeConfig({ list: [{ a: 1 }] }, { list: [{ a: 1 }, { a: 2 }] });
+    expect(merged).toEqual({ list: [{ a: 1 }, { a: 2 }] });
+  });
+
+  test('doctor fails without an audit secret and passes with one', () => {
+    const original = process.env.PERMISCOPE_AUDIT_SECRET;
+    try {
+      delete process.env.PERMISCOPE_AUDIT_SECRET;
+      expect(runDoctor(dir, null).find((check) => check.name === 'audit secret')?.status).toBe(
+        'fail',
+      );
+      process.env.PERMISCOPE_AUDIT_SECRET = 'test-secret';
+      expect(runDoctor(dir, null).find((check) => check.name === 'audit secret')?.status).toBe(
+        'ok',
+      );
+    } finally {
+      if (original === undefined) delete process.env.PERMISCOPE_AUDIT_SECRET;
+      else process.env.PERMISCOPE_AUDIT_SECRET = original;
+    }
+  });
+});
