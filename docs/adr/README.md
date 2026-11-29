@@ -42,3 +42,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0029](./0029-web-design-system.md) | Web design system: tokens, custom CSS and headless primitives | Accepted |
 | [0030](./0030-build-time-snippet-highlighting.md) | Build-time snippet highlighting and host-specific prompts | Accepted |
 | [0031](./0031-explicit-unrestricted-commands.md) | Explicit opt-in for unrestricted commands | Accepted |
+| [0032](./0032-cli-host-detection.md) | Deterministic host setup in the CLI | Accepted |

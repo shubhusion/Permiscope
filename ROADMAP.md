@@ -116,6 +116,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #191 | Docs/package alignment, honest claim qualification and release-readiness checklist |
 | #192 | Atomic single-use approvals and fail-closed audit verification |
 | #193 | Explicit unrestricted-command opt-in and conservative regex validation ([ADR-0031](./docs/adr/0031-explicit-unrestricted-commands.md)) |
+| #194 | `permiscope init` and `doctor` with deterministic host detection ([ADR-0032](./docs/adr/0032-cli-host-detection.md)) |
 
 ## Next
 

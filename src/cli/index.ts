@@ -197,6 +197,60 @@ async function main() {
     return;
   }
 
+  if (args[0] === 'init' || args[0] === 'doctor') {
+    const { detectHost, planInit, applyInit, runDoctor } = await import('./setup');
+    const hostFlag = args.find((arg) => arg.startsWith('--host='))?.slice('--host='.length);
+    const host = detectHost(process.cwd(), hostFlag);
+
+    if (args[0] === 'doctor') {
+      const checks = runDoctor(process.cwd(), host);
+      for (const check of checks) {
+        const mark = check.status === 'ok' ? 'ok' : check.status === 'warn' ? 'warn' : 'FAIL';
+        console.log(`  ${mark}  ${check.name}: ${check.detail}`);
+      }
+      process.exit(checks.some((check) => check.status === 'fail') ? 1 : 0);
+      return;
+    }
+
+    if (!host) {
+      console.error(
+        'Could not detect exactly one agent host. Use --host=claude|cursor|codex|opencode.',
+      );
+      process.exit(2);
+      return;
+    }
+    try {
+      const plan = planInit(process.cwd(), host);
+      console.log(`Detected ${host}. Config: ${plan.file}`);
+      console.log('--- current ---');
+      console.log(plan.before || '(no file)');
+      console.log('--- proposed ---');
+      console.log(plan.after.trimEnd());
+      if (plan.warning) console.log(`⚠ ${plan.warning}`);
+      const yes = args.includes('--yes');
+      if (!yes) {
+        const { createInterface } = await import('readline');
+        const rl = createInterface({ input: process.stdin, output: process.stdout });
+        const answer = await new Promise<string>((resolve) =>
+          rl.question('Write this config? [y/N] ', (value) => {
+            rl.close();
+            resolve(value);
+          }),
+        );
+        if (!/^y/i.test(answer.trim())) {
+          console.log('No files changed.');
+          return;
+        }
+      }
+      applyInit(plan);
+      console.log(`Wrote ${plan.file}. Review the diff before committing.`);
+    } catch (error) {
+      console.error(`❌ ${(error as Error).message}`);
+      process.exit(1);
+    }
+    return;
+  }
+
   if (args[0] === 'eval') {
     const { runEval } = await import('../eval/runner');
     const result = await runEval(args[1]);
@@ -321,6 +375,8 @@ async function main() {
     console.log('Usage: permiscope <command> [args...]');
     console.log('Example: permiscope run_command "echo hello"');
     console.log('         permiscope read_file "C:/Safe/data.txt"');
+    console.log('         permiscope init [--host=claude|cursor|codex|opencode] [--yes]');
+    console.log('         permiscope doctor [--host=...]');
     console.log('         permiscope eval [cases.json]');
     console.log(
       '         permiscope hook [cursor|codex]  (hook JSON on stdin; default: Claude Code)',
