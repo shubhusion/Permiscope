@@ -59,6 +59,23 @@ for (const { name, width, height } of viewports) {
       expect(gaps.agent).toBeGreaterThan(32);
     });
 
+    test('body copy uses the readable type scale', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('h1')).toBeVisible();
+
+      const type = await page.evaluate(() => {
+        const style = (selector: string) => {
+          const computed = getComputedStyle(document.querySelector(selector)!);
+          return { size: parseFloat(computed.fontSize), family: computed.fontFamily };
+        };
+        return { lede: style('.hero-lede'), card: style('.feature p') };
+      });
+
+      expect(type.lede.size).toBeGreaterThanOrEqual(16);
+      expect(type.lede.family).toContain('IBM Plex Sans');
+      expect(type.card.size).toBeGreaterThanOrEqual(14);
+    });
+
     test('feature cards stay equal width with a bounded measure', async ({ page }) => {
       await page.goto('/');
       await expect(page.locator('.feature').first()).toBeVisible();
@@ -115,5 +132,17 @@ test.describe('console layout (mobile)', () => {
       viewport: window.innerWidth,
     }));
     expect(overflow.width).toBeLessThanOrEqual(overflow.viewport);
+  });
+
+  test('console typography is not overridden by landing styles', async ({ page }) => {
+    await page.goto('/#/console/overview');
+    await expect(page.locator('.page-head')).toBeVisible();
+
+    const eyebrow = await page.locator('.console .eyebrow').first().evaluate((element) => {
+      const computed = getComputedStyle(element);
+      return { size: computed.fontSize, marginBottom: computed.marginBottom };
+    });
+    expect(eyebrow.size).toBe('12px');
+    expect(eyebrow.marginBottom).toBe('0px');
   });
 });

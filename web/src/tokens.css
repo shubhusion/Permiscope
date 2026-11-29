@@ -1,0 +1,37 @@
+/* Design tokens shared by the landing page and the governance console. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 40px;
+  --text-4xl: 56px;
+  --text-5xl: 72px;
+
+  --leading-tight: 1.1;
+  --leading-body: 1.6;
+  --leading-code: 1.6;
+
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Chakra Petch', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+
+  --container: 1200px;
+  --gutter: clamp(20px, 5vw, 72px);
+
+  --radius: 4px;
+  --elevation-panel: 0 18px 48px rgba(0, 0, 0, 0.45);
+}

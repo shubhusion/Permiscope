@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Web design system: shared spacing/type/container tokens in `web/src/tokens.css`, readable body typography, scoped console styles that no longer inherit landing rules, and ADR-0029 documenting custom CSS plus headless primitives instead of a styled UI kit (#176).
 - Console accessibility: the audit drawer now traps focus, makes the background inert and restores focus on close; log rows are real buttons with accessible names, decision filters expose `aria-pressed`, and each console page has a single h1 (#175).
 - Live console mode now uses the API chain instead of overwriting it with demo fixture data; eval and scenario panels are explicitly labelled as fixture corpora (#175).
 - Landing content now reflects all four native integrations: OpenCode is listed in the host section and included in the agent setup prompt with repo-local plugin instructions; copyable steps use `@latest`, the console CTA says "demo", and the integration link points to the real guide. Signing claims are qualified and the demo fixture no longer approves deleting `/etc/passwd` (#174).
