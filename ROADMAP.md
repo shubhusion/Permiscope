@@ -105,6 +105,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #170 | Explicit approval modes for OpenCode |
 | #173 | Landing spacing, compact mobile navigation and console topbar overflow fixes ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
 | #175 | Console focus management, accessible log controls and honest live/fixture data ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
+| #176 | Web design tokens, readable typography and scoped CSS ([ADR-0029](./docs/adr/0029-web-design-system.md)) |
 
 ## Next
 

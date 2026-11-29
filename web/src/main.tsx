@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConsoleApp } from './App';
 import Landing from './Landing';
+import './tokens.css';
 import './styles.css';
 import './landing.css';
 

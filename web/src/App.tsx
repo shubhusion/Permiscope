@@ -457,7 +457,7 @@ export function ConsoleApp() {
   };
 
   return (
-    <>
+    <div className="console">
       <Head data={data} token={token} setToken={setToken} reload={() => void reload()} />
       <div className="shell">
         <Nav tab={tab} select={selectTab} />
@@ -478,6 +478,6 @@ export function ConsoleApp() {
         </main>
       </div>
       {selected && <Drawer log={selected} close={closeDrawer} />}
-    </>
+    </div>
   );
 }
