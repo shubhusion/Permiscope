@@ -20,6 +20,8 @@ export interface Postcondition {
 }
 
 export interface PermissionScope {
+  /** Stable identifier used by declarative policy files to target this scope. */
+  id?: string;
   actionName: ActionType;
   decision: PermissionDecision;
   // Basic guardrails

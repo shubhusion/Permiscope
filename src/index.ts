@@ -45,6 +45,14 @@ export { migrateLegacyAudit } from './logging/migrateAudit';
 export type { AuditLoggerOptions } from './logging/AuditLogger';
 export { defaultPolicy } from './defaults/defaultPolicy';
 export { definePolicy, PolicyBuilder, ScopeBuilder } from './policy/builder';
+export { loadPolicyFile, mergePolicy, resolvePolicy, PolicyFileError } from './policy/loadPolicy';
+export type {
+  LoadedPolicy,
+  LoadPolicyOptions,
+  ResolvePolicyOptions,
+  PolicyFileScope,
+  PolicyFileDocument,
+} from './policy/loadPolicy';
 export { createSidecar, startSidecar } from './sidecar/server';
 export { verifiedPrincipalProvider, signHs256Token } from './auth/verifiedPrincipal';
 export type { JwtVerifierOptions } from './auth/verifiedPrincipal';

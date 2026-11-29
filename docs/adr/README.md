@@ -37,3 +37,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0024](./0024-accessibility-gate.md) | Automated WCAG 2.2 AA gate | Accepted |
 | [0025](./0025-opencode-and-kilo-code.md) | OpenCode plugin and advisory Kilo Code setup | Accepted |
 | [0026](./0026-hook-decision-records.md) | Signed hook decision records | Accepted |
+| [0027](./0027-shared-policy-file.md) | Declarative shared policy file | Accepted |

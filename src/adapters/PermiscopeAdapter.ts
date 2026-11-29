@@ -10,9 +10,14 @@ import { AuditLogger } from '../logging/AuditLogger';
 import { Policy, Action } from '../core/types';
 import { defaultPolicy } from '../defaults/defaultPolicy';
 import { Budget, BudgetStore, BudgetTracker } from '../gateway/BudgetTracker';
+import { loadPolicyFile } from '../policy/loadPolicy';
 
 export interface AdapterConfig {
   policy?: Policy;
+  /** Declarative policy file; mutually exclusive with `policy`. */
+  policyFile?: string;
+  /** Directory used to resolve relative allowedPaths in the policy file. */
+  policyBaseDir?: string;
   defaultAgentId?: string;
   shadowMode?: boolean;
   customExecutors?: Record<string, ActionExecutor>;
@@ -47,7 +52,15 @@ export class PermiscopeAdapter {
   private defaultAgentId: string;
 
   constructor(config: AdapterConfig = {}) {
-    this.engine = new PolicyEngine(config.policy || defaultPolicy);
+    if (config.policy && config.policyFile) {
+      throw new Error('Provide policy or policyFile, not both');
+    }
+    const policy = config.policy
+      ? config.policy
+      : config.policyFile
+        ? loadPolicyFile(config.policyFile, { baseDir: config.policyBaseDir }).policy
+        : defaultPolicy;
+    this.engine = new PolicyEngine(policy);
     this.gateway = new ExecutionGateway(this.engine, config.customExecutors, {
       defaultPrincipalId: config.defaultAgentId || 'external-system',
       principalProvider: config.principalProvider,

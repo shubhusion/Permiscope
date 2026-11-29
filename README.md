@@ -129,6 +129,7 @@ Hosts fail closed without credentials. Set these before deploying:
 | `PERMISCOPE_DASHBOARD_TOKEN` | **High** | Bearer token for every dashboard API route; requests are rejected without it. |
 | `PERMISCOPE_SIDECAR_TOKEN` | **High** | Bearer token required by the HTTP sidecar. |
 | `PERMISCOPE_STRICT_LOGGING` | Medium | Set `true` to block actions when the audit log cannot be written. Hosts enable this. |
+| `PERMISCOPE_POLICY_FILE` | Medium | Override `.permiscope/policy.json` with a shared declarative policy file. |
 | `PERMISCOPE_HOOK_LOG_DIR` | Medium | Override the per-project hook decision log directory. |
 | `PERMISCOPE_HOOK_LOG` | Medium | Set `off` to disable hook decision records entirely. |
 | `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Medium | Set `true` to require a signing key for hook decision records. |
@@ -157,6 +158,7 @@ permiscope run_command "rm -rf /"     # BLOCK
 permiscope hook cursor                # reads Cursor hook JSON on stdin
 permiscope verify ./logs/audit.log    # read-only chain verification
 permiscope audit show .permiscope/logs/hooks  # inspect hook decisions
+permiscope policy show                 # inspect the effective shared policy
 ```
 
 Run the local console with `npm run dev:dashboard` and `npm run dev:web`, then open
@@ -194,7 +196,7 @@ Start with the [documentation index](./docs/README.md).
 
 - [Getting started](./docs/getting-started.md) — first governed action and troubleshooting
 - [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup
-- [Policy engine](./docs/policy-engine.md) and [approvals](./docs/approvals-workflow.md)
+- [Policy engine](./docs/policy-engine.md), [shared policy files](./docs/policy-files.md) and [approvals](./docs/approvals-workflow.md)
 - [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md) and [security model](./docs/security-model.md)
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)
 - [Migration guide](./docs/migration.md) and [release procedure](./docs/releases.md)

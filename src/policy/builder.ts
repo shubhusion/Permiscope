@@ -10,6 +10,12 @@ export class ScopeBuilder {
     this.scope = { actionName, decision: 'BLOCK' };
   }
 
+  /** Stable id used by declarative policy files to target this scope. */
+  withId(id: string): this {
+    this.scope.id = id;
+    return this;
+  }
+
   allow(): this {
     this.scope.decision = 'ALLOW';
     return this;

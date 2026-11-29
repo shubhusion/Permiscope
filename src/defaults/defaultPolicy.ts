@@ -10,6 +10,7 @@ export const defaultPolicy: Policy = {
     // 1. Specific Sensitive Files -> Require Approval (MUST COME FIRST)
     // This scope ONLY matches when the predicate says the file is sensitive.
     {
+      id: 'read_file:sensitive',
       actionName: 'read_file',
       decision: 'REQUIRE_APPROVAL',
       allowedPaths: READ_ROOTS,
@@ -33,6 +34,7 @@ export const defaultPolicy: Policy = {
     // must opt in explicitly. The block patterns stay as defense-in-depth and
     // cover argument-level escape hatches in the allowed commands.
     {
+      id: 'run_command:default',
       actionName: 'run_command',
       decision: 'ALLOW',
       allowedCommands: [
@@ -76,6 +78,7 @@ export const defaultPolicy: Policy = {
 
     // 3. File Write Safety (Restricted to Temp/Logs)
     {
+      id: 'write_file:default',
       actionName: 'write_file',
       decision: 'ALLOW',
       allowedPaths: [TEMP_DIR, './temp', './logs'],
@@ -83,6 +86,7 @@ export const defaultPolicy: Policy = {
 
     // 4. File Read Safety (General)
     {
+      id: 'read_file:default',
       actionName: 'read_file',
       decision: 'ALLOW',
       allowedPaths: READ_ROOTS,
@@ -91,6 +95,7 @@ export const defaultPolicy: Policy = {
     // 5. Host-internal capabilities (skills, subagents, search, prompts) have
     // no direct side effects; the tools they invoke still pass through policy.
     {
+      id: 'host_capability:default',
       actionName: 'host_capability',
       decision: 'ALLOW',
     },

@@ -252,6 +252,52 @@ async function main(): Promise<void> {
     check(showOutput.includes('claude-code'), 'hook decisions visible via audit show');
     fs.rmSync(hookDir, { recursive: true, force: true });
 
+    console.log('Shared policy file:');
+    const policyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-e2e-policy-'));
+    const policyFile = path.join(policyDir, '.permiscope', 'policy.json');
+    fs.mkdirSync(path.dirname(policyFile), { recursive: true });
+    fs.writeFileSync(
+      policyFile,
+      JSON.stringify({
+        version: 1,
+        scopes: [
+          { id: 'run_command:default', mode: 'extend', allowedCommands: ['python --version'] },
+        ],
+      }),
+    );
+    const policyEnv = {
+      ...process.env,
+      PERMISCOPE_HOOK_LOG: 'off',
+      PERMISCOPE_POLICY_FILE: policyFile,
+    };
+    const showPolicy = execSync(
+      `"${process.execPath}" -r ts-node/register src/cli/index.ts policy show`,
+      { cwd: root, env: policyEnv, encoding: 'utf8' },
+    );
+    check(showPolicy.includes('policy.json'), 'policy show discovers the named policy file');
+    const validatePolicy = execSync(
+      `"${process.execPath}" -r ts-node/register src/cli/index.ts policy validate`,
+      { cwd: root, env: policyEnv, encoding: 'utf8' },
+    );
+    check(validatePolicy.includes('Policy valid'), 'policy validate accepts the file');
+
+    fs.writeFileSync(
+      policyFile,
+      JSON.stringify({ version: 1, scopes: [{ id: 'missing', decision: 'ALLOW' }] }),
+    );
+    const invalidPolicy = execFileSync(
+      process.execPath,
+      ['-r', 'ts-node/register', 'src/cli/index.ts', 'hook'],
+      { cwd: root, input: payload, env: policyEnv, encoding: 'utf8' },
+    );
+    const invalidVerdict = JSON.parse(invalidPolicy).hookSpecificOutput;
+    check(
+      invalidVerdict.permissionDecision === 'deny' &&
+        invalidVerdict.permissionDecisionReason.includes('POLICY_FILE_INVALID'),
+      'invalid policy yields a host-shaped deny',
+    );
+    fs.rmSync(policyDir, { recursive: true, force: true });
+
     console.log('E2E PASSED');
   } finally {
     for (const child of children) child.kill('SIGTERM');

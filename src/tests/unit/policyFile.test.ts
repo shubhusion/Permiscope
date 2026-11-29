@@ -1,0 +1,314 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { PermiscopeAdapter } from '../../adapters/PermiscopeAdapter';
+import { McpGovernor } from '../../adapters/McpGovernor';
+import { Action } from '../../core/types';
+import { PolicyEngine } from '../../engine/PolicyEngine';
+import { loadPolicyFile, PolicyFileError, resolvePolicy } from '../../policy/loadPolicy';
+import { createSidecar } from '../../sidecar/server';
+import { AuditLogger } from '../../logging/AuditLogger';
+
+const directories: string[] = [];
+
+function tempDir(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-policy-'));
+  directories.push(dir);
+  return dir;
+}
+
+function writePolicy(dir: string, document: unknown, name = 'policy.json'): string {
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, JSON.stringify(document));
+  return file;
+}
+
+function action(actionName: string, parameters: Record<string, unknown> = {}): Action {
+  return { actionName, parameters, agentId: 'test', timestamp: new Date() };
+}
+
+afterEach(() => {
+  while (directories.length) {
+    const dir = directories.pop();
+    if (dir) fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('declarative policy files', () => {
+  test('extend adds a command without replacing the default allowlist', async () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [
+        { id: 'run_command:default', mode: 'extend', allowedCommands: ['python --version'] },
+      ],
+    });
+    const loaded = loadPolicyFile(file, { baseDir: dir });
+    const scope = loaded.policy.scopes.find((item) => item.id === 'run_command:default');
+    expect(scope?.decision).toBe('ALLOW');
+    expect(scope?.allowedCommands).toContain('npm test');
+    expect(scope?.allowedCommands).toContain('python --version');
+    expect(scope?.blockedCommandPatterns).toBeDefined();
+    await expect(
+      new PolicyEngine(loaded.policy).evaluateDetailed(
+        action('run_command', { command: 'python --version' }),
+      ),
+    ).resolves.toMatchObject({ decision: 'ALLOW' });
+  });
+
+  test('replace substitutes a declarative scope and resolves relative paths', () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [
+        {
+          id: 'write_file:default',
+          mode: 'replace',
+          decision: 'ALLOW',
+          allowedPaths: ['./safe'],
+        },
+      ],
+    });
+    const loaded = loadPolicyFile(file, { baseDir: dir });
+    const scope = loaded.policy.scopes.find((item) => item.id === 'write_file:default');
+    expect(scope?.decision).toBe('ALLOW');
+    expect(scope?.allowedPaths).toEqual([path.resolve(dir, 'safe')]);
+  });
+
+  test('new scopes can tighten an action', async () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'mcp:delete_all', decision: 'BLOCK' }],
+    });
+    const loaded = loadPolicyFile(file, { baseDir: dir });
+    expect(loaded.policy.scopes).toHaveLength(6);
+    await expect(new PolicyEngine(loaded.policy).evaluate(action('mcp:delete_all'))).resolves.toBe(
+      'BLOCK',
+    );
+  });
+
+  test('new ALLOW scopes cannot silently loosen a default block', () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'run_command', decision: 'ALLOW' }],
+    });
+    const loaded = loadPolicyFile(file, { baseDir: dir });
+    expect(loaded.warnings.join(' ')).toMatch(/cannot loosen/);
+  });
+
+  test('replace warns when it drops guardrails', () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [{ id: 'run_command:default', mode: 'replace', decision: 'ALLOW' }],
+    });
+    const loaded = loadPolicyFile(file, { baseDir: dir });
+    expect(loaded.warnings.join(' ')).toMatch(/drops allowedCommands/);
+  });
+
+  test('rejects unknown ids, duplicate ids and mode without id', () => {
+    const dir = tempDir();
+    const unknown = writePolicy(
+      dir,
+      { version: 1, scopes: [{ id: 'missing', decision: 'ALLOW' }] },
+      'unknown.json',
+    );
+    expect(() => loadPolicyFile(unknown)).toThrow(PolicyFileError);
+    expect(() => loadPolicyFile(unknown)).toThrow(/unknown id/);
+
+    const duplicate = writePolicy(
+      dir,
+      {
+        version: 1,
+        scopes: [
+          { id: 'run_command:default', mode: 'extend', allowedCommands: ['echo hi'] },
+          { id: 'run_command:default', mode: 'extend', allowedCommands: ['echo bye'] },
+        ],
+      },
+      'duplicate.json',
+    );
+    expect(() => loadPolicyFile(duplicate)).toThrow(/duplicate id/);
+
+    const noId = writePolicy(
+      dir,
+      { version: 1, scopes: [{ mode: 'extend', actionName: 'x', decision: 'ALLOW' }] },
+      'noid.json',
+    );
+    expect(() => loadPolicyFile(noId)).toThrow(/mode requires an id/);
+  });
+
+  test('rejects code predicates and replacing predicate-based scopes', () => {
+    const dir = tempDir();
+    const predicate = writePolicy(
+      dir,
+      { version: 1, scopes: [{ actionName: 'x', decision: 'ALLOW', when: 'true' }] },
+      'predicate.json',
+    );
+    expect(() => loadPolicyFile(predicate)).toThrow(/cannot be expressed/);
+
+    const replace = writePolicy(
+      dir,
+      { version: 1, scopes: [{ id: 'read_file:sensitive', mode: 'replace', decision: 'ALLOW' }] },
+      'replace.json',
+    );
+    expect(() => loadPolicyFile(replace)).toThrow(/code predicates/);
+  });
+
+  test('rejects unknown keys', () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'x', decision: 'ALLOW', allowedPath: ['./'] }],
+    });
+    expect(() => loadPolicyFile(file)).toThrow(PolicyFileError);
+    expect(() => loadPolicyFile(file)).toThrow(/unrecognized key/i);
+  });
+
+  test('rejects unsafe regexes and invalid command allowlists at load time', () => {
+    const dir = tempDir();
+    const regex = writePolicy(
+      dir,
+      {
+        version: 1,
+        scopes: [
+          {
+            id: 'run_command:default',
+            mode: 'replace',
+            decision: 'ALLOW',
+            blockedCommandPatterns: ['('],
+          },
+        ],
+      },
+      'regex.json',
+    );
+    expect(() => loadPolicyFile(regex)).toThrow(PolicyFileError);
+
+    const commands = writePolicy(
+      dir,
+      {
+        version: 1,
+        scopes: [
+          {
+            id: 'run_command:default',
+            mode: 'replace',
+            decision: 'ALLOW',
+            allowedCommands: ['echo && rm'],
+          },
+        ],
+      },
+      'commands.json',
+    );
+    expect(() => loadPolicyFile(commands)).toThrow(PolicyFileError);
+  });
+
+  test('rejects missing, invalid and oversized files', () => {
+    const dir = tempDir();
+    expect(() => loadPolicyFile(path.join(dir, 'missing.json'))).toThrow(PolicyFileError);
+
+    const invalid = path.join(dir, 'invalid.json');
+    fs.writeFileSync(invalid, '{');
+    expect(() => loadPolicyFile(invalid)).toThrow(/invalid JSON/);
+
+    const large = path.join(dir, 'large.json');
+    fs.writeFileSync(
+      large,
+      JSON.stringify({ version: 1, scopes: [] }).padEnd(1024 * 1024 + 1, 'x'),
+    );
+    expect(() => loadPolicyFile(large)).toThrow(/exceeds/);
+  });
+
+  test('resolvePolicy precedence is explicit policy, named file, project file, default', () => {
+    const dir = tempDir();
+    const named = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'named:action', decision: 'ALLOW' }],
+    });
+
+    expect(resolvePolicy({ cwd: dir, env: { PERMISCOPE_POLICY_FILE: named } }).source).toBe(named);
+    expect(resolvePolicy({ cwd: dir, env: {} }).source).toBe('<default>');
+
+    const projectFile = path.join(dir, '.permiscope', 'policy.json');
+    fs.mkdirSync(path.dirname(projectFile), { recursive: true });
+    fs.writeFileSync(
+      projectFile,
+      JSON.stringify({ version: 1, scopes: [{ actionName: 'x', decision: 'BLOCK' }] }),
+    );
+    expect(resolvePolicy({ cwd: dir, env: {} }).source).toBe(projectFile);
+
+    const explicit = { scopes: [] };
+    expect(resolvePolicy({ cwd: dir, env: {}, policy: explicit }).policy).toBe(explicit);
+    expect(() => resolvePolicy({ cwd: dir, policy: explicit, policyFile: named })).toThrow(
+      /not both/,
+    );
+    expect(() =>
+      resolvePolicy({ cwd: dir, env: { PERMISCOPE_POLICY_FILE: path.join(dir, 'none.json') } }),
+    ).toThrow(PolicyFileError);
+  });
+
+  test('PermiscopeAdapter loads a policy file', async () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [
+        {
+          id: 'run_command:default',
+          mode: 'replace',
+          decision: 'ALLOW',
+          allowedCommands: ['echo hi'],
+        },
+      ],
+    });
+    const adapter = new PermiscopeAdapter({ policyFile: file, policyBaseDir: dir });
+    const engine = adapter.getPolicyEngine();
+    await expect(engine.evaluate(action('run_command', { command: 'echo hi' }))).resolves.toBe(
+      'ALLOW',
+    );
+    await expect(engine.evaluate(action('run_command', { command: 'npm test' }))).resolves.toBe(
+      'BLOCK',
+    );
+    expect(() => new PermiscopeAdapter({ policy: { scopes: [] }, policyFile: file })).toThrow(
+      /not both/,
+    );
+  });
+
+  test('McpGovernor loads a policy file', async () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'mcp:dangerous', decision: 'BLOCK' }],
+    });
+    const governor = new McpGovernor({
+      client: { callTool: async () => ({ content: [], isError: false }) },
+      policyFile: file,
+      policyBaseDir: dir,
+    });
+    const result = await governor.callTool('dangerous');
+    expect(result.decision).toBe('BLOCK');
+  });
+
+  test('sidecar loads a policy file', async () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'custom:action', decision: 'ALLOW' }],
+    });
+    const auditLogger = new AuditLogger(dir, false);
+    const { gateway } = createSidecar({
+      policyFile: file,
+      policyBaseDir: dir,
+      token: 't',
+      gatewayOptions: { auditLogger },
+    });
+    await expect(gateway.decide(action('custom:action'))).resolves.toBe('ALLOW');
+    expect(() =>
+      createSidecar({
+        policy: { scopes: [] },
+        policyFile: file,
+        token: 't',
+        gatewayOptions: { auditLogger },
+      }),
+    ).toThrow(/not both/);
+  });
+});

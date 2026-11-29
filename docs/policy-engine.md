@@ -10,6 +10,15 @@ const decision = await engine.evaluate(action);
 // Returns: 'ALLOW' | 'BLOCK' | 'REQUIRE_APPROVAL'
 ```
 
+## Policy files
+
+A declarative `.permiscope/policy.json` can be shared by every host and adapter. It merges
+with the built-in default; scopes with an `id` can be extended or replaced precisely. The
+default ids are `read_file:sensitive`, `run_command:default`, `write_file:default`,
+`read_file:default` and `host_capability:default`. Predicates and postconditions cannot be
+expressed in JSON. See [policy files](./policy-files.md) and
+[ADR-0027](./adr/0027-shared-policy-file.md).
+
 ## Rule Evaluation Order
 
 1. **Find matching scopes** — All scopes with matching `actionName`
@@ -195,6 +204,7 @@ import { definePolicy } from 'permiscope';
 
 const policy = definePolicy()
   .scope('read_file')
+    .withId('read_file:custom')
     .allow()
     .whenPath(['/tmp'])
     .withRoles(['analyst'])
