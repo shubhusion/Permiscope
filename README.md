@@ -95,7 +95,8 @@ Prefer doing it yourself? The guide includes
 | You want to… | Use | Start here |
 |---|---|---|
 | Govern calls in a Node/TS agent loop | `PermiscopeAdapter` / `withPermiscope` | [Integration guide](./docs/integrations.md) |
-| Guard Claude Code, Cursor or Codex tools | Native hooks | [Hook setup](./docs/hooks.md) · [config examples](./examples/README.md) |
+| Guard Claude Code, Cursor, Codex or OpenCode tools | Native hooks/plugins | [Hook setup](./docs/hooks.md) · [config examples](./examples/README.md) |
+| Guide Kilo Code without deterministic hooks | Advisory instructions | [Kilo Code setup](./docs/hooks.md#kilo-code-advisory-only) |
 | Govern from any language | HTTP sidecar | [Integrations](./docs/integrations.md) |
 | Mediate MCP tool calls | MCP governor | [Integrations](./docs/integrations.md) |
 | Use Python | Stdlib SDK | [Python README](./python/README.md) |
@@ -187,7 +188,7 @@ See [limitations](./docs/limitations.md) and the [security model](./docs/securit
 Start with the [documentation index](./docs/README.md).
 
 - [Getting started](./docs/getting-started.md) — first governed action and troubleshooting
-- [Native hooks](./docs/hooks.md) — Claude Code, Cursor and Codex
+- [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup
 - [Policy engine](./docs/policy-engine.md) and [approvals](./docs/approvals-workflow.md)
 - [Audit logging](./docs/audit-logging.md) and [security model](./docs/security-model.md)
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)
