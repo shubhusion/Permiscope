@@ -188,15 +188,43 @@ cp -r <permiscope-repo>/plugins/opencode .opencode/plugins/permiscope
 ```
 
 OpenCode auto-loads plugins from `.opencode/plugins/` and applies config changes live.
+Use the object form to pass options ([ADR-0028](./adr/0028-approval-modes.md)):
+
+```json
+{
+  "plugins": [
+    {
+      "package": "./.opencode/plugins/permiscope",
+      "options": { "approvalMode": "deny", "policyFile": ".permiscope/policy.json" }
+    }
+  ]
+}
+```
+
 It reads the [shared policy file](./policy-files.md) from the project directory at setup;
-invalid files deny allow/ask decisions. The hook maps permission actions (`bash`, `read`, `write`, `edit`, `webfetch`,
-`external_directory`) to governed actions and uses the shared evaluator. Harmless host
-capabilities (`skill`, `glob`, `grep`, `subagent`, `websearch`, `question`) map to an
-allowed `host_capability` action; tools they invoke still pass through policy. It never
-upgrades an approval request to `allow`. Because `opencode run --auto` approves `ask`
-decisions, an approval-required action is converted to a **deny** with instructions to
-rerun without `--auto`; this prevents silent approval of sensitive reads. Unknown tools and
-external directory access fail closed with explicit reason codes.
+invalid files deny allow/ask decisions. The hook maps permission actions (`bash`, `read`,
+`write`, `edit`, `webfetch`, `external_directory`) to governed actions and uses the shared
+evaluator. Harmless host capabilities (`skill`, `glob`, `grep`, `subagent`, `websearch`,
+`question`) map to an allowed `host_capability` action; tools they invoke still pass through
+policy. It never upgrades an approval request to `allow`. Unknown tools and external
+directory access fail closed with explicit reason codes.
+
+### Approval modes
+
+| Mode | Policy `REQUIRE_APPROVAL` |
+|---|---|
+| `deny` (default) | Deny with “Rerun without `--auto`” remediation |
+| `ask` | Set `effect: "ask"` so the host shows its approval prompt |
+| `passthrough` | Leave the host's decision unchanged; `BLOCK` still denies |
+
+Configure with `ctx.options.approvalMode` or `PERMISCOPE_APPROVAL_MODE`; the option wins.
+Unknown values fail closed to `deny` with a one-time warning. A host `ask` is never downgraded
+to `allow`, and `BLOCK` always denies in every mode.
+
+> [!WARNING]
+> `opencode run --auto` auto-approves `ask`. Using `ask` or `passthrough` in unattended runs
+> can silently approve sensitive reads. The plugin warns at setup when these modes are
+> combined with `--auto`, but does not block them. Keep `deny` for automated sessions.
 
 Verify with the [live agent smoke test](./live-agent-smoke.md): a harmless allowed command
 should proceed, while a blocked one is denied with a Permiscope reason.
@@ -230,7 +258,7 @@ and temp directories. Other commands are denied or require approval.
 |---|---|---|---|---|---|
 | `ALLOW` | `allow` | `allow` | `allow` | `allow` / `behavior: allow` | leave host effect |
 | `BLOCK` / `SHADOW_BLOCK` | `deny` | `deny` | `deny` | `deny` / `behavior: deny` | `deny` |
-| `REQUIRE_APPROVAL` | `ask` | `ask` | `deny` | no decision (native prompt) | `deny` under `--auto` |
+| `REQUIRE_APPROVAL` | `ask` | `ask` | `deny` | no decision (native prompt) | `deny` (default), `ask` or host effect |
 | Unmapped tool | `ask` | `deny` | `deny` | `deny` | `deny` |
 | Malformed input or policy error | `deny` | `deny` | `deny` | `deny` | `deny` |
 

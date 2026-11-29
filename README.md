@@ -130,6 +130,7 @@ Hosts fail closed without credentials. Set these before deploying:
 | `PERMISCOPE_SIDECAR_TOKEN` | **High** | Bearer token required by the HTTP sidecar. |
 | `PERMISCOPE_STRICT_LOGGING` | Medium | Set `true` to block actions when the audit log cannot be written. Hosts enable this. |
 | `PERMISCOPE_POLICY_FILE` | Medium | Override `.permiscope/policy.json` with a shared declarative policy file. |
+| `PERMISCOPE_APPROVAL_MODE` | Medium | OpenCode approval mode: `deny` (default), `ask` or `passthrough`. |
 | `PERMISCOPE_HOOK_LOG_DIR` | Medium | Override the per-project hook decision log directory. |
 | `PERMISCOPE_HOOK_LOG` | Medium | Set `off` to disable hook decision records entirely. |
 | `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Medium | Set `true` to require a signing key for hook decision records. |
@@ -195,7 +196,7 @@ See [limitations](./docs/limitations.md) and the [security model](./docs/securit
 Start with the [documentation index](./docs/README.md).
 
 - [Getting started](./docs/getting-started.md) — first governed action and troubleshooting
-- [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup
+- [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup and OpenCode approval modes
 - [Policy engine](./docs/policy-engine.md), [shared policy files](./docs/policy-files.md) and [approvals](./docs/approvals-workflow.md)
 - [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md) and [security model](./docs/security-model.md)
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)

@@ -51,9 +51,10 @@ Permiscope solves a real problem: an unmediated agent with `--auto` performed ex
 - one policy shared across Claude Code, Cursor, Codex and OpenCode;
 - explicit reason codes and fail-closed handling of unmapped actions;
 - single-use, TTL-bound approvals and signed audit evidence through the gateway surfaces;
+- a choice of approval modes (`deny`, `ask`, `passthrough`) instead of a hard-coded conversion;
 - an adversarial corpus that measures decisions in CI.
 
-Both gaps were fixed in issue #162: `external_directory` is mapped explicitly and `REQUIRE_APPROVAL` fails closed under `--auto`. With the current plugin, Permiscope does prevent sensitive-file reads and external writes in auto mode.
+Both gaps were fixed in issue #162: `external_directory` is mapped explicitly and `REQUIRE_APPROVAL` fails closed under `--auto`. With the current plugin, Permiscope does prevent sensitive-file reads and external writes in auto mode. Issue #170 later made that behavior an explicit `deny` approval mode; `ask` and `passthrough` can be selected for hosts with a real approval workflow, but they are not safe for unattended `--auto` runs.
 
 A post-fix re-test (issue #165) added harmless host-capability scenarios. `skill`, `glob` and `grep` worked, but `subagent` was denied as an unmapped tool — a false positive. Issue #165 maps `subagent`, `skill`, `glob`, `grep`, `websearch` and `question` to a `host_capability` action allowed by the default policy. A live re-run confirmed the subagent now succeeds. Side-effecting tools invoked by those capabilities still pass through permission hooks.
 
