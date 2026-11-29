@@ -137,7 +137,12 @@ export class HttpDataSource implements DashboardDataSource {
         signature: entry.signature,
         sequence: entry.sequence,
       })),
-      ...summary,
+      // The chain comes from the authenticated API. Eval and scenario are a
+      // static corpus from the build; keep them explicitly, never spread the
+      // summary over the live values above.
+      chain,
+      eval: summary.eval,
+      scenario: summary.scenario,
     };
   }
 

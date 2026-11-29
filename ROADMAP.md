@@ -104,6 +104,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #169 | One shared declarative policy file for every adapter |
 | #170 | Explicit approval modes for OpenCode |
 | #173 | Landing spacing, compact mobile navigation and console topbar overflow fixes ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
+| #175 | Console focus management, accessible log controls and honest live/fixture data ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
 
 ## Next
 

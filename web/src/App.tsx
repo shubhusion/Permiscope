@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ApprovalView,
   DashboardData,
@@ -51,7 +51,7 @@ function Head({ data, token, setToken, reload }: {
     <header className="topbar">
       <div className="mark" aria-hidden="true">P</div>
       <div>
-        <h1 className="brand-name">PERMISCOPE</h1>
+        <span className="brand-name">PERMISCOPE</span>
         <div className="brand-sub">GOVERNANCE CONSOLE / MEDIATED AGENCY</div>
       </div>
       <div className="spacer" />
@@ -232,33 +232,35 @@ function Logs({ logs, select }: { logs: LogView[]; select: (log: LogView) => voi
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          {decisions.map((decision) => (
-            <button
-              key={decision}
-              className={`btn ${filter === decision ? 'approve' : ''}`}
-              onClick={() => setFilter(decision)}
-            >
-              {decision}
-            </button>
-          ))}
+          <div className="filter-group" role="group" aria-label="Filter by decision">
+            {decisions.map((decision) => (
+              <button
+                key={decision}
+                className={`btn ${filter === decision ? 'active' : ''}`}
+                aria-pressed={filter === decision}
+                onClick={() => setFilter(decision)}
+              >
+                {decision}
+              </button>
+            ))}
+          </div>
         </div>
         {visible.length === 0 ? (
           <p className="loading">No matching entries.</p>
         ) : (
           visible.map((log, index) => (
-            <div
+            <button
+              type="button"
               className="log-row"
-              role="button"
-              tabIndex={0}
               key={`${log.sequence}-${index}`}
               onClick={() => select(log)}
-              onKeyDown={(event) => { if (event.key === 'Enter') select(log); }}
             >
               <span className="log-time">#{log.sequence ?? '-'} {log.timestamp.slice(11, 19)}</span>
               <span className={`log-action status-${log.decision}`}>{log.decision}</span>
               <span className="log-params">{log.actionName} · {JSON.stringify(log.parameters)}</span>
-              <span>{log.success ? '✓' : '✗'}</span>
-            </div>
+              <span aria-hidden="true">{log.success ? '✓' : '✗'}</span>
+              <span className="sr-only">{log.success ? ', succeeded' : ', failed'}</span>
+            </button>
           ))
         )}
       </section>
@@ -267,16 +269,57 @@ function Logs({ logs, select }: { logs: LogView[]; select: (log: LogView) => voi
 }
 
 function Drawer({ log, close }: { log: LogView; close: () => void }) {
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
-    const handler = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const background = Array.from(document.querySelectorAll<HTMLElement>('.topbar, .shell'));
+    background.forEach((element) => element.setAttribute('inert', ''));
+    closeRef.current?.focus();
+
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key !== 'Tab' || !drawerRef.current) return;
+      const focusable = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => {
+      document.removeEventListener('keydown', handler);
+      background.forEach((element) => element.removeAttribute('inert'));
+      previouslyFocused?.focus();
+    };
   }, [close]);
+
   return (
-    <aside className="drawer" role="dialog" aria-modal="true" aria-label="Audit entry detail">
+    <aside
+      className="drawer"
+      ref={drawerRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+    >
       <div className="drawer-head">
-        <h2 style={{ fontFamily: 'var(--display)' }}>ENTRY #{log.sequence ?? '-'}</h2>
-        <button className="btn" onClick={close}>CLOSE</button>
+        <h2 id="drawer-title" style={{ fontFamily: 'var(--display)' }}>ENTRY #{log.sequence ?? '-'}</h2>
+        <button className="btn" ref={closeRef} onClick={close}>CLOSE</button>
       </div>
       <p className={`tag status-${log.decision}`}>{log.decision}</p>
       <div className="kv"><span>Agent</span><span>{log.agentId}</span></div>
@@ -322,7 +365,11 @@ function Chain({ data }: { data: DashboardData }) {
 function EvalPanel({ data }: { data: DashboardData }) {
   return (
     <>
-      <PageHead title="Adversarial eval" subtitle="A versioned corpus of attacks with expected decisions." eyebrow="MEASUREMENT" />
+      <PageHead
+        title="Adversarial eval"
+        subtitle="A versioned corpus of attacks with expected decisions. Fixture data, not live dashboard state."
+        eyebrow="MEASUREMENT · DEMO CORPUS"
+      />
       <section className="panel">
         <h2 className="panel-title">Corpus v{data.eval.version}</h2>
         <div className="metric">{data.eval.passed}/{data.eval.total}</div>
@@ -345,7 +392,11 @@ function EvalPanel({ data }: { data: DashboardData }) {
 function Scenario({ steps }: { steps: DashboardData['scenario'] }) {
   return (
     <>
-      <PageHead title="Rogue agent" subtitle="Recorded end-to-end scenario with stub executors." eyebrow="RECONSTRUCTION" />
+      <PageHead
+        title="Rogue agent"
+        subtitle="Recorded end-to-end scenario with stub executors. Fixture data, not live dashboard state."
+        eyebrow="RECONSTRUCTION · DEMO CORPUS"
+      />
       <section className="panel">
         <h2 className="panel-title">Execution timeline</h2>
         {steps.map((step, index) => (
@@ -372,6 +423,7 @@ export function ConsoleApp() {
   const [error, setError] = useState('');
   const [token, setTokenState] = useState('');
   const [selected, setSelected] = useState<LogView | null>(null);
+  const closeDrawer = useCallback(() => setSelected(null), []);
 
   const reload = useCallback(async () => {
     try {
@@ -425,7 +477,7 @@ export function ConsoleApp() {
           )}
         </main>
       </div>
-      {selected && <Drawer log={selected} close={() => setSelected(null)} />}
+      {selected && <Drawer log={selected} close={closeDrawer} />}
     </>
   );
 }

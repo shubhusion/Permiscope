@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Console accessibility: the audit drawer now traps focus, makes the background inert and restores focus on close; log rows are real buttons with accessible names, decision filters expose `aria-pressed`, and each console page has a single h1 (#175).
+- Live console mode now uses the API chain instead of overwriting it with demo fixture data; eval and scenario panels are explicitly labelled as fixture corpora (#175).
 - Landing and console layout: hosts/agent sections now have consistent padding, the mobile header is a compact menu with correct anchor offsets, feature cards use an equal-width grid, and the console topbar no longer overflows on small screens. Layout regression tests check four viewports (#173).
 - OpenCode approval behavior is now configurable with `approvalMode` (`deny`, `ask`, `passthrough`) or `PERMISCOPE_APPROVAL_MODE`; `deny` remains the fail-closed default. See [ADR-0028](./docs/adr/0028-approval-modes.md) (#170).
 - OpenCode plugin now allows harmless host capabilities (skills, glob, grep, subagents, web search) explicitly, removing a false-positive denial found in post-fix validation (#165).
