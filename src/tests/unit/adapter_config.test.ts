@@ -38,6 +38,20 @@ describe('adapter configuration branches', () => {
     expect(adapter.getPolicyEngine()).toBeDefined();
   });
 
+  test('adapter enforces a configured per-principal budget', async () => {
+    const adapter = new PermiscopeAdapter({
+      policy,
+      defaultAgentId: 'budget-test',
+      customExecutors: { custom: async () => 'ok' },
+      auditLogger,
+      approvalCache,
+      budget: { maxCalls: 1 },
+    });
+
+    await expect(adapter.act('custom', {})).resolves.toBe('ok');
+    await expect(adapter.act('custom', {})).rejects.toThrow(/BUDGET_EXCEEDED/);
+  });
+
   test('withPermiscope builds a governed function', async () => {
     const governed = withPermiscope('custom', async () => 'from-helper', {
       policy,

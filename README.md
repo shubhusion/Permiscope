@@ -56,6 +56,15 @@ The default policy allows `echo`, `pwd`, `git status`, `git diff`, `git log`, `g
 Anything else is blocked or requires approval. See the [policy engine](./docs/policy-engine.md)
 to extend it.
 
+Add per-principal limits when you need them:
+
+```typescript
+const gate = new PermiscopeAdapter({
+  defaultAgentId: 'agent-1',
+  budget: { maxCalls: 50, costPerCall: 0.01, maxSpend: 1 },
+});
+```
+
 New here? Follow the [Getting Started guide](./docs/getting-started.md) for a decision tree
 and a first governed action.
 

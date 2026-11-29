@@ -9,6 +9,7 @@ import { ApprovalCache } from '../gateway/ApprovalCache';
 import { AuditLogger } from '../logging/AuditLogger';
 import { Policy, Action } from '../core/types';
 import { defaultPolicy } from '../defaults/defaultPolicy';
+import { Budget, BudgetStore, BudgetTracker } from '../gateway/BudgetTracker';
 
 export interface AdapterConfig {
   policy?: Policy;
@@ -20,6 +21,12 @@ export interface AdapterConfig {
   approvalTimeoutMs?: number;
   approvalCache?: ApprovalCache;
   auditLogger?: AuditLogger;
+  /** Per-principal call/spend limits enforced by the gateway. */
+  budget?: Budget;
+  /** Shared budget backend for multiple adapter instances. */
+  budgetStore?: BudgetStore;
+  /** Pre-built tracker when callers need custom budget state. */
+  budgetTracker?: BudgetTracker;
 }
 
 /**
@@ -48,6 +55,9 @@ export class PermiscopeAdapter {
       approvalTimeoutMs: config.approvalTimeoutMs,
       approvalCache: config.approvalCache,
       auditLogger: config.auditLogger,
+      budget: config.budget,
+      budgetStore: config.budgetStore,
+      budgetTracker: config.budgetTracker,
       // Shadow mode is a host configuration, never a caller-controlled field.
       shadowMode: config.shadowMode ?? false,
     });
