@@ -349,7 +349,21 @@
 }
 .logo-strip-label { color: var(--muted); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; }
 .logo-strip-item { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: var(--text-xs); }
-.logo-strip-item img { width: 20px; height: 20px; }
+.brand-logo {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background-color: var(--muted);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  transition: background-color 160ms ease;
+}
+.logo-strip-item:hover .brand-logo { background-color: var(--amber); }
 .logo-strip-item .host-wordmark { margin: 0; padding: 2px 6px; font-size: 9px; }
 
 .flow {
@@ -392,6 +406,7 @@
 .path-card h2 { margin: var(--space-4) 0 var(--space-2); font-family: var(--display); font-size: 1.5rem; line-height: var(--leading-tight); }
 .path-card p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-body); }
 .path-link { display: block; margin-top: var(--space-4); color: var(--amber); font-size: 11px; letter-spacing: 0.14em; }
+.path-arrow { margin-left: 4px; font-size: 14px; }
 
 .hero-guide { margin: var(--space-3) 0 0; font-size: var(--text-xs); }
 .hero-guide a { color: var(--cyan); }
@@ -530,7 +545,7 @@
   border-top: 1px solid var(--line);
   background: rgba(13, 19, 22, 0.55);
 }
-.host-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.host-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .host-card {
   display: block;
   position: relative;
@@ -549,9 +564,8 @@
   width: 28px;
   height: 28px;
   margin: var(--space-4) 0 var(--space-2);
-  color: var(--muted);
 }
-.host-card:hover .host-logo { color: var(--amber); }
+.host-card:hover .host-logo { background-color: var(--amber); }
 .host-wordmark {
   display: block;
   width: fit-content;
@@ -639,6 +653,11 @@
 @media (max-width: 900px) {
   .host-grid { grid-template-columns: 1fr; }
   .landing-nav nav { gap: 14px; font-size: 10px; }
+}
+
+@media (min-width: 1200px) {
+  .host-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .host-card { padding: 24px 20px; }
 }
 
 @media (max-width: 600px) {

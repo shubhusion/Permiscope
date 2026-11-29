@@ -109,6 +109,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #176 | Web design tokens, readable typography and scoped CSS ([ADR-0029](./docs/adr/0029-web-design-system.md)) |
 | #177 | Two-column hero, host logos, flow diagram and two integration paths |
 | #178 | Lazy console chunk, self-hosted fonts, wider lint/typecheck and SEO metadata |
+| #185 | Landing grid, brand marks and link affordance fixes |
 
 ## Next
 
