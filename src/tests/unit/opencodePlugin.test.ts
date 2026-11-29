@@ -36,6 +36,12 @@ describe('OpenCode permission adapter', () => {
       actionName: 'external_directory',
       parameters: { path: 'C:/outside' },
     });
+    expect(mapPermission('subagent', ['general'], FIXED)).toMatchObject({
+      actionName: 'host_capability',
+    });
+    expect(mapPermission('skill', ['frontend-design'], FIXED)).toMatchObject({
+      actionName: 'host_capability',
+    });
     expect(mapPermission('unknown', ['x'], FIXED)).toBeNull();
   });
 
@@ -69,6 +75,11 @@ describe('OpenCode permission adapter', () => {
     const verdict = await evaluatePermission(event('read', ['.env']), undefined, FIXED);
     expect(verdict?.effect).toBe('deny');
     expect(verdict?.message).toMatch(/APPROVAL_REQUIRED/);
+  });
+
+  test('harmless host capabilities are not denied', async () => {
+    expect(await evaluatePermission(event('subagent', ['general']), undefined, FIXED)).toBeNull();
+    expect(await evaluatePermission(event('glob', ['*.md']), undefined, FIXED)).toBeNull();
   });
 
   test('external directory access fails closed', async () => {

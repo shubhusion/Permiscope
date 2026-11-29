@@ -49,6 +49,15 @@ export function mapPermission(
         actionName: 'external_directory',
         parameters: { path: resource.replace(/\/\*$/, '') },
       };
+    case 'subagent':
+    case 'skill':
+    case 'glob':
+    case 'grep':
+    case 'websearch':
+    case 'question':
+      // Host-internal capabilities do not have side effects on files, shells or
+      // the network. Their own tool calls still pass through permission hooks.
+      return { ...base, actionName: 'host_capability', parameters: { action } };
     default:
       return null;
   }

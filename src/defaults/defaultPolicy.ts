@@ -87,5 +87,12 @@ export const defaultPolicy: Policy = {
       decision: 'ALLOW',
       allowedPaths: READ_ROOTS,
     },
+
+    // 5. Host-internal capabilities (skills, subagents, search, prompts) have
+    // no direct side effects; the tools they invoke still pass through policy.
+    {
+      actionName: 'host_capability',
+      decision: 'ALLOW',
+    },
   ],
 };
