@@ -61,7 +61,9 @@ a:focus-visible,
 
 .skip-link:focus { top: 12px; }
 
-[id] { scroll-margin-top: 90px; }
+:root { --header-height: 72px; }
+
+[id] { scroll-margin-top: calc(var(--header-height) + 16px); }
 
 .topbar {
   position: sticky;
@@ -331,6 +333,15 @@ pre { margin: 10px 0; padding: 10px; background: #05080a; border: 1px solid var(
   .grid.two, .grid.three { grid-template-columns: 1fr; }
   .log-row { grid-template-columns: 80px minmax(0,1fr) 54px; }
   .log-params { display: none; }
+}
+
+@media (max-width: 600px) {
+  .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
+  .topbar .brand-sub { display: none; }
+  .topbar .brand-name { font-size: 14px; }
+  .topbar .chip { font-size: 9px; padding: 3px 7px; }
+  .topbar .btn { padding: 6px 10px; }
+  .token-input { min-width: 0; flex: 1 1 140px; width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

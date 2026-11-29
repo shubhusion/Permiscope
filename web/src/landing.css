@@ -1,5 +1,6 @@
 .landing {
   --hero-glow: rgba(255, 176, 0, 0.14);
+  --header-height: 72px;
   min-height: 100vh;
   color: var(--text);
 }
@@ -48,6 +49,19 @@
 .landing-nav nav a:focus-visible { color: var(--amber); }
 
 .landing-nav .nav-github { color: var(--amber); }
+
+.nav-toggle {
+  display: none;
+  padding: 10px 14px;
+  border: 1px solid var(--line-bright);
+  background: transparent;
+  color: var(--amber);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nav-toggle:hover { border-color: var(--amber); }
 
 .hero {
   position: relative;
@@ -357,7 +371,11 @@
   border: 0;
 }
 
-.agent-setup { border-top: 1px solid var(--line); background: rgba(13, 19, 22, 0.5); }
+.agent-setup {
+  padding: clamp(64px, 8vw, 112px) clamp(20px, 5vw, 72px);
+  border-top: 1px solid var(--line);
+  background: rgba(13, 19, 22, 0.5);
+}
 .prompt-block { width: min(100%, 860px); margin: 0 auto 28px; border: 1px solid var(--line-bright); background: var(--panel); text-align: left; }
 .prompt-block pre { margin: 0; padding: 24px; overflow-x: auto; color: #cfe0e4; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
 .code-actions { display: flex; justify-content: flex-end; padding: 0 24px 18px; }
@@ -401,18 +419,19 @@
 .quickstart-copy > p,
 .closing > p:not(.eyebrow) { color: var(--muted); line-height: 1.75; }
 
+.section-head > p:last-child { margin: 14px 0 0; }
+
 .features,
 .quickstart,
 .closing { padding: clamp(64px, 8vw, 112px) clamp(20px, 5vw, 72px); }
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;
 }
 
 .feature {
-  grid-column: span 2;
   padding: 26px;
   border: 1px solid var(--line);
   background: var(--panel);
@@ -421,8 +440,6 @@
 }
 
 .feature:hover { border-color: var(--amber); transform: translateY(-4px); }
-.feature:nth-child(4) { grid-column: span 3; }
-.feature:nth-child(5) { grid-column: span 3; }
 
 .feature-number { color: var(--amber); font-size: 11px; letter-spacing: 0.18em; }
 .feature h3 { margin: 16px 0 10px; font-family: var(--display); font-size: 1.15rem; }
@@ -430,7 +447,11 @@
 .feature .feature-answer { color: var(--amber); font-weight: 600; margin-bottom: 10px; }
 .feature .feature-detail { color: var(--muted); }
 
-.hosts { border-top: 1px solid var(--line); background: rgba(13, 19, 22, 0.55); }
+.hosts {
+  padding: clamp(64px, 8vw, 112px) clamp(20px, 5vw, 72px);
+  border-top: 1px solid var(--line);
+  background: rgba(13, 19, 22, 0.55);
+}
 .host-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .host-card {
   display: block;
@@ -518,20 +539,40 @@
 }
 
 @media (max-width: 900px) {
-  .feature-grid { grid-template-columns: repeat(2, 1fr); }
-  .feature, .feature:nth-child(4), .feature:nth-child(5) { grid-column: span 1; }
   .host-grid { grid-template-columns: 1fr; }
   .landing-nav nav { gap: 14px; font-size: 10px; }
 }
 
 @media (max-width: 600px) {
-  .landing-nav { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .landing-nav nav { flex-wrap: wrap; }
+  .landing {
+    --header-height: 64px;
+  }
+  .landing-nav {
+    padding: 14px 20px;
+    gap: 12px;
+  }
+  .nav-toggle { display: block; margin-left: auto; }
+  .landing-nav nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 10px 20px 16px;
+    border-bottom: 1px solid var(--line-bright);
+    background: rgba(7, 11, 13, 0.98);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    font-size: 12px;
+  }
+  .landing-nav nav.nav-open { display: flex; }
+  .landing-nav nav a { padding: 12px 4px; }
   .stat-strip, .steps { grid-template-columns: 1fr; }
   .stat-strip > div { border-right: 0; border-bottom: 1px solid var(--line); }
   .steps li { border-right: 0; border-bottom: 1px solid var(--line); }
   .cmd-panel { flex-direction: column; align-items: flex-start; }
-  .feature-grid { grid-template-columns: 1fr; }
   .decision-row { grid-template-columns: 1fr; gap: 6px; }
   .scope-stamp { display: none; }
 }
