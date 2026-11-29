@@ -23,8 +23,9 @@ const principalProvider = verifiedPrincipalProvider({
 });
 ```
 
-Policy scopes can then require roles with `roles: ['admin']`. The sidecar forwards its
-bearer token into the verified provider, so the token is checked on every governed call.
+Policy scopes can then require roles with `roles: ['admin']`. A `principalProvider` must be
+configured for this; by default the gateway uses a static principal and the sidecar's bearer
+token authenticates the request only, not the caller's identity.
 
 ## What is Protected
 
@@ -33,15 +34,15 @@ bearer token into the verified provider, so the token is checked on every govern
 | **Accidental damage** | Policy enforcement blocks dangerous patterns |
 | **Privilege escalation** | Least-privilege scopes limit agent capabilities |
 | **Unapproved sensitive actions** | Human-in-the-loop approval workflow |
-| **Audit tampering** | HMAC-SHA256 signed hash chain |
+| **Audit tampering** | Hash chain detects edits; HMAC signatures when a secret is configured |
 | **Approval flooding** | TTL-based expiration, file locking |
-| **ReDoS attacks** | `safe-regex` validation of patterns |
+| **ReDoS attacks** | Pattern validation at construction; residual risk documented in [limitations](./limitations.md) |
 | **Path traversal** | realpath resolution + mandatory root containment |
 | **Shell injection** | AST tokenization; operators and nested shells blocked; argv execution without a shell |
 | **Unlisted interpreters and network clients** | Default executable allowlist plus argument block patterns (ADR-0019) |
 | **Dashboard CSRF** | CORS restricted to localhost |
 | **Unauthorized approvals** | Token-based authentication |
-| **Approval spoofing** | Authenticated principal IDs; caller-supplied agentId ignored |
+| **Approval spoofing** | Caller-supplied `agentId` ignored; identity comes from a configured `principalProvider`, otherwise a static default |
 | **Hanging approvals** | Hard timeout; non-interactive environments fail closed |
 
 ## What is NOT Protected

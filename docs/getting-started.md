@@ -121,7 +121,7 @@ To use the same rules in native hooks, the sidecar and every adapter, put them i
 }
 ```
 
-Check the result with `permiscope policy show`. See [policy files](./policy-files.md).
+Check the result with `permiscope policy show` (**v2.2.0, unreleased**). See [policy files](./policy-files.md).
 
 A `REQUIRE_APPROVAL` scope pauses the action for a verified principal and a single-use,
 TTL-bound human decision. See [approvals](./approvals-workflow.md) and

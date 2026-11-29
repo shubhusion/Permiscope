@@ -178,7 +178,10 @@ describe('hook decision records', () => {
     });
     const entry = verifier(dir, SECRET).readEntries()[0];
     expect(entry.action.parameters).toEqual({ path: 'safe.txt' });
-    expect(JSON.stringify(entry)).not.toMatch(/secret content|abc/);
+    // Check the action payload only: a random hex signature can legitimately
+    // contain "abc", which made the previous whole-entry regex flaky.
+    expect(JSON.stringify(entry)).not.toContain('secret content');
+    expect(JSON.stringify(entry.action)).not.toContain('abc');
   });
 
   test('a failing recorder denies allow and ask but leaves denies intact', async () => {

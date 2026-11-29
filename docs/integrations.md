@@ -6,7 +6,8 @@ Permiscope is designed as a **framework-agnostic trust layer**. It does not crea
 
 1.  **Lightweight Interception**: Don't rewrite your agent. Simply wrap the point where it interacts with the real world (files, commands, APIs).
 2.  **Flexible Patterns**: Use `PermiscopeAdapter.act()` for centralized loops, or `wrap()`/`withPermiscope()` for functional integration.
-3.  **Audit First**: Even in non-agent scripts, Permiscope provides a tamper-proof audit trail of system-level activities.
+3.  **Audit First**: Even in non-agent scripts, Permiscope records a hash-chained audit trail.
+    Configure HMAC signing for tamper evidence; it is not tamper-proof against file access.
 
 ---
 

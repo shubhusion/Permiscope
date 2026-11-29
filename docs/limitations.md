@@ -1,6 +1,7 @@
 # Limitations
 
-This document describes known limitations and design tradeoffs in Permiscope 1.x.
+This document describes known limitations and design tradeoffs in current Permiscope releases.
+Some limitations listed here are tracked for v2.2.0; see [ROADMAP.md](../ROADMAP.md).
 
 ## Not a Sandbox
 

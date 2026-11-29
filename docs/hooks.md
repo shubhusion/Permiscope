@@ -266,11 +266,12 @@ and temp directories. Other commands are denied or require approval.
 `codex` to select another adapter. The CLI never auto-detects the host: an unrecognized
 payload shape must not become an implicit allow.
 
-Every hook verdict writes a [signed decision record](./hook-decisions.md) to
-`.permiscope/logs/hooks`. Inspect it with `permiscope audit show .permiscope/logs/hooks` and
-verify it with `permiscope verify .permiscope/logs/hooks`. Set
-`PERMISCOPE_AUDIT_SECRET` for HMAC signatures, `PERMISCOPE_HOOK_LOG_DIR` to move the log, or
-`PERMISCOPE_HOOK_LOG=off` to disable recording.
+On `main` (**v2.2.0, unreleased**), every hook verdict writes a
+[signed decision record](./hook-decisions.md) to `.permiscope/logs/hooks`. Inspect it with
+`permiscope audit show .permiscope/logs/hooks` and verify it with
+`permiscope verify .permiscope/logs/hooks`. Set `PERMISCOPE_AUDIT_SECRET` for HMAC signatures,
+`PERMISCOPE_HOOK_LOG_DIR` to move the log, or `PERMISCOPE_HOOK_LOG=off` to disable recording.
+These commands and variables are not in npm `2.1.0`.
 
 ## Limitations
 

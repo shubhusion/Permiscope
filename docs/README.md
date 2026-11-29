@@ -2,6 +2,10 @@
 
 Start with the [README](../README.md) for the pitch, quick start and security configuration. This index groups the detailed guides by what you are trying to do.
 
+> **Release status:** npm `latest` is 2.1.0. Guides and commands marked **v2.2.0 (unreleased)**
+> describe work on `main` that is not in the published package. Check
+> [CHANGELOG.md](../CHANGELOG.md) before relying on them with `permiscope@latest`.
+
 ## Start here
 
 - [Getting started](./getting-started.md) — install, govern one action, choose an integration, troubleshoot

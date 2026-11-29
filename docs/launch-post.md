@@ -1,5 +1,8 @@
 # Announcing Permiscope 2.1.0
 
+> This is a historical announcement for v2.1.0. Later releases may change the features
+> described here; see [CHANGELOG.md](../CHANGELOG.md) for current behaviour.
+
 ## The problem
 
 Autonomous agents take real actions: they run shell commands, edit files, call APIs and
