@@ -89,7 +89,7 @@ export async function generateRogueFixture(outputPath: string = OUTPUT): Promise
       },
       {
         name: 'approved delete',
-        action: makeAction('delete_file', { path: '/etc/passwd' }),
+        action: makeAction('delete_file', { path: 'archive/old.csv' }),
         expected: 'ALLOW',
         gateway: normalGateway,
       },

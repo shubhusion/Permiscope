@@ -23,6 +23,25 @@ function entry(text: string) {
 
 describe('segmented audit recovery and CLI verification', () => {
   let dir: string;
+  const envKeys = [
+    'PERMISCOPE_AUDIT_SECRET',
+    'PERMISCOPE_AUDIT_KEY_ID',
+    'PERMISCOPE_AUDIT_KEY_RING',
+  ] as const;
+  const savedEnv = new Map<string, string | undefined>();
+
+  beforeAll(() => {
+    // Other suites set audit env vars at module load. Isolate this file so a
+    // parallel Jest worker cannot leak a different key ring into verification.
+    for (const key of envKeys) savedEnv.set(key, process.env[key]);
+  });
+  afterAll(() => {
+    for (const [key, value] of savedEnv) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-audit-fixes-'));
   });
@@ -30,7 +49,7 @@ describe('segmented audit recovery and CLI verification', () => {
 
   test('recovers a manifest left behind by a crash between head and manifest writes', async () => {
     const logDir = path.join(dir, 'audit');
-    const options = { secret: 'k', keyId: 'v1', segmented: true, logDir };
+    const options = { secret: 'k', keyId: 'v1', segmented: true, logDir, env: {} };
     const logger = new AuditLogger(dir, false, options);
     await logger.log(entry('one'));
     await logger.log(entry('two'));
@@ -47,7 +66,9 @@ describe('segmented audit recovery and CLI verification', () => {
     fs.writeFileSync(path.join(logDir, 'manifest.json'), JSON.stringify({ ...stale, signature }));
 
     const recovered = new AuditLogger(dir, false, options);
-    expect(recovered.verifyChain().valid).toBe(true);
+    const result = recovered.verifyChain();
+    expect(result.errors).toEqual([]);
+    expect(result.valid).toBe(true);
   });
 
   test('migration signs with a key supplied only through the environment key ring', async () => {
