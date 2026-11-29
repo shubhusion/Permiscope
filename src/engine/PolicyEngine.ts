@@ -6,6 +6,7 @@ import {
   DecisionExplanation,
 } from '../core/types';
 import safeRegex from 'safe-regex';
+import { isRegexSafe } from './regexSafety';
 import { normalizeCommandName, parseCommand } from './commandPolicy';
 import { isPathWithin } from './pathGuard';
 
@@ -231,10 +232,9 @@ export class PolicyEngine {
     } catch {
       safe = false;
     }
-    // safe-regex is a heuristic: it accepts ambiguous alternations such as
-    // (a|a)*. Reject quantified groups containing alternation as well.
-    const ambiguousQuantifier = /\([^)]*\|[^)]*\)[*+{]/;
-    if (!safe || ambiguousQuantifier.test(pattern)) {
+    // safe-regex is a heuristic; the additional conservative scanner rejects
+    // nested quantifiers and alternation inside any quantified group.
+    if (!safe || !isRegexSafe(pattern)) {
       throw new Error(`Unsafe blocked-command pattern rejected (potential ReDoS): ${pattern}`);
     }
 

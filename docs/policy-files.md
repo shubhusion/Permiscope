@@ -82,11 +82,15 @@ Scopes with an `id` can be targeted precisely:
 Relative entries in `allowedPaths` resolve against the **project root** (the directory where
 the host runs), not the policy file's directory. They are converted to absolute paths at
 load time so later cwd changes cannot alter containment. An explicitly empty
-`allowedCommands` list denies every command; omitting the list leaves the executable
-unrestricted for that scope, so include the defaults when replacing one.
+`allowedCommands` list denies every command. Omitting it on a new `run_command` ALLOW scope,
+or dropping it with `mode: "replace"`, now fails validation: set
+`"allowUnrestrictedCommands": true` on that scope to opt in deliberately. See
+[ADR-0031](./adr/0031-explicit-unrestricted-commands.md).
 
-Command allowlist entries are parsed without a shell and block patterns are checked for
-ReDoS safety when the file is loaded. Invalid entries fail before any action is evaluated.
+Command allowlist entries are parsed without a shell and block patterns are checked
+conservatively when the file is loaded: nested quantifiers, alternation inside a quantified
+group, non-capturing groups and backreferences are rejected. Invalid entries fail before any
+action is evaluated.
 
 ## What JSON cannot express
 

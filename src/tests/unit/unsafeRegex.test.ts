@@ -25,6 +25,14 @@ describe('unsafe regex fail-closed', () => {
     expect(() => engineWith('(a|a)*$')).toThrow(/Unsafe blocked-command pattern/);
   });
 
+  test('alternation nested inside a quantified group is rejected', () => {
+    expect(() => engineWith('((a|a)b)*$')).toThrow(/Unsafe blocked-command pattern/);
+  });
+
+  test('non-capturing quantified groups are rejected conservatively', () => {
+    expect(() => engineWith('(?:(a|a)b)*$')).toThrow(/Unsafe blocked-command pattern/);
+  });
+
   test('an invalid pattern is rejected at construction', () => {
     expect(() => engineWith('[')).toThrow(/pattern rejected/);
   });

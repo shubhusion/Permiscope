@@ -115,6 +115,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #198 | Default label for project-task issues and label guidance for contributors |
 | #191 | Docs/package alignment, honest claim qualification and release-readiness checklist |
 | #192 | Atomic single-use approvals and fail-closed audit verification |
+| #193 | Explicit unrestricted-command opt-in and conservative regex validation ([ADR-0031](./docs/adr/0031-explicit-unrestricted-commands.md)) |
 
 ## Next
 
