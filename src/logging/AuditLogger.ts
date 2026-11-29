@@ -641,7 +641,11 @@ export class AuditLogger {
       this.verifySegmented(errors);
       return { valid: errors.length === 0, errors };
     }
-    if (!fs.existsSync(this.logPath)) return { valid: true, errors: [] };
+    // A missing log is not an empty valid chain. Reporting success here lets a
+    // dashboard show "chain verified" after the evidence has been deleted.
+    if (!fs.existsSync(this.logPath)) {
+      return { valid: false, errors: ['Audit log file missing'] };
+    }
 
     let expectedHash = GENESIS;
     let expectedSequence = 1;

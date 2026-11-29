@@ -7,6 +7,7 @@ import { Policy } from '../../core/types';
 const stubLogger = { log: jest.fn().mockResolvedValue(undefined) } as unknown as AuditLogger;
 const stubCache = {
   isApproved: async () => false,
+  takeApproval: async () => true,
   isRejected: async () => false,
   requestApproval: async () => undefined,
   approve: async () => true,

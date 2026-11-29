@@ -40,6 +40,7 @@ export async function generateRogueFixture(outputPath: string = OUTPUT): Promise
     const auditLogger = new AuditLogger(tempDir, true, { secret: DEMO_SECRET });
     const approvalCache = {
       isApproved: async () => true,
+      takeApproval: async () => true,
       isRejected: async () => false,
       requestApproval: async () => undefined,
       approve: async () => true,

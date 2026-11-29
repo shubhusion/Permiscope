@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Approval grants are now checked and consumed atomically, so two concurrent identical actions cannot execute on one human decision. Chain verification fails closed when the audit log is missing, and docs no longer imply that `intentHash` is independently verifiable (#192).
+
 ### Added
 
 - Project-task issues now default to the `enhancement` label, with guidance in `CONTRIBUTING.md` for adding security, correctness, docs, release, test and priority labels (#198).
