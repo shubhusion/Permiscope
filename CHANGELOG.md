@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Detailed GitHub templates: a project-task issue template, expanded bug/feature templates with ADR, security and release sections, and a PR template that records actual verification results and docs reconciliation. `CONTRIBUTING.md` now points to them (#189).
 - Host-specific agent prompts with accessible host tabs, quickstart examples for TypeScript/Python/HTTP/MCP, build-time syntax highlighting and a visible clipboard-failure state. Package-manager choice now persists and is shared by both install blocks. See [ADR-0030](./docs/adr/0030-build-time-snippet-highlighting.md) (#187).
 
 ### Changed

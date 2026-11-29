@@ -1,19 +1,22 @@
 ---
 name: Bug report
-about: Report incorrect policy decisions, crashes, or documentation drift
+about: Report incorrect policy decisions, crashes, docs drift, or a guardrail gap
 title: '[BUG] '
 labels: bug
 assignees: ''
 ---
 
-## What happened
+## Summary
 
-Describe the incorrect behavior in one or two sentences.
+Describe the incorrect behaviour in one or two sentences.
+
+## Impact
+
+Who is affected, and what can they do that they should not (or what can they no longer do)? Include the integration surface: library / sidecar / dashboard / MCP / Python SDK / web.
 
 ## Minimal reproduction
 
-Provide the smallest policy and action that reproduce it. For policy bugs, a snippet
-like this is ideal:
+Give the smallest policy and action that reproduce it. For policy bugs:
 
 ```ts
 const engine = new PolicyEngine({ scopes: [/* ... */] });
@@ -25,7 +28,7 @@ await engine.evaluate({
 });
 ```
 
-For HTTP/dashboard bugs, include the request, headers and response status.
+For HTTP/dashboard bugs, include the request, headers and response status. For web bugs, include viewport and browser.
 
 ## Expected vs actual
 
@@ -37,17 +40,29 @@ For HTTP/dashboard bugs, include the request, headers and response status.
 
 ## Environment
 
-- Permiscope version: (e.g. 2.1.0)
-- Node.js version: 24.x or 26.x
+- Permiscope version (npm or commit):
+- Node.js version: 24.x / 26.x
 - OS: Windows / macOS / Linux
-- Integration: library / sidecar / dashboard / MCP / Python SDK
+- Host: Claude Code / Cursor / Codex / OpenCode / none
 
 ## Security impact
 
-Does this allow an action that policy should deny? If yes, **do not post a public
-reproduction** — use private vulnerability reporting per `SECURITY.md` and link only a
-redacted description here.
+If this allows an action that policy should deny, **do not post a working reproduction** — use private vulnerability reporting per `SECURITY.md` and include only a redacted description or advisory link here. State whether the failure is fail-open or fail-closed.
+
+## Regression test required
+
+Name the test file and the case that must be added. A bug fix without a regression test is not done.
+
+## Architecture decision
+
+Name the ADR this relates to. If the fix changes a material decision, a new ADR must accompany it.
+
+## Docs and release
+
+- Docs that must change: README / CHANGELOG / ROADMAP / docs/ / ADR index
+- Release note (one line, or "no release note needed")
+- Is this part of unreleased v2.2.0? yes / no
 
 ## Additional context
 
-Logs, screenshots, or related issues. Remove credentials and bearer tokens.
+Logs, screenshots or related issues. Remove credentials and bearer tokens.

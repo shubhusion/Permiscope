@@ -6,6 +6,9 @@ contact_links:
   - name: Security vulnerability (private)
     url: https://github.com/shubhusion/Permiscope/security/advisories/new
     about: Report guardrail bypasses, approval spoofing or audit forgery privately. Do not open a public issue.
+  - name: Roadmap and planned work
+    url: https://github.com/shubhusion/Permiscope/blob/main/ROADMAP.md
+    about: Read the roadmap and ADR index before proposing scoped work.
   - name: Contributing rules
     url: https://github.com/shubhusion/Permiscope/blob/main/CONTRIBUTING.md
-    about: Branch naming, verification gates and review expectations.
+    about: Branch naming, issue and PR templates, verification gates and review expectations.

@@ -1,40 +1,79 @@
-## Description
-Please describe the changes in this pull request. Include a summary of the problem being solved or the feature being added.
+## Summary
 
-## Related Issues
-Link any related issues here (e.g., Fixes #123).
+Describe the problem and the user-visible outcome. Keep implementation detail for the Changes section.
 
-## Type of Change
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
-- [ ] Refactoring / Technical Debt
+Closes #
+
+## Type of change
+
+- [ ] Bug fix
+- [ ] New feature
+- [ ] Documentation / templates
+- [ ] Refactor / technical debt
+- [ ] Security hardening
 
 ## Architecture decision
 
-Name the ADR this follows, or state that no ADR applies. Material decisions need a new
-ADR in `docs/adr/` in the same PR.
+Name the ADR this follows, for example "This follows ADR-0001 (cooperative governance boundary)". If no ADR applies, say so. If the PR makes a material decision, add a new ADR in `docs/adr/` with Status, Context, Decision, Consequences and Alternatives.
 
-## How Has This Been Tested?
-Report each gate you actually ran with its result; separate automated checks from manual
-inspection. Do not claim a check that was not run.
+## Security boundary impact
 
-- [ ] `npm run lint`
-- [ ] `npm run build`
-- [ ] `npm test`
-- [ ] `npm run eval`
-- [ ] `npm run typecheck:web` / `npm run build:web`
-- [ ] `npm run build:esm` / `npm run check:package`
-- [ ] `npm run e2e` / `npm run smoke:package`
-- [ ] `npm audit --audit-level=moderate`
-- [ ] Manual verification (describe how to repeat it)
+- [ ] No change to what an agent can do
+- [ ] Narrows or hardens the boundary (explain, and name the fail-closed behaviour)
+- [ ] Widens the boundary (explain why, and name the ADR that permits it)
+
+If this fixes a guardrail bypass, do not include a working exploit in the PR body. Reference the private advisory or a redacted description.
+
+## Changes
+
+List the behavioural changes with file paths. Group by surface if the PR touches several.
+
+- `path/to/file` — what changed and why
+
+## Regression tests
+
+Name the new or updated tests and what they prove. Every bug fix needs a regression test.
+
+- `path/to/test` — case and expected result
+
+## Verification gates
+
+Report the result you actually observed. Separate automated checks from manual inspection; do not claim a check that was not run.
+
+| Gate | Result |
+|---|---|
+| `npm run lint` | |
+| `npm run build` | |
+| `npm test` | |
+| `npm run eval` | |
+| `npm run typecheck:web` / `npm run build:web` | |
+| `npm run typecheck:plugins` | |
+| `npm run test:a11y` | |
+| `npm run build:esm` / `npm run check:package` | |
+| `npm run e2e` / `npm run smoke:package` | |
+| Python SDK tests | |
+| `npm audit --audit-level=moderate` | |
+| Manual verification (how to repeat) | |
+
+CI: link the passing run, or state that CI has not finished.
+
+## Documentation reconciled
+
+- [ ] `README.md`
+- [ ] `CHANGELOG.md` (Unreleased entry)
+- [ ] `ROADMAP.md`
+- [ ] `docs/` pages affected by the behaviour change
+- [ ] `docs/adr/README.md` if an ADR was added
+- [ ] No docs change needed (explain why)
+
+## Release note
+
+Paste the one-line CHANGELOG entry. Confirm: no tag, no npm publish, no version bump in this PR.
 
 ## Checklist
-- [ ] My code follows the style guidelines of this project
-- [ ] I have performed a self-review of my own code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] I have made corresponding changes to the documentation
-- [ ] My changes generate no new warnings
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] New and existing unit tests pass locally with my changes
+
+- [ ] One issue, one branch, one PR; squash merge after green CI (ADR-0018)
+- [ ] Self-review completed
+- [ ] Changes are small, logical and consistent with surrounding code
+- [ ] No credentials or bearer tokens in code, tests, logs or this PR body
+- [ ] New and existing gates pass on Ubuntu and Windows in CI
