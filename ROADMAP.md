@@ -112,6 +112,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #185 | Landing grid, brand marks and link affordance fixes |
 | #187 | Host-specific onboarding prompts, highlighted snippets and persisted package-manager choice ([ADR-0030](./docs/adr/0030-build-time-snippet-highlighting.md)) |
 | #189 | Detailed issue and PR templates with evidence, ADR, security and verification sections |
+| #198 | Default label for project-task issues and label guidance for contributors |
 
 ## Next
 
