@@ -20,6 +20,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Integrations](./integrations.md) — adapters, sidecar and MCP
 - [Native hooks](./hooks.md) — Claude Code, Cursor, Codex and OpenCode setup
 - [Live agent smoke test](./live-agent-smoke.md) — verify decisions in a real agent session
+- [OpenCode A/B/C validation](./validation/opencode-ab.md) — baseline vs native permissions vs Permiscope
 - [Shadow mode](./shadow-mode.md) — observe without executing
 - [Python SDK](../python/README.md) — stdlib-only sidecar client
 
