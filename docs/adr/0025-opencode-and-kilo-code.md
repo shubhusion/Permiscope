@@ -21,7 +21,8 @@ so it cannot provide deterministic enforcement today.
   the policy reason; deny unmapped tools and external-directory access. Because
   `opencode run --auto` approves `ask`, an approval-required decision is converted to a
   deny with instructions to rerun without `--auto` — otherwise sensitive reads would be
-  silently approved.
+  silently approved. [ADR-0028](./0028-approval-modes.md) later made this the default
+  `deny` mode and added explicit `ask`/`passthrough` modes.
 - Keep the plugin local to this repository for now. Publishing as a standalone npm
   package is deferred until the V2 plugin API contract stabilises.
 - Provide Kilo Code setup only as advisory `AGENTS.md` instructions and a copyable prompt.

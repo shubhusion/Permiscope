@@ -6,6 +6,7 @@ import {
   HookDecision as HookDecisionEvent,
 } from '../../../src/hooks/decisions';
 import { evaluateHookAction, HookVerdict, unmappedDenyVerdict } from '../../../src/hooks/evaluate';
+import { ApprovalMode, resolveApprovalMode } from './approval';
 
 export interface PermissionEvent {
   action: string;
@@ -36,6 +37,11 @@ function decisionRecord(
 export interface PermissionVerdict {
   effect: 'allow' | 'ask' | 'deny';
   message: string;
+}
+
+export interface PermissionOptions extends HookAdapterOptions {
+  /** How an approval-required decision is applied. Defaults to `deny`. */
+  approvalMode?: ApprovalMode;
 }
 
 /** Map an OpenCode permission action to a governed Permiscope action. */
@@ -96,10 +102,12 @@ export async function evaluatePermission(
   event: PermissionEvent,
   policy: Policy = defaultPolicy,
   now: Date = new Date(),
-  options: HookAdapterOptions = {},
+  options: PermissionOptions = {},
 ): Promise<PermissionVerdict | null> {
   if (event.effect === 'deny') return null;
 
+  // Direct callers do not inherit the host environment; invalid values fail closed.
+  const mode = resolveApprovalMode(options.approvalMode, {}).mode;
   const recorder = options.recorder ?? null;
   const finalize = (
     record: HookDecisionEvent,
@@ -133,9 +141,21 @@ export async function evaluatePermission(
     );
   }
   if (verdict.decision === 'ask') {
-    // An `ask` is auto-approved by `opencode run --auto`, which would silently
-    // bypass approval. Fail closed in this adapter and tell the user how to
-    // obtain a real human decision.
+    if (mode === 'ask') {
+      // Let the host publish its approval prompt. Under `opencode run --auto`
+      // this may be auto-approved; the plugin setup warns about that tradeoff.
+      return finalize(decisionRecord(event, action, verdict, 'ask'), {
+        effect: 'ask',
+        message: verdict.reason,
+      });
+    }
+    if (mode === 'passthrough') {
+      // The host's native rules decide; Permiscope still enforces BLOCK above.
+      return finalize(decisionRecord(event, action, verdict, event.effect), null);
+    }
+    // `deny` is the default: an `ask` is auto-approved by `opencode run --auto`,
+    // which would silently bypass approval. Fail closed and explain how to get
+    // a real human decision.
     return finalize(decisionRecord(event, action, verdict, 'deny'), {
       effect: 'deny',
       message: `${verdict.reason}. Rerun without --auto or use an approval-capable host`,

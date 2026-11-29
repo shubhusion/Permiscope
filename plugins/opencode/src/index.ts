@@ -1,6 +1,7 @@
 import { Policy } from '../../../src/core/types';
 import { createHookDecisionRecorder } from '../../../src/hooks/decisions';
 import { resolvePolicy } from '../../../src/policy/loadPolicy';
+import { resolveApprovalMode } from './approval';
 import { evaluatePermission, PermissionEvent } from './permission';
 
 interface PermissionHookContext {
@@ -21,6 +22,16 @@ const plugin = {
   async setup(ctx: PluginContext): Promise<void> {
     const directory = ctx.location?.directory ?? process.cwd();
     const recorder = createHookDecisionRecorder({ directory });
+    const { mode, warning } = resolveApprovalMode(ctx.options?.approvalMode);
+    if (warning) console.error(`[permiscope] ${warning}`);
+    if (
+      (mode === 'ask' || mode === 'passthrough') &&
+      process.argv.includes('--auto')
+    ) {
+      console.error(
+        `[permiscope] approval mode "${mode}" with --auto: approval requests may be auto-approved by OpenCode`,
+      );
+    }
 
     let policy: Policy | null = null;
     let policyError: string | undefined;
@@ -57,7 +68,10 @@ const plugin = {
         return;
       }
 
-      const verdict = await evaluatePermission(event, policy, new Date(), { recorder });
+      const verdict = await evaluatePermission(event, policy, new Date(), {
+        recorder,
+        approvalMode: mode,
+      });
       if (!verdict) return;
       event.effect = verdict.effect;
       event.message = verdict.message;
