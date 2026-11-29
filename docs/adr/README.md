@@ -40,3 +40,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0027](./0027-shared-policy-file.md) | Declarative shared policy file | Accepted |
 | [0028](./0028-approval-modes.md) | Explicit approval modes for auto-approval hosts | Accepted |
 | [0029](./0029-web-design-system.md) | Web design system: tokens, custom CSS and headless primitives | Accepted |
+| [0030](./0030-build-time-snippet-highlighting.md) | Build-time snippet highlighting and host-specific prompts | Accepted |

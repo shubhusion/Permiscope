@@ -166,14 +166,6 @@
 .hero-terminal .cmd-panel { margin: 0; padding: 10px 14px; border: 0; background: transparent; }
 .hero-terminal .cmd-panel + .hero-terminal-line { border-top: 1px solid var(--line); }
 
-.hero-prompt-copy.btn-primary,
-.landing .hero-prompt-copy.copy-btn {
-  background: var(--amber);
-  color: #070b0d;
-  border-color: var(--amber);
-  font-weight: 600;
-}
-
 .hero-inline-link { color: var(--cyan); font-size: var(--text-xs); text-underline-offset: 3px; }
 .hero-star { margin: 18px 0 0; color: var(--muted); font-size: 11px; }
 .hero-star a { color: var(--amber); text-underline-offset: 3px; }
@@ -410,7 +402,6 @@
 
 .hero-guide { margin: var(--space-3) 0 0; font-size: var(--text-xs); }
 .hero-guide a { color: var(--cyan); }
-.hero-prompt-copy.copy-btn { min-height: 44px; padding: 12px 20px; }
 .prompt-block .code-head { justify-content: space-between; }
 .prompt-block .code-head .copy-btn { padding: 4px 8px; }
 .trademark { flex-basis: 100%; color: var(--muted); font-size: 11px; }
@@ -472,6 +463,16 @@
 .prompt-block pre { margin: 0; padding: 24px; overflow-x: auto; color: #cfe0e4; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
 .code-actions { display: flex; justify-content: flex-end; padding: 0 24px 18px; }
 .quickstart .code-panel .code-actions { padding-top: 12px; }
+
+.prompt-block .host-tabs { width: 100%; }
+.prompt-block .host-tabs .cmd-tabs { padding: 12px 24px 0; }
+.prompt-block .host-panel { margin: 0; padding: 0; border: 0; background: transparent; }
+.prompt-block .host-panel pre { border-top: 1px solid var(--line); }
+.prompt-block pre.shiki,
+.code-panel pre.shiki { background: transparent !important; }
+.code-tabs-block { width: min(100%, 760px); }
+.code-tab-panel { margin-top: 8px; padding: 0; border: 0; background: transparent; }
+.quickstart-note { margin-top: 12px; font-size: var(--text-xs); }
 
 .stat-strip {
   display: grid;

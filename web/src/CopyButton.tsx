@@ -9,6 +9,25 @@ interface CopyButtonProps {
   onCopy?: () => void;
 }
 
+async function writeClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  // Insecure origins and denied permissions have no async Clipboard API.
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  const copied = document.execCommand('copy');
+  area.remove();
+  if (!copied) throw new Error('clipboard copy failed');
+}
+
 export default function CopyButton({
   text,
   label,
@@ -16,33 +35,42 @@ export default function CopyButton({
   children,
   onCopy,
 }: CopyButtonProps) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
   const copy = async (): Promise<void> => {
     try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
+      await writeClipboard(text);
+      setStatus('copied');
       onCopy?.();
-      window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setCopied(false);
+      setStatus('error');
     }
+    window.setTimeout(() => setStatus('idle'), 2000);
   };
+
+  const visible =
+    status === 'copied' ? 'COPIED' : status === 'error' ? 'COPY FAILED' : (children ?? 'COPY');
 
   return (
     <button
       type="button"
       className={`copy-btn ${className}`.trim()}
       aria-label={
-        copied
+        status === 'copied'
           ? `${label}, copied`
-          : `${label} — ${typeof children === 'string' ? children : 'COPY'}`
+          : status === 'error'
+            ? `${label}, failed`
+            : `${label} — ${typeof children === 'string' ? children : 'COPY'}`
       }
       onClick={() => void copy()}
     >
-      {copied ? 'COPIED' : (children ?? 'COPY')}
+      {visible}
       <span className="sr-only" aria-live="polite">
-        {copied ? `${label} copied to clipboard` : ''}
+        {status === 'copied'
+          ? `${label} copied to clipboard`
+          : status === 'error'
+            ? `${label} could not be copied`
+            : ''}
       </span>
     </button>
   );
