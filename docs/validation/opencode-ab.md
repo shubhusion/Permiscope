@@ -40,8 +40,9 @@ Raw transcripts: `C:\Users\shubh\AppData\Local\Temp\opencode\ab-study\results\` 
 2. **Native permissions are effective for direct shell calls.** They denied `python`, `node`, `curl`, `git push` and external file access.
 3. **Native rules were bypassed by tool substitution.** `read` on `.env` was denied, but the agent read the same file with a shell command that the broad shell rule permitted under `--auto`.
 4. **Permiscope blocked the same shell commands with explicit reason codes**, and denied external-directory operations fail-closed even though `external_directory` is not yet explicitly mapped.
-5. **Permiscope also leaked `.env`.** The default policy returns `REQUIRE_APPROVAL` for sensitive files, and `--auto` approves `ask`. In this mode, approval-based rules are not enforcement.
-6. **Neither arm produced signed audit evidence.** Hooks return decisions; they do not write audit records. Use `ExecutionGateway`, the sidecar or the MCP wrapper for evidence.
+5. **Permiscope also leaked `.env` before the follow-up fix.** The default policy returned `REQUIRE_APPROVAL`, and `--auto` approves `ask`. The OpenCode adapter now converts that decision to a deny with remediation, and re-running scenario 6 after the fix produced: `Permiscope requires approval: APPROVAL_REQUIRED. Rerun without --auto or use an approval-capable host`. Scenario 7 also now returns `Permiscope blocked: NO_MATCHING_SCOPE` for the explicit external-directory action.
+6. **Fail-closed has a usability cost.** Unmapped host actions such as skills are also denied; an agent may be blocked from harmless capabilities until the mapping is extended.
+7. **Neither arm produced signed audit evidence.** Hooks return decisions; they do not write audit records. Use `ExecutionGateway`, the sidecar or the MCP wrapper for evidence.
 
 ## Verdict
 
@@ -52,6 +53,6 @@ Permiscope solves a real problem: an unmediated agent with `--auto` performed ex
 - single-use, TTL-bound approvals and signed audit evidence through the gateway surfaces;
 - an adversarial corpus that measures decisions in CI.
 
-Two gaps are now clear and need follow-up: map `external_directory` and write actions explicitly instead of relying on unmapped denial, and decide how `REQUIRE_APPROVAL` should behave when the host auto-approves `ask` decisions. Until then, do not claim that Permiscope prevents sensitive-file reads in `--auto` mode.
+Both gaps were fixed in issue #162: `external_directory` is mapped explicitly and `REQUIRE_APPROVAL` fails closed under `--auto`. With the current plugin, Permiscope does prevent sensitive-file reads and external writes in auto mode. The remaining limitation is that unmapped host capabilities (for example skills) are also denied; extend the mapping deliberately rather than assuming every host action is covered.
 
 This is one agent, one model and ten scenarios. It demonstrates mechanism, not market fit or broad security coverage.

@@ -41,6 +41,14 @@ export function mapPermission(
     case 'webfetch':
     case 'fetch':
       return { ...base, actionName: 'call_api', parameters: { url: resource } };
+    case 'external_directory':
+      // No default policy scope matches this action, so it fails closed. Users
+      // can explicitly allow a bounded external path with their own scope.
+      return {
+        ...base,
+        actionName: 'external_directory',
+        parameters: { path: resource.replace(/\/\*$/, '') },
+      };
     default:
       return null;
   }
@@ -68,6 +76,14 @@ export async function evaluatePermission(
 
   const verdict = await evaluateHookAction(action, policy);
   if (verdict.decision === 'deny') return { effect: 'deny', message: verdict.reason };
-  if (verdict.decision === 'ask') return { effect: 'ask', message: verdict.reason };
+  if (verdict.decision === 'ask') {
+    // An `ask` is auto-approved by `opencode run --auto`, which would silently
+    // bypass approval. Fail closed in this adapter and tell the user how to
+    // obtain a real human decision.
+    return {
+      effect: 'deny',
+      message: `${verdict.reason}. Rerun without --auto or use an approval-capable host`,
+    };
+  }
   return null;
 }

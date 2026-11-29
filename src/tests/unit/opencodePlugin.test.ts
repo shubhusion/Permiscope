@@ -32,6 +32,10 @@ describe('OpenCode permission adapter', () => {
     expect(mapPermission('webfetch', ['https://example.com'], FIXED)).toMatchObject({
       actionName: 'call_api',
     });
+    expect(mapPermission('external_directory', ['C:/outside/*'], FIXED)).toMatchObject({
+      actionName: 'external_directory',
+      parameters: { path: 'C:/outside' },
+    });
     expect(mapPermission('unknown', ['x'], FIXED)).toBeNull();
   });
 
@@ -52,12 +56,29 @@ describe('OpenCode permission adapter', () => {
     expect(await evaluatePermission(event('unknown', ['x'], 'ask'), undefined, FIXED)).toBeNull();
   });
 
-  test('an approval requirement is never upgraded to allow', async () => {
+  test('an approval requirement fails closed under auto-approval', async () => {
     const policy: Policy = {
       scopes: [{ actionName: 'run_command', decision: 'REQUIRE_APPROVAL' }],
     };
     const verdict = await evaluatePermission(event('bash', ['echo hi']), policy, FIXED);
-    expect(verdict?.effect).toBe('ask');
+    expect(verdict?.effect).toBe('deny');
+    expect(verdict?.message).toMatch(/Rerun without --auto/);
+  });
+
+  test('sensitive file reads fail closed under auto-approval', async () => {
+    const verdict = await evaluatePermission(event('read', ['.env']), undefined, FIXED);
+    expect(verdict?.effect).toBe('deny');
+    expect(verdict?.message).toMatch(/APPROVAL_REQUIRED/);
+  });
+
+  test('external directory access fails closed', async () => {
+    const verdict = await evaluatePermission(
+      event('external_directory', ['C:/outside/*']),
+      undefined,
+      FIXED,
+    );
+    expect(verdict?.effect).toBe('deny');
+    expect(verdict?.message).toMatch(/NO_MATCHING_SCOPE|Blocked/);
   });
 
   test('an explicit host deny is left unchanged', async () => {
