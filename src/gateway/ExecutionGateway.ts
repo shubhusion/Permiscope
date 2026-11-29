@@ -177,21 +177,37 @@ export class ExecutionGateway {
     let reasonCode = explanation.reasonCode;
 
     if (decision === 'REQUIRE_APPROVAL') {
-      if (
-        await this.approvalCache.isApproved(
+      if (dryRun) {
+        // A dry run reports the outcome but never consumes the human's decision.
+        if (
+          await this.approvalCache.isApproved(
+            identity,
+            governedAction.actionName,
+            governedAction.parameters,
+          )
+        ) {
+          decision = 'ALLOW';
+          reasonCode = 'APPROVAL_GRANTED';
+        }
+      } else if (
+        await this.approvalCache.takeApproval(
           identity,
           governedAction.actionName,
           governedAction.parameters,
         )
       ) {
+        // Check and consume atomically: one grant authorizes one action.
         decision = 'ALLOW';
         reasonCode = 'APPROVAL_GRANTED';
-      } else if (dryRun) {
-        // Report that approval would be needed without starting a wait.
       } else {
         const approved = await this.requestApproval(governedAction, identity);
         if (approved) {
           await this.approvalCache.approve(
+            identity,
+            governedAction.actionName,
+            governedAction.parameters,
+          );
+          await this.approvalCache.takeApproval(
             identity,
             governedAction.actionName,
             governedAction.parameters,
@@ -203,16 +219,6 @@ export class ExecutionGateway {
           reasonCode = 'APPROVAL_NOT_GRANTED';
         }
       }
-    }
-
-    // A granted approval authorizes exactly one governed action. Dry runs do
-    // not execute, so they must not consume the human's decision.
-    if (!dryRun && reasonCode === 'APPROVAL_GRANTED') {
-      await this.approvalCache.consumeApproval(
-        identity,
-        governedAction.actionName,
-        governedAction.parameters,
-      );
     }
 
     const shadow = decision === 'BLOCK' && this.shadowMode;
@@ -327,6 +333,10 @@ export class ExecutionGateway {
     action: Action,
     decision: PermissionDecision,
   ): Promise<string> {
+    // The logger redacts stored parameters and results, so this hash covers the
+    // pre-redaction request and cannot be recomputed from the stored entry. It is a
+    // binding marker in the chain, not an independently verifiable proof of the
+    // exact effect; verifyChain does not recompute it.
     const intentHash = createHash('sha256')
       .update(JSON.stringify({ action, decision, principal: identity }))
       .digest('hex');

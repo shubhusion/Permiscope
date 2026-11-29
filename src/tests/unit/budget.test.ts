@@ -6,7 +6,10 @@ import { PolicyEngine } from '../../engine/PolicyEngine';
 import { Action } from '../../core/types';
 
 const auditLogger = { log: async () => undefined } as unknown as AuditLogger;
-const approvalCache = { isApproved: async () => false } as unknown as ApprovalCache;
+const approvalCache = {
+  isApproved: async () => false,
+  takeApproval: async () => false,
+} as unknown as ApprovalCache;
 
 function action(): Action {
   return {

@@ -21,7 +21,10 @@ describe('adapter configuration branches', () => {
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-adapter-'));
     auditLogger = { log: async () => undefined } as unknown as AuditLogger;
-    approvalCache = { isApproved: async () => false } as unknown as ApprovalCache;
+    approvalCache = {
+      isApproved: async () => false,
+      takeApproval: async () => false,
+    } as unknown as ApprovalCache;
   });
 
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));

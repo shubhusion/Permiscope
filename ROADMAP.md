@@ -114,6 +114,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #189 | Detailed issue and PR templates with evidence, ADR, security and verification sections |
 | #198 | Default label for project-task issues and label guidance for contributors |
 | #191 | Docs/package alignment, honest claim qualification and release-readiness checklist |
+| #192 | Atomic single-use approvals and fail-closed audit verification |
 
 ## Next
 

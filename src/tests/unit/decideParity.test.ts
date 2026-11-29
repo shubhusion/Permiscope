@@ -31,7 +31,10 @@ function gateway(budget?: { maxCalls: number }): ExecutionGateway {
       principalProvider: verifiedPrincipalProvider({ secret }),
       defaultPrincipalId: 'alice',
       auditLogger: { log: async () => undefined } as unknown as AuditLogger,
-      approvalCache: { isApproved: async () => false } as unknown as ApprovalCache,
+      approvalCache: {
+        isApproved: async () => false,
+        takeApproval: async () => false,
+      } as unknown as ApprovalCache,
       ...(budget ? { budget } : {}),
     },
   );
@@ -70,7 +73,10 @@ describe('decide/execute parity', () => {
       {
         principalProvider: verifiedPrincipalProvider({ secret }),
         auditLogger: { log: async () => undefined } as unknown as AuditLogger,
-        approvalCache: { isApproved: async () => false } as unknown as ApprovalCache,
+        approvalCache: {
+          isApproved: async () => false,
+          takeApproval: async () => false,
+        } as unknown as ApprovalCache,
       },
     );
     await withToken(token(['admin']), () => gw.decide(action()));

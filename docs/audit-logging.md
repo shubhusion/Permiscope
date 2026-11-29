@@ -3,6 +3,11 @@
 Permiscope maintains a hash-chained audit log of all actions. Set `PERMISCOPE_AUDIT_SECRET`
 to add HMAC signatures; without it the chain detects edits but does not prevent them.
 
+INTENT entries carry an `intentHash` over the pre-redaction request. Because stored
+parameters and results are redacted, the hash cannot be recomputed from the stored entry and
+`verify` does not attempt to do so. The chain proves ordering and that entries were not edited;
+it does not prove which canonical file was opened or what the executed effect was.
+
 ## Overview
 
 Every action, regardless of outcome, is logged with:

@@ -37,6 +37,15 @@ describe('audit chain', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  test('a missing audit log fails verification instead of reporting an empty valid chain', () => {
+    const logger = new AuditLogger(dir, false, { secret: 'k1', keyId: 'v1' });
+    fs.rmSync(path.join(dir, 'audit.log'), { force: true });
+    expect(logger.verifyChain()).toEqual({
+      valid: false,
+      errors: ['Audit log file missing'],
+    });
+  });
+
   test('verifies a large log with streamed reads', () => {
     const logger = new AuditLogger(dir, false);
     const lines: string[] = [];

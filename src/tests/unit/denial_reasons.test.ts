@@ -82,7 +82,10 @@ describe('structured denial reasons', () => {
       {},
       {
         auditLogger: { log: async () => undefined } as unknown as AuditLogger,
-        approvalCache: { isApproved: async () => false } as unknown as ApprovalCache,
+        approvalCache: {
+          isApproved: async () => false,
+          takeApproval: async () => false,
+        } as unknown as ApprovalCache,
         defaultPrincipalId: 'reason-test',
       },
     );

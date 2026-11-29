@@ -53,6 +53,32 @@ describe('approval lifecycle', () => {
     expect(await cache.consumeApproval('alice', 'sensitive', { x: 1 })).toBe(false);
   });
 
+  test('two concurrent governed calls cannot both use one grant', async () => {
+    const auditLogger = {
+      log: async (_entry: AuditLogEntry) => undefined,
+      verifyChain: () => ({ valid: true, errors: [] }),
+    } as unknown as AuditLogger;
+    const gateway = new ExecutionGateway(
+      new PolicyEngine(policy),
+      {},
+      {
+        approvalCache: cache,
+        auditLogger,
+        defaultPrincipalId: 'alice',
+        approver: async () => false,
+      },
+    );
+
+    await cache.requestApproval('alice', 'sensitive', { file: 'config.json' });
+    await cache.approve('alice', 'sensitive', { file: 'config.json' });
+
+    const [first, second] = await Promise.all([gateway.run(action()), gateway.run(action())]);
+    expect(
+      [first.decision, second.decision].filter((decision) => decision === 'ALLOW'),
+    ).toHaveLength(1);
+    expect(await cache.isApproved('alice', 'sensitive', { file: 'config.json' })).toBe(false);
+  });
+
   test('a governed action consumes its approval but a dry run does not', async () => {
     const auditLogger = {
       log: async (_entry: AuditLogEntry) => undefined,

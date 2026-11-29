@@ -164,23 +164,37 @@ export class ApprovalCache {
     });
   }
 
+  private takeApprovalSync(key: string): boolean {
+    const item = this.cache.get(key);
+    if (!item || item.status !== 'APPROVED') return false;
+    if (this.isExpired(item)) {
+      this.cache.delete(key);
+      return false;
+    }
+    this.cache.delete(key);
+    return true;
+  }
+
   /** Approvals are single-use: remove one after it has authorized an action. */
   async consumeApproval(
     agentId: string,
     actionName: string,
     params: Record<string, any>,
   ): Promise<boolean> {
-    return this.withLock(() => {
-      const key = this.getKey(agentId, actionName, params);
-      const item = this.cache.get(key);
-      if (!item || item.status !== 'APPROVED') return false;
-      if (this.isExpired(item)) {
-        this.cache.delete(key);
-        return false;
-      }
-      this.cache.delete(key);
-      return true;
-    });
+    return this.withLock(() => this.takeApprovalSync(this.getKey(agentId, actionName, params)));
+  }
+
+  /**
+   * Atomically check and consume a grant in one lock. Separate isApproved +
+   * consumeApproval calls let two concurrent identical actions observe the same
+   * grant and both execute on one human decision.
+   */
+  async takeApproval(
+    agentId: string,
+    actionName: string,
+    params: Record<string, any>,
+  ): Promise<boolean> {
+    return this.withLock(() => this.takeApprovalSync(this.getKey(agentId, actionName, params)));
   }
 
   async getAll(): Promise<ApprovalRequest[]> {

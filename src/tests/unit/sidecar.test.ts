@@ -23,6 +23,7 @@ const stubLogger = {
 
 const stubCache = {
   isApproved: async () => false,
+  takeApproval: async () => false,
   isRejected: async () => false,
   requestApproval: async () => undefined,
   approve: async () => false,

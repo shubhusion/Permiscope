@@ -51,7 +51,7 @@ describe('PermiscopeAdapter.wrap', () => {
   });
 
   test('uses a cached approval and still executes only once', async () => {
-    jest.spyOn(ApprovalCache.prototype, 'isApproved').mockResolvedValue(true);
+    jest.spyOn(ApprovalCache.prototype, 'takeApproval').mockResolvedValue(true);
     let calls = 0;
     const adapter = new PermiscopeAdapter({ policy, defaultAgentId: 'wrap-test' });
     const safe = adapter.wrap('approval_op', async () => {
