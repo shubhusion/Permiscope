@@ -258,6 +258,7 @@
 }
 
 .decision-outcome.allow { color: var(--green); }
+.decision-outcome.ask { color: var(--amber); }
 .decision-outcome.block { color: var(--red); }
 
 .scope-foot {

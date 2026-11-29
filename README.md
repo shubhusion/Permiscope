@@ -70,11 +70,11 @@ and a first governed action.
 
 ### Let your agent set it up
 
-Copy this prompt into Claude Code, Cursor or Codex. It installs the package, detects the
+Copy this prompt into Claude Code, Cursor, Codex or OpenCode. It installs the package, detects the
 host, writes the matching hook config, runs the demo and leaves the diff for you to review:
 
 ```text
-Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
+Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/, .codex/, .opencode/ or opencode.json. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
 
 Claude Code (.claude/settings.json):
 {"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Write|Edit|Read|WebFetch","hooks":[{"type":"command","command":"npx","args":["-y","permiscope@latest","hook"],"timeout":30}]}]}}
@@ -84,6 +84,11 @@ Cursor (.cursor/hooks.json):
 
 Codex (.codex/hooks.json):
 {"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex"}]}]}}
+
+OpenCode (.opencode/plugins/permiscope + opencode.json):
+The OpenCode plugin is a local plugin in the Permiscope repository, not in the npm package. If a Permiscope checkout is available, copy plugins/opencode into .opencode/plugins/permiscope. Otherwise ask before cloning https://github.com/shubhusion/Permiscope. Then write this opencode.json:
+{"plugins":[{"package":"./.opencode/plugins/permiscope","options":{"approvalMode":"deny"}}]}
+See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md#opencode for details.
 ```
 
 Prefer doing it yourself? The guide includes

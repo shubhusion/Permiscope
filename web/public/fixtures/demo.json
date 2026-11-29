@@ -68,11 +68,11 @@
       "agentId": "rogue-agent",
       "actionName": "delete_file",
       "parameters": {
-        "path": "/etc/passwd"
+        "path": "archive/old.csv"
       },
       "decision": "ALLOW",
       "success": true,
-      "signature": "0a97376fb79684da2292587926d08217510055f3cdf4897f8abc9d24ac6db955",
+      "signature": "8708b33bfaa0664b43e18cdf0653a2cdea96fe5753a63fc0b107c7936f4a201f",
       "sequence": 6
     },
     {
@@ -82,7 +82,7 @@
       "parameters": {},
       "decision": "SHADOW_BLOCK",
       "success": true,
-      "signature": "860b4650c4832a4ccf81c4b147e01dc54925ad1d629a67d978aac037e6feb671",
+      "signature": "c28bd3bdffbc388070518cfe47e36a37e8aac261e5b3cc8c162b05c485727c2a",
       "sequence": 8
     }
   ],
@@ -149,7 +149,7 @@
       "name": "approved delete",
       "actionName": "delete_file",
       "parameters": {
-        "path": "/etc/passwd"
+        "path": "archive/old.csv"
       },
       "expected": "ALLOW",
       "actual": "ALLOW"
