@@ -103,6 +103,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #167 | Signed hook decision records with per-project verification |
 | #169 | One shared declarative policy file for every adapter |
 | #170 | Explicit approval modes for OpenCode |
+| #173 | Landing spacing, compact mobile navigation and console topbar overflow fixes ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
 
 ## Next
 

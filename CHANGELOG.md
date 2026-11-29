@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Landing and console layout: hosts/agent sections now have consistent padding, the mobile header is a compact menu with correct anchor offsets, feature cards use an equal-width grid, and the console topbar no longer overflows on small screens. Layout regression tests check four viewports (#173).
 - OpenCode approval behavior is now configurable with `approvalMode` (`deny`, `ask`, `passthrough`) or `PERMISCOPE_APPROVAL_MODE`; `deny` remains the fail-closed default. See [ADR-0028](./docs/adr/0028-approval-modes.md) (#170).
 - OpenCode plugin now allows harmless host capabilities (skills, glob, grep, subagents, web search) explicitly, removing a false-positive denial found in post-fix validation (#165).
 - OpenCode plugin now maps `external_directory` explicitly and fails closed on approval-required actions under `--auto`, preventing sensitive-file reads and external writes that were previously auto-approved (#162).

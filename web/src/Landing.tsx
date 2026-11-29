@@ -186,22 +186,39 @@ function InstallTabs({ idPrefix }: { idPrefix: string }) {
 
 export default function Landing() {
   const stats = useFixtureStats();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const closeMenu = (): void => setMenuOpen(false);
 
   return (
     <div className="landing">
       <header className="landing-nav">
-        <a className="landing-brand" href="#/">
+        <a className="landing-brand" href="#/" onClick={closeMenu}>
           <span className="mark" aria-hidden="true">P</span>
           <span className="brand-name">PERMISCOPE</span>
         </a>
-        <nav aria-label="Landing sections">
-          <a href="#how">How it works</a>
-          <a href="#hosts">Hooks</a>
-          <a href="#agent">Agent setup</a>
-          <a href="#start">Quick start</a>
-          <a href="#evidence">Evidence</a>
-          <a href={CONSOLE}>Console</a>
-          <a className="nav-github" href={REPO} target="_blank" rel="noreferrer">GitHub ↗</a>
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="landing-nav-links"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? 'CLOSE' : 'MENU'}
+        </button>
+        <nav
+          id="landing-nav-links"
+          className={menuOpen ? 'nav-open' : ''}
+          aria-label="Landing sections"
+          onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(); }}
+        >
+          <a href="#how" onClick={closeMenu}>How it works</a>
+          <a href="#hosts" onClick={closeMenu}>Hooks</a>
+          <a href="#agent" onClick={closeMenu}>Agent setup</a>
+          <a href="#start" onClick={closeMenu}>Quick start</a>
+          <a href="#evidence" onClick={closeMenu}>Evidence</a>
+          <a href={CONSOLE} onClick={closeMenu}>Console</a>
+          <a className="nav-github" href={REPO} target="_blank" rel="noreferrer" onClick={closeMenu}>GitHub ↗</a>
         </nav>
       </header>
 
