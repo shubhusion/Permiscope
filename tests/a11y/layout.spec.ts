@@ -76,6 +76,27 @@ for (const { name, width, height } of viewports) {
       expect(type.card.size).toBeGreaterThanOrEqual(14);
     });
 
+    if (name === 'desktop') {
+      test('hero shows the proof and host logos above the fold', async ({ page }) => {
+        await page.goto('/');
+        await expect(page.locator('.hero-visual')).toBeVisible();
+
+        const metrics = await page.evaluate(() => ({
+          heroHeight: Math.round(document.querySelector('.hero')!.getBoundingClientRect().height),
+          cardTop: Math.round(document.querySelector('.scope-card')!.getBoundingClientRect().top),
+          actions: document.querySelectorAll('.hero .hero-actions > *').length,
+          hostLogos: document.querySelectorAll('.host-card img.host-logo').length,
+          stripItems: document.querySelectorAll('.logo-strip-item').length,
+        }));
+
+        expect(metrics.heroHeight).toBeLessThanOrEqual(900);
+        expect(metrics.cardTop).toBeLessThan(900);
+        expect(metrics.actions).toBe(2);
+        expect(metrics.hostLogos).toBe(3);
+        expect(metrics.stripItems).toBe(4);
+      });
+    }
+
     test('feature cards stay equal width with a bounded measure', async ({ page }) => {
       await page.goto('/');
       await expect(page.locator('.feature').first()).toBeVisible();
