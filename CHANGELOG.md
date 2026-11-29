@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Landing content now reflects all four native integrations: OpenCode is listed in the host section and included in the agent setup prompt with repo-local plugin instructions; copyable steps use `@latest`, the console CTA says "demo", and the integration link points to the real guide. Signing claims are qualified and the demo fixture no longer approves deleting `/etc/passwd` (#174).
 - OpenCode approval behavior is now configurable with `approvalMode` (`deny`, `ask`, `passthrough`) or `PERMISCOPE_APPROVAL_MODE`; `deny` remains the fail-closed default. See [ADR-0028](./docs/adr/0028-approval-modes.md) (#170).
 - OpenCode plugin now allows harmless host capabilities (skills, glob, grep, subagents, web search) explicitly, removing a false-positive denial found in post-fix validation (#165).
 - OpenCode plugin now maps `external_directory` explicitly and fails closed on approval-required actions under `--auto`, preventing sensitive-file reads and external writes that were previously auto-approved (#162).

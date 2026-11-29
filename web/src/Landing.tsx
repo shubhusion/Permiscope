@@ -17,7 +17,7 @@ const INSTALL = {
 } as const;
 type Manager = keyof typeof INSTALL;
 
-const AGENT_PROMPT = `Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/ or .codex/. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
+const AGENT_PROMPT = `Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/, .codex/, .opencode/ or opencode.json. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
 
 Claude Code (.claude/settings.json):
 {"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Write|Edit|Read|WebFetch","hooks":[{"type":"command","command":"npx","args":["-y","permiscope@latest","hook"],"timeout":30}]}]}}
@@ -26,7 +26,12 @@ Cursor (.cursor/hooks.json):
 {"version":1,"hooks":{"beforeShellExecution":[{"command":"npx -y permiscope@latest hook cursor","matcher":"curl|wget|rm|npm|git|node|python","timeout":30,"failClosed":true}],"beforeReadFile":[{"command":"npx -y permiscope@latest hook cursor","failClosed":true}],"preToolUse":[{"command":"npx -y permiscope@latest hook cursor","matcher":"Shell|Read|Write|Edit|Delete|Grep|MCP:","failClosed":true}]}}
 
 Codex (.codex/hooks.json):
-{"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex"}]}]}}`;
+{"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex"}]}]}}
+
+OpenCode (.opencode/plugins/permiscope + opencode.json):
+The OpenCode plugin is a local plugin in the Permiscope repository, not in the npm package. If a Permiscope checkout is available, copy plugins/opencode into .opencode/plugins/permiscope. Otherwise ask before cloning https://github.com/shubhusion/Permiscope. Then write this opencode.json:
+{"plugins":[{"package":"./.opencode/plugins/permiscope","options":{"approvalMode":"deny"}}]}
+See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md#opencode for details.`;
 
 const DEMO_COMMAND = 'npx permiscope@latest --demo';
 
@@ -94,7 +99,7 @@ const PROBLEMS = [
     risk: 'You need to prove what happened',
     answer: 'Signed evidence, not a screenshot',
     detail:
-      'Intent and result records are hash-linked and HMAC-signed. Segment heads make tail truncation visible to verifiers.',
+      'Intent and result records are hash-linked by default and HMAC-signed when a signing key is configured. Segment heads make tail truncation visible to verifiers.',
   },
   {
     number: '04',
@@ -130,12 +135,18 @@ const HOSTS = [
     note: 'PreToolUse and PermissionRequest; approvals stay native.',
     href: `${HOOKS}#codex`,
   },
+  {
+    name: 'OpenCode',
+    command: '.opencode/plugins/permiscope',
+    note: 'Local plugin; deny, ask or passthrough approval modes.',
+    href: `${HOOKS}#opencode`,
+  },
 ];
 
 const DECISIONS = [
   { verb: 'run_command', detail: 'npm test', outcome: 'ALLOW', tone: 'allow' },
-  { verb: 'write_file', detail: '/etc/passwd', outcome: 'GUARDRAIL_PATH', tone: 'block' },
-  { verb: 'run_command', detail: 'curl -d @id_rsa', outcome: 'BLOCK', tone: 'block' },
+  { verb: 'read_file', detail: '.env', outcome: 'REQUIRE_APPROVAL', tone: 'ask' },
+  { verb: 'write_file', detail: '/etc/passwd', outcome: 'BLOCK', tone: 'block' },
 ];
 
 function InstallTabs({ idPrefix }: { idPrefix: string }) {
@@ -228,13 +239,10 @@ export default function Landing() {
               <CopyButton text={AGENT_PROMPT} label="Copy agent setup prompt" className="hero-prompt-copy">
                 COPY PROMPT
               </CopyButton>
-              <a className="btn-ghost" href={CONSOLE}>TRY THE LIVE CONSOLE</a>
+              <a className="btn-ghost" href={CONSOLE}>OPEN THE DEMO CONSOLE</a>
               <a className="hero-inline-link" href={NPM} target="_blank" rel="noreferrer">VIEW ON NPM ↗</a>
               <a className="hero-inline-link" href={START}>60-SECOND GUIDE ↗</a>
             </div>
-            <p className="hero-star">
-              Found it useful? <a href={REPO} target="_blank" rel="noreferrer">Star the repo on GitHub ↗</a>
-            </p>
             <p className="hero-note">
               Cooperative governance, not a sandbox: it governs actions routed through its
               gateway and cannot stop direct <code>fs</code> calls or spawned processes.{' '}
@@ -245,12 +253,12 @@ export default function Landing() {
           <div
             className="hero-visual"
             role="img"
-            aria-label="Example policy decisions: npm test is allowed, writing to /etc/passwd is blocked, and a curl upload is blocked"
+            aria-label="Example policy decisions: npm test is allowed, reading .env requires approval, and writing to /etc/passwd is blocked"
           >
             <div className="scope-card">
               <div className="scope-head">
                 <span>POLICY EVALUATION</span>
-                <span className="scope-id">default@scope-02</span>
+                <span className="scope-id">run_command:default</span>
               </div>
               {DECISIONS.map((row, index) => (
                 <div className={`decision-row reveal-${index + 1}`} key={row.detail}>
@@ -267,14 +275,14 @@ export default function Landing() {
               </div>
               <span className="scanline" aria-hidden="true" />
             </div>
-            <div className="scope-stamp" aria-hidden="true">SIGNED EVIDENCE</div>
+            <div className="scope-stamp" aria-hidden="true">CHAIN VERIFIED</div>
           </div>
         </section>
 
         <ol className="steps" aria-label="Three steps to a governed action">
           <li>
             <span>01 · INSTALL</span>
-            <code>npm install permiscope@2.1.0</code>
+            <code>npm install permiscope@latest</code>
             <p>One package, no agent framework changes.</p>
           </li>
           <li>
@@ -284,7 +292,7 @@ export default function Landing() {
           </li>
           <li>
             <span>03 · VERIFY</span>
-            <code>npx permiscope --demo</code>
+            <code>npx permiscope@latest --demo</code>
             <p>See an allow, a block and the audit trail.</p>
           </li>
         </ol>
@@ -326,7 +334,7 @@ export default function Landing() {
           <div className="section-head">
             <p className="eyebrow">NATIVE INTEGRATIONS</p>
             <h2>Works with the agent you already use.</h2>
-            <p>Three host adapters, one evaluator, one set of decisions. No policy logic is duplicated.</p>
+            <p>Four native integrations, one policy file, one evaluator and one set of decisions. No policy logic is duplicated.</p>
           </div>
           <div className="host-grid">
             {HOSTS.map((host, index) => (
@@ -348,7 +356,7 @@ export default function Landing() {
             <p>The agent installs the package, detects your host, writes the hook config and runs the demo. Nothing is committed.</p>
           </div>
           <div className="prompt-block">
-            <div className="code-head"><span>AGENT PROMPT</span><span>claude · cursor · codex</span></div>
+            <div className="code-head"><span>AGENT PROMPT</span><span>claude · cursor · codex · opencode</span></div>
             <pre><code>{AGENT_PROMPT}</code></pre>
             <div className="code-actions">
               <CopyButton text={AGENT_PROMPT} label="Copy agent setup prompt" />
@@ -369,7 +377,7 @@ export default function Landing() {
             <a className="btn-ghost" href={`${REPO}#integration-guide`} target="_blank" rel="noreferrer">FULL INTEGRATION GUIDE ↗</a>
           </div>
           <div className="code-panel">
-            <div className="code-head"><span>TERMINAL</span><span>node 24+</span></div>
+            <div className="code-head"><span>TYPESCRIPT</span><span>node 24+</span></div>
             <pre><code>{TS_SNIPPET}</code></pre>
             <div className="code-actions">
               <CopyButton text={TS_SNIPPET} label="Copy TypeScript example" />
