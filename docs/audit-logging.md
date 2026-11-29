@@ -1,6 +1,7 @@
 # Audit Logging
 
-Permiscope maintains a tamper-evident audit log of all actions.
+Permiscope maintains a hash-chained audit log of all actions. Set `PERMISCOPE_AUDIT_SECRET`
+to add HMAC signatures; without it the chain detects edits but does not prevent them.
 
 ## Overview
 

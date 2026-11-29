@@ -15,6 +15,12 @@ command, file write and API call against policy, pauses sensitive actions for a 
 records signed evidence of what happened. It is **cooperative governance, not a sandbox** —
 see the [trust boundary](#trust-boundary) below.
 
+> **Release status:** npm `latest` is **2.1.0**. Items marked **v2.2.0 (unreleased)** are on
+> `main` only and are not in the published package: shared policy files, signed hook decision
+> records, `permiscope policy show`, `permiscope audit show`, OpenCode approval modes and the
+> hook-log environment variables. Do not rely on them with `permiscope@latest`; see
+> [release procedure](./docs/releases.md#normal-release) before publishing.
+
 ## Try it in 60 seconds
 
 ```bash
@@ -113,11 +119,14 @@ CrewAI, custom loops, scripts and automations.
 ## What you get
 
 - **Policy as code** — typed scopes for `ALLOW`, `BLOCK` and `REQUIRE_APPROVAL`, canonical
-  path containment, an executable allowlist, and ReDoS-safe command patterns.
-- **Single-use approvals** — sensitive actions pause for a verified principal. Each grant
-  authorizes one action and expires; it cannot be replayed.
-- **Signed evidence** — hash-chained INTENT and RESULT records with HMAC signatures when a
-  secret is configured. Hosts require a signing secret.
+  path containment and an executable allowlist. Patterns are validated at construction;
+  see [limitations](./docs/limitations.md) for residual ReDoS risk.
+- **Single-use approvals** — sensitive actions pause for a principal supplied by a configured
+  provider. Each grant authorizes one action and expires. Without a provider, identity is a
+  static default rather than a verified caller.
+- **Signed evidence** — hash-chained INTENT and RESULT records. HMAC signatures are optional
+  and must be configured with a signing secret; the unkeyed chain detects changes but does
+  not prevent them.
 - **One gate, many runtimes** — the same engine powers the adapter, sidecar, MCP wrapper
   and native hooks.
 - **Shadow mode and dry runs** — observe what an agent would do without executing it.
@@ -134,18 +143,20 @@ Hosts fail closed without credentials. Set these before deploying:
 | `PERMISCOPE_DASHBOARD_TOKEN` | **High** | Bearer token for every dashboard API route; requests are rejected without it. |
 | `PERMISCOPE_SIDECAR_TOKEN` | **High** | Bearer token required by the HTTP sidecar. |
 | `PERMISCOPE_STRICT_LOGGING` | Medium | Set `true` to block actions when the audit log cannot be written. Hosts enable this. |
-| `PERMISCOPE_POLICY_FILE` | Medium | Override `.permiscope/policy.json` with a shared declarative policy file. |
-| `PERMISCOPE_APPROVAL_MODE` | Medium | OpenCode approval mode: `deny` (default), `ask` or `passthrough`. |
-| `PERMISCOPE_HOOK_LOG_DIR` | Medium | Override the per-project hook decision log directory. |
-| `PERMISCOPE_HOOK_LOG` | Medium | Set `off` to disable hook decision records entirely. |
-| `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Medium | Set `true` to require a signing key for hook decision records. |
+| `PERMISCOPE_POLICY_FILE` | Medium | Override `.permiscope/policy.json` with a shared declarative policy file. **v2.2.0 (unreleased)** |
+| `PERMISCOPE_APPROVAL_MODE` | Medium | OpenCode approval mode: `deny` (default), `ask` or `passthrough`. **v2.2.0 (unreleased)** |
+| `PERMISCOPE_HOOK_LOG_DIR` | Medium | Override the per-project hook decision log directory. **v2.2.0 (unreleased)** |
+| `PERMISCOPE_HOOK_LOG` | Medium | Set `off` to disable hook decision records entirely. **v2.2.0 (unreleased)** |
+| `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Medium | Set `true` to require a signing key for hook decision records. **v2.2.0 (unreleased)** |
 | `PERMISCOPE_DASHBOARD_ALLOW_ANONYMOUS` | Dev only | Explicit opt-out of dashboard authentication. |
 | `PERMISCOPE_ALLOW_UNSIGNED_AUDIT` | Dev only | Opt out of the host signing requirement; strict logging stays on. |
 
 ## Verify the claims
 
-A versioned corpus of adversarial actions runs on every CI job:
-**56/56 passing (100%)** for corpus v1.1.0.
+A versioned corpus of adversarial decisions runs on every CI job:
+**56/56 passing (100%)** for corpus v1.1.0. This is a regression metric over static policy
+decisions, **not** a security proof; it does not execute actions, exercise approvals or
+simulate host bypasses. ADR-0019 records a period when a green corpus missed real bypasses.
 
 ```bash
 npm run eval
@@ -163,8 +174,8 @@ permiscope run_command "echo hello"   # ALLOW
 permiscope run_command "rm -rf /"     # BLOCK
 permiscope hook cursor                # reads Cursor hook JSON on stdin
 permiscope verify ./logs/audit.log    # read-only chain verification
-permiscope audit show .permiscope/logs/hooks  # inspect hook decisions
-permiscope policy show                 # inspect the effective shared policy
+permiscope audit show .permiscope/logs/hooks  # v2.2.0 (unreleased): inspect hook decisions
+permiscope policy show                 # v2.2.0 (unreleased): inspect the effective policy
 ```
 
 Run the local console with `npm run dev:dashboard` and `npm run dev:web`, then open
@@ -201,9 +212,9 @@ See [limitations](./docs/limitations.md) and the [security model](./docs/securit
 Start with the [documentation index](./docs/README.md).
 
 - [Getting started](./docs/getting-started.md) — first governed action and troubleshooting
-- [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup and OpenCode approval modes
-- [Policy engine](./docs/policy-engine.md), [shared policy files](./docs/policy-files.md) and [approvals](./docs/approvals-workflow.md)
-- [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md) and [security model](./docs/security-model.md)
+- [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup and OpenCode approval modes (**v2.2.0 unreleased**)
+- [Policy engine](./docs/policy-engine.md), [shared policy files](./docs/policy-files.md) (**v2.2.0 unreleased**) and [approvals](./docs/approvals-workflow.md)
+- [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md) (**v2.2.0 unreleased**) and [security model](./docs/security-model.md)
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)
 - [Migration guide](./docs/migration.md) and [release procedure](./docs/releases.md)
 - [Roadmap](./ROADMAP.md) and [security policy](./SECURITY.md)

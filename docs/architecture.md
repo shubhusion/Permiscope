@@ -82,6 +82,7 @@ governed consumers. Credentials travel in request context, never on the `Action`
 
 1. **Default Deny**: Unknown actions are blocked.
 2. **Fail Closed**: Errors in validators or logging fail to BLOCK.
-3. **Immutable Audit**: Hash chain prevents log tampering.
+3. **Tamper-evident Audit**: Hash chain detects changes; HMAC signatures are optional and
+   must be configured. A party with file access can still delete the log; see [limitations](./limitations.md).
 4. **Human Override**: Sensitive actions require explicit approval.
 5. **Two-Phase Audit**: INTENT precedes side effects; RESULT records the outcome.

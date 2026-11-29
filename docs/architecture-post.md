@@ -57,6 +57,7 @@ and keep secrets short-lived. Those limits are documented in
 
 ## How we know it works
 
-A versioned corpus of 36 adversarial cases runs on every CI job; the current result is
-published in the README with a one-command reproduction. The rogue-agent fixture shows
-the four decision paths — allow, block, approved, shadow block — in one recorded chain.
+A versioned corpus of 56 adversarial decisions runs on every CI job; the current result is
+published in the README with a one-command reproduction. This is a regression metric over
+static policy decisions, not a security proof; the rogue-agent fixture shows the four decision
+paths — allow, block, approved, shadow block — in one recorded chain.

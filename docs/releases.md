@@ -9,10 +9,13 @@ see [SECURITY.md](../SECURITY.md).
 1. Ensure `main` is green and the milestone issues are closed.
 2. Move `CHANGELOG.md` entries under a dated version heading and bump the version with
    `npm version <patch|minor|major> --no-git-tag-version` in a PR.
-3. Reconcile `README.md`, `ROADMAP.md` and docs links in the same PR.
-4. Review, CI green, squash merge. **Do not tag until after the merge** — the tag must
+3. Reconcile `README.md`, `ROADMAP.md` and docs links in the same PR. The npm package README is
+   generated from the repository `README.md` at publish time, so `README.md` is the source of
+   truth for published docs.
+4. Complete the docs/package alignment checklist below before tagging.
+5. Review, CI green, squash merge. **Do not tag until after the merge** — the tag must
    point at the commit that contains the final workflow and changelog.
-5. Tag the exact green commit:
+6. Tag the exact green commit:
 
    ```bash
    git checkout main
@@ -23,9 +26,9 @@ see [SECURITY.md](../SECURITY.md).
 
    Alternatively dispatch the Release workflow from `main` with `gh workflow run release.yml`.
 
-6. The workflow runs the full gate, verifies tag/version equality, publishes with
+7. The workflow runs the full gate, verifies tag/version equality, publishes with
    `npm publish --provenance`, and signs a Sigstore attestation.
-7. Verify what users get:
+8. Verify what users get:
 
    ```bash
    npm view permiscope version
@@ -34,8 +37,27 @@ see [SECURITY.md](../SECURITY.md).
 
    Install the tarball in a clean directory and run the README quick-start.
 
-8. Create the GitHub Release with generated notes, close the milestone and close the
+9. Create the GitHub Release with generated notes, close the milestone and close the
    release issue.
+
+## Docs/package alignment checklist
+
+Complete this before tagging. Each item prevents a repeat of the 2.1.0 docs drift.
+
+- [ ] Every command shown in `README.md` and `docs/` exists in the version about to be
+      published. Run `npm pack`, install the tarball in a clean directory and try each one.
+- [ ] Features marked **v2.2.0 (unreleased)** are either included in the release or still
+      explicitly marked as unreleased after the version bump.
+- [ ] `README.md` contains no stale eval counts or approval-cache claims; the "Verify the
+      claims" section describes what the corpus actually measures.
+- [ ] `docs/e2e.md`, `docs/architecture-post.md` and `docs/limitations.md` match the current
+      version and corpus size.
+- [ ] Historical posts (for example `docs/launch-post.md`) say which version they describe.
+- [ ] Security claims use "tamper-evident", not "tamper-proof", and state that HMAC signing
+      is optional.
+- [ ] `CHANGELOG.md`, `ROADMAP.md`, `docs/adr/README.md` and the README documentation index
+      are reconciled in the same PR.
+- [ ] No tag or publish happens before CI is green on the exact commit being released.
 
 ## If a release must be corrected
 
