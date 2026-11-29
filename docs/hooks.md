@@ -187,9 +187,12 @@ cp -r <permiscope-repo>/plugins/opencode .opencode/plugins/permiscope
 ```
 
 OpenCode auto-loads plugins from `.opencode/plugins/` and applies config changes live.
-The hook maps permission actions (`bash`, `read`, `write`, `edit`, `webfetch`) to governed
-actions and uses the shared evaluator. It never upgrades an approval request to `allow`.
-Unmapped tools fail closed when the host would otherwise allow them.
+The hook maps permission actions (`bash`, `read`, `write`, `edit`, `webfetch`,
+`external_directory`) to governed actions and uses the shared evaluator. It never upgrades
+an approval request to `allow`. Because `opencode run --auto` approves `ask` decisions, an
+approval-required action is converted to a **deny** with instructions to rerun without
+`--auto`; this prevents silent approval of sensitive reads. Unmapped tools and external
+directory access fail closed with explicit reason codes.
 
 Verify with the [live agent smoke test](./live-agent-smoke.md): a harmless allowed command
 should proceed, while a blocked one is denied with a Permiscope reason.
@@ -219,8 +222,8 @@ and temp directories. Other commands are denied or require approval.
 |---|---|---|---|---|---|
 | `ALLOW` | `allow` | `allow` | `allow` | `allow` / `behavior: allow` | leave host effect |
 | `BLOCK` / `SHADOW_BLOCK` | `deny` | `deny` | `deny` | `deny` / `behavior: deny` | `deny` |
-| `REQUIRE_APPROVAL` | `ask` | `ask` | `deny` | no decision (native prompt) | `ask` |
-| Unmapped tool | `ask` | `deny` | `deny` | `deny` | `deny` when host allowed |
+| `REQUIRE_APPROVAL` | `ask` | `ask` | `deny` | no decision (native prompt) | `deny` under `--auto` |
+| Unmapped tool | `ask` | `deny` | `deny` | `deny` | `deny` |
 | Malformed input or policy error | `deny` | `deny` | `deny` | `deny` | `deny` |
 
 `permiscope hook` remains the Claude Code command for compatibility; pass `cursor` or

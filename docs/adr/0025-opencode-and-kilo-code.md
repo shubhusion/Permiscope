@@ -18,7 +18,10 @@ so it cannot provide deterministic enforcement today.
   the OpenCode action and resource to a governed action, and calls the shared hook
   evaluator from ADR-0023.
 - Fail closed: never upgrade an `ask` decision to `allow`; turn `BLOCK` into `deny` with
-  the policy reason; deny unmapped tools only when the host would have allowed them.
+  the policy reason; deny unmapped tools and external-directory access. Because
+  `opencode run --auto` approves `ask`, an approval-required decision is converted to a
+  deny with instructions to rerun without `--auto` — otherwise sensitive reads would be
+  silently approved.
 - Keep the plugin local to this repository for now. Publishing as a standalone npm
   package is deferred until the V2 plugin API contract stabilises.
 - Provide Kilo Code setup only as advisory `AGENTS.md` instructions and a copyable prompt.
