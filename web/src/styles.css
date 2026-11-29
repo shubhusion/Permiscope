@@ -240,6 +240,7 @@ h1 { font-family: var(--display); font-size: 30px; letter-spacing: 0.04em; margi
 pre { margin: 10px 0; padding: 10px; background: #05080a; border: 1px solid var(--line); overflow: auto; color: var(--cyan); font-size: 11px; }
 
 .actions { display: flex; gap: 8px; }
+.filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn {
   padding: 7px 14px;
   border: 1px solid var(--line-bright);
@@ -251,6 +252,7 @@ pre { margin: 10px 0; padding: 10px; background: #05080a; border: 1px solid var(
   transition: background 0.15s, color 0.15s;
 }
 .btn:hover:not(:disabled) { background: var(--line-bright); }
+.btn.active { background: var(--line-bright); color: var(--amber); }
 .btn.approve { color: var(--green); border-color: rgba(94,224,138,0.5); }
 .btn.reject { color: var(--red); border-color: rgba(255,93,93,0.5); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -284,6 +286,15 @@ pre { margin: 10px 0; padding: 10px; background: #05080a; border: 1px solid var(
   transition: background 0.12s;
 }
 .log-row:hover { background: rgba(90, 209, 230, 0.05); }
+button.log-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
 .log-time { color: var(--muted); font-size: 11px; }
 .log-action { font-family: var(--display); letter-spacing: 0.04em; }
 .log-params { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
