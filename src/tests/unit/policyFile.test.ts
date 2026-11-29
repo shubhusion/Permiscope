@@ -92,20 +92,48 @@ describe('declarative policy files', () => {
     const dir = tempDir();
     const file = writePolicy(dir, {
       version: 1,
-      scopes: [{ actionName: 'run_command', decision: 'ALLOW' }],
+      scopes: [{ actionName: 'run_command', decision: 'ALLOW', allowedCommands: ['echo hi'] }],
     });
     const loaded = loadPolicyFile(file, { baseDir: dir });
     expect(loaded.warnings.join(' ')).toMatch(/cannot loosen/);
   });
 
-  test('replace warns when it drops guardrails', () => {
+  test('a new ALLOW scope cannot silently restore unrestricted commands', () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'run_command', decision: 'ALLOW' }],
+    });
+    expect(() => loadPolicyFile(file, { baseDir: dir })).toThrow(/allowUnrestrictedCommands/);
+  });
+
+  test('replace cannot silently drop the command allowlist', () => {
     const dir = tempDir();
     const file = writePolicy(dir, {
       version: 1,
       scopes: [{ id: 'run_command:default', mode: 'replace', decision: 'ALLOW' }],
     });
+    expect(() => loadPolicyFile(file, { baseDir: dir })).toThrow(/allowUnrestrictedCommands/);
+  });
+
+  test('an explicit opt-in can replace the command allowlist', () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [
+        {
+          id: 'run_command:default',
+          mode: 'replace',
+          decision: 'ALLOW',
+          allowUnrestrictedCommands: true,
+        },
+      ],
+    });
     const loaded = loadPolicyFile(file, { baseDir: dir });
     expect(loaded.warnings.join(' ')).toMatch(/drops allowedCommands/);
+    expect(
+      loaded.policy.scopes.find((scope) => scope.id === 'run_command:default')?.allowedCommands,
+    ).toBeUndefined();
   });
 
   test('rejects unknown ids, duplicate ids and mode without id', () => {

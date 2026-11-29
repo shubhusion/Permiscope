@@ -18,6 +18,7 @@ const ScopeSchema = z
     decision: DecisionSchema.optional(),
     allowedPaths: z.array(z.string().min(1)).optional(),
     allowedCommands: z.array(z.string()).optional(),
+    allowUnrestrictedCommands: z.boolean().optional(),
     blockedCommandPatterns: z.array(z.string().min(1)).optional(),
     roles: z.array(z.string().min(1)).optional(),
   })
@@ -95,6 +96,30 @@ function guardrailKeys(scope: PermissionScope): string[] {
 }
 
 /**
+ * An ALLOW scope for run_command without allowedCommands means "any executable".
+ * Require an explicit opt-in instead of letting a policy-file edit silently
+ * restore unrestricted command execution.
+ */
+function requireCommandAllowlistOptIn(
+  incoming: PolicyFileScope,
+  index: number,
+  actionName: string,
+  baseHadAllowlist: boolean,
+): void {
+  if (
+    actionName === 'run_command' &&
+    incoming.decision === 'ALLOW' &&
+    incoming.allowedCommands === undefined &&
+    baseHadAllowlist &&
+    incoming.allowUnrestrictedCommands !== true
+  ) {
+    throw new Error(
+      `Scope ${index}: dropping the run_command allowlist requires "allowUnrestrictedCommands": true`,
+    );
+  }
+}
+
+/**
  * Merge declarative scopes into a base policy. Scopes with an `id` target an
  * existing scope: `extend` appends guardrails while preserving its decision and
  * code predicates; `replace` substitutes a fully declarative scope.
@@ -146,6 +171,14 @@ export function mergePolicy(
           roles: incoming.roles,
         },
         baseDir,
+      );
+      requireCommandAllowlistOptIn(
+        incoming,
+        index + 1,
+        scope.actionName,
+        base.scopes.some(
+          (candidate) => candidate.actionName === 'run_command' && candidate.allowedCommands,
+        ),
       );
       const matches = scopes.filter((existing) => existing.actionName === scope.actionName);
       if (matches.length && scope.decision === 'ALLOW') {
@@ -200,6 +233,12 @@ export function mergePolicy(
     if (!incoming.decision) {
       throw new Error(`Scope ${index + 1}: replace requires a decision`);
     }
+    requireCommandAllowlistOptIn(
+      incoming,
+      index + 1,
+      incoming.actionName ?? baseScope.actionName,
+      baseScope.allowedCommands !== undefined,
+    );
     const dropped = guardrailKeys(baseScope).filter(
       (key) => incoming[key as keyof PolicyFileScope] === undefined,
     );
