@@ -49,6 +49,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Code of Conduct](../CODE_OF_CONDUCT.md) — community expectations
 - [Security policy](../SECURITY.md) — supported versions and private reporting
 - [Architecture decisions](./adr/README.md) — why the design is the way it is
+- [Feedback and support](./feedback.md) — where to report bugs, ask questions and redact data
 - [Roadmap](../ROADMAP.md) and [CHANGELOG](../CHANGELOG.md) — shipped and planned work
 
 ## Launch material
