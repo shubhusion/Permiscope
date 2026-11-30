@@ -19,7 +19,8 @@ Run `permiscope init` in the project root. It detects Claude Code, Cursor, Codex
 prints the config it proposes and writes it only after confirmation. Pass
 `--host=<name>` when more than one host marker exists, and `--yes` for automation. Existing
 hooks are preserved. Follow with `permiscope doctor` to check Node, policy, signing and host
-wiring. See [ADR-0032](./adr/0032-cli-host-detection.md).
+wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. See
+[ADR-0032](./adr/0032-cli-host-detection.md) and [feedback](./feedback.md).
 
 ## Claude Code
 

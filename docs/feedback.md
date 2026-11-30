@@ -20,8 +20,9 @@ reporting — you choose what to send.
 - Expected vs actual decision or behavior, including the `reasonCode` if present.
 - A minimal reproduction. For policy bugs, a small `PolicyEngine` snippet is ideal; the bug
   template has an example.
-- Output of `permiscope doctor --report` if the CLI is involved. It is redacted, but review it
-  before pasting.
+- Output of `permiscope doctor --report` if the CLI is involved. It includes versions, the
+  detected host, check statuses and reason codes; it omits commands, file paths, policy bodies
+  and tokens. Review it before pasting anyway.
 
 ## What to redact
 

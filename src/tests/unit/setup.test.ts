@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import {
   applyInit,
+  buildReport,
   detectHost,
   mergeConfig,
   planInit,
@@ -70,6 +71,27 @@ describe('CLI host setup', () => {
   test('merge keeps unique array entries only', () => {
     const merged = mergeConfig({ list: [{ a: 1 }] }, { list: [{ a: 1 }, { a: 2 }] });
     expect(merged).toEqual({ list: [{ a: 1 }, { a: 2 }] });
+  });
+
+  test('doctor report is redacted and contains only safe fields', () => {
+    fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, '.claude', 'settings.json'),
+      JSON.stringify({ hooks: { PreToolUse: [{ command: 'SUPER_SECRET_TOKEN /etc/passwd' }] } }),
+    );
+    fs.mkdirSync(path.join(dir, '.permiscope', 'logs', 'hooks'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, '.permiscope', 'logs', 'hooks', 'hooks.jsonl'),
+      `${JSON.stringify({ reasonCode: 'GUARDRAIL_COMMAND', path: '/etc/passwd' })}\n`,
+    );
+
+    const report = buildReport(dir, 'claude');
+    expect(report).toContain('## Permiscope diagnostics');
+    expect(report).toContain('- version:');
+    expect(report).toContain('- host: claude');
+    expect(report).toContain('GUARDRAIL_COMMAND');
+    expect(report).not.toContain('SUPER_SECRET_TOKEN');
+    expect(report).not.toContain('/etc/passwd');
   });
 
   test('doctor fails without an audit secret and passes with one', () => {

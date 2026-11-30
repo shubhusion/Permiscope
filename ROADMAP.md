@@ -121,6 +121,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #196 | Python SDK packaging and runnable framework examples ([ADR-0034](./docs/adr/0034-python-sdk-distribution.md)) |
 | #197 | Red-team gate, scope-precedence eval cases, archived A/B/C study and trial plan ([ADR-0035](./docs/adr/0035-redteam-gate.md)); closes #137 |
 | #207 | Discoverable feedback channels with Discussions and redaction guidance |
+| #208 | Redacted `permiscope doctor --report` diagnostics bundle |
 
 ## Next
 
