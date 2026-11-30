@@ -53,6 +53,21 @@ export type {
   PolicyFileScope,
   PolicyFileDocument,
 } from './policy/loadPolicy';
+export { createHookDecisionRecorder, finalizeHookDecision } from './hooks/decisions';
+export type {
+  HookDecision,
+  HookDecisionResult,
+  HookDecisionRecorder,
+  HookAdapterOptions,
+  HookRecorderOptions,
+} from './hooks/decisions';
+export {
+  evaluateHookAction,
+  malformedVerdict,
+  unmappedVerdict,
+  unmappedDenyVerdict,
+} from './hooks/evaluate';
+export type { HookVerdict, HookVerdictDecision } from './hooks/evaluate';
 export { createSidecar, startSidecar } from './sidecar/server';
 export { verifiedPrincipalProvider, signHs256Token } from './auth/verifiedPrincipal';
 export type { JwtVerifierOptions } from './auth/verifiedPrincipal';

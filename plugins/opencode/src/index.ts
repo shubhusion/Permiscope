@@ -1,6 +1,5 @@
-import { Policy } from '../../../src/core/types';
-import { createHookDecisionRecorder } from '../../../src/hooks/decisions';
-import { resolvePolicy } from '../../../src/policy/loadPolicy';
+import { createHookDecisionRecorder, resolvePolicy } from 'permiscope';
+import type { Policy } from 'permiscope';
 import { resolveApprovalMode } from './approval';
 import { evaluatePermission, PermissionEvent } from './permission';
 

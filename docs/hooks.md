@@ -186,28 +186,37 @@ Malformed input, unmapped tools and policy errors deny. Other events return no v
 
 ## OpenCode
 
-OpenCode V2 plugins can register `ctx.permission.hook("evaluate")`. A local plugin is
-included in this repository at [`plugins/opencode`](../plugins/opencode). Copy or symlink it
-into a project's `.opencode/plugins/permiscope/` directory:
+OpenCode V2 plugins can register `ctx.permission.hook("evaluate")`. The plugin is packaged as
+the npm package `permiscope-opencode-plugin` and imports only the public `permiscope` API, so
+no Permiscope source checkout is needed. **Publishing is v2.2.0 work and is not available yet.**
+Once published:
 
 ```bash
-mkdir -p .opencode/plugins
-cp -r <permiscope-repo>/plugins/opencode .opencode/plugins/permiscope
+npm install permiscope@latest permiscope-opencode-plugin@latest
 ```
-
-OpenCode auto-loads plugins from `.opencode/plugins/` and applies config changes live.
-Use the object form to pass options ([ADR-0028](./adr/0028-approval-modes.md)):
 
 ```json
 {
   "plugins": [
     {
-      "package": "./.opencode/plugins/permiscope",
+      "package": "permiscope-opencode-plugin",
       "options": { "approvalMode": "deny", "policyFile": ".permiscope/policy.json" }
     }
   ]
 }
 ```
+
+Until then, build and copy the local plugin; its imports resolve against the installed
+`permiscope` package rather than repository paths:
+
+```bash
+npm run build:opencode
+mkdir -p .opencode/plugins
+cp -r <permiscope-repo>/plugins/opencode .opencode/plugins/permiscope
+```
+
+OpenCode auto-loads plugins from `.opencode/plugins/` and applies config changes live.
+Use the object form to pass options ([ADR-0028](./adr/0028-approval-modes.md), ADR-0033).
 
 It reads the [shared policy file](./policy-files.md) from the project directory at setup;
 invalid files deny allow/ask decisions. The hook maps permission actions (`bash`, `read`,

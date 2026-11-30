@@ -1,11 +1,17 @@
-import { Action, HookEffect, Policy } from '../../../src/core/types';
-import { defaultPolicy } from '../../../src/defaults/defaultPolicy';
 import {
+  defaultPolicy,
+  evaluateHookAction,
   finalizeHookDecision,
+  unmappedDenyVerdict,
+} from 'permiscope';
+import type {
+  Action,
+  HookEffect,
+  HookVerdict,
+  Policy,
   HookAdapterOptions,
   HookDecision as HookDecisionEvent,
-} from '../../../src/hooks/decisions';
-import { evaluateHookAction, HookVerdict, unmappedDenyVerdict } from '../../../src/hooks/evaluate';
+} from 'permiscope';
 import { ApprovalMode, resolveApprovalMode } from './approval';
 
 export interface PermissionEvent {

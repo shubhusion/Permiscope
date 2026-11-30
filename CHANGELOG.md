@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The OpenCode plugin is now packaged as `permiscope-opencode-plugin`: it imports only the public `permiscope` API, is built by `npm run build:opencode`, and no longer needs a repository checkout. Publishing is still gated on explicit approval. See [ADR-0033](./docs/adr/0033-publishable-opencode-plugin.md) (#195).
 - `permiscope init` detects the agent host, prints a reviewable config diff and preserves existing hooks; `permiscope doctor` checks Node, package, policy, signing and host wiring. See [ADR-0032](./docs/adr/0032-cli-host-detection.md) (#194).
 - Project-task issues now default to the `enhancement` label, with guidance in `CONTRIBUTING.md` for adding security, correctness, docs, release, test and priority labels (#198).
 - Detailed GitHub templates: a project-task issue template, expanded bug/feature templates with ADR, security and release sections, and a PR template that records actual verification results and docs reconciliation. `CONTRIBUTING.md` now points to them (#189).

@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc",
     "build:esm": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.mjs --packages=external",
+    "build:opencode": "esbuild plugins/opencode/src/index.ts --bundle --platform=node --format=esm --outfile=plugins/opencode/dist/index.js --packages=external --tsconfig=plugins/opencode/tsconfig.build.json",
     "check:package": "node -e \"require('./dist/index.js')\" && node --input-type=module -e \"import('./dist/index.mjs').then(() => console.log('esm ok'))\"",
     "prepublishOnly": "npm run build && npm run build:esm && npm test && npm run check:package",
     "test": "jest",

@@ -84,7 +84,7 @@ const CODEX_CONFIG = {
 const OPENCODE_CONFIG = {
   plugins: [
     {
-      package: './.opencode/plugins/permiscope',
+      package: 'permiscope-opencode-plugin',
       options: { approvalMode: 'deny' },
     },
   ],
@@ -100,10 +100,11 @@ const PROMPT_INTRO =
   'config directory or package.json.';
 
 const OPENCODE_NOTE =
-  'The OpenCode plugin is a local plugin in the Permiscope repository, not in the ' +
-  'npm package. If a Permiscope checkout is available, copy plugins/opencode into ' +
-  '.opencode/plugins/permiscope. Otherwise ask before cloning ' +
-  'https://github.com/shubhusion/Permiscope. Then write this opencode.json:';
+  'Install permiscope@latest and permiscope-opencode-plugin@latest in this project. ' +
+  'The plugin is a separate npm package and imports only the public permiscope API, ' +
+  'so no repository checkout is needed. If it is not published yet, build it with ' +
+  '"npm run build:opencode" from a Permiscope checkout and copy plugins/opencode ' +
+  'into .opencode/plugins/permiscope. Then write this opencode.json:';
 
 function prompt(config: object, heading: string, note?: string): string {
   return [
@@ -123,7 +124,7 @@ export const AGENT_PROMPTS: Record<HostKey, string> = {
   codex: prompt(CODEX_CONFIG, 'Codex (.codex/hooks.json):'),
   opencode: prompt(
     OPENCODE_CONFIG,
-    'OpenCode (.opencode/plugins/permiscope + opencode.json):',
+    'OpenCode (permiscope-opencode-plugin + opencode.json):',
     OPENCODE_NOTE,
   ),
 };

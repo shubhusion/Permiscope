@@ -91,9 +91,9 @@ Cursor (.cursor/hooks.json):
 Codex (.codex/hooks.json):
 {"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex"}]}]}}
 
-OpenCode (.opencode/plugins/permiscope + opencode.json):
-The OpenCode plugin is a local plugin in the Permiscope repository, not in the npm package. If a Permiscope checkout is available, copy plugins/opencode into .opencode/plugins/permiscope. Otherwise ask before cloning https://github.com/shubhusion/Permiscope. Then write this opencode.json:
-{"plugins":[{"package":"./.opencode/plugins/permiscope","options":{"approvalMode":"deny"}}]}
+OpenCode (permiscope-opencode-plugin + opencode.json):
+Install permiscope@latest and permiscope-opencode-plugin@latest in this project. The plugin is a separate npm package and imports only the public permiscope API, so no repository checkout is needed. If the plugin is not published yet, build it with "npm run build:opencode" from a Permiscope checkout and copy plugins/opencode into .opencode/plugins/permiscope. Then write this opencode.json:
+{"plugins":[{"package":"permiscope-opencode-plugin","options":{"approvalMode":"deny"}}]}
 See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md#opencode for details.
 ```
 
