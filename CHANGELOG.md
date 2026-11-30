@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Python SDK packaging is ready for PyPI (`pip install permiscope` once published), with a checkout fallback documented. The LangChain example is runnable against the public API and the stale CrewAI snippet is corrected. See [ADR-0034](./docs/adr/0034-python-sdk-distribution.md) (#196).
 - The OpenCode plugin is now packaged as `permiscope-opencode-plugin`: it imports only the public `permiscope` API, is built by `npm run build:opencode`, and no longer needs a repository checkout. Publishing is still gated on explicit approval. See [ADR-0033](./docs/adr/0033-publishable-opencode-plugin.md) (#195).
 - `permiscope init` detects the agent host, prints a reviewable config diff and preserves existing hooks; `permiscope doctor` checks Node, package, policy, signing and host wiring. See [ADR-0032](./docs/adr/0032-cli-host-detection.md) (#194).
 - Project-task issues now default to the `enhancement` label, with guidance in `CONTRIBUTING.md` for adding security, correctness, docs, release, test and priority labels (#198).

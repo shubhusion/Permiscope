@@ -16,19 +16,24 @@ Permiscope is designed as a **framework-agnostic trust layer**. It does not crea
 LangChain agents use "Tools" to interact with environments. You can wrap any Tool's executor function with Permiscope.
 
 ### Example
+
+Install the example dependencies from `examples/integrations/package.json`, then:
+
 ```typescript
+import { tool } from '@langchain/core/tools';
+import { z } from 'zod';
 import { withPermiscope } from 'permiscope';
 
-const safeTool = new Tool({
-  name: "search",
-  description: "Search the web",
-  func: withPermiscope("search_api", async (input) => {
-    // Original tool logic
-    return await webSearch(input);
-  })
-});
+export const safeSearch = tool(
+  withPermiscope('call_api', async ({ query }: { query: string }) => webSearch(query)),
+  {
+    name: 'safe_search',
+    description: 'Search the web through Permiscope policy.',
+    schema: z.object({ query: z.string() }),
+  },
+);
 ```
-See [examples/integrations/langchain.ts](../examples/integrations/langchain.ts) for a full implementation.
+See [examples/integrations/langchain.ts](../examples/integrations/langchain.ts) for a runnable implementation.
 
 ---
 
@@ -37,17 +42,19 @@ See [examples/integrations/langchain.ts](../examples/integrations/langchain.ts) 
 In multi-agent systems, you can route every task through Permiscope while preserving the identity of the specific agent performing the action.
 
 ### Example
+
+`act()` accepts an action name and parameters. Pass identity through the adapter's
+`defaultAgentId` or a configured `principalProvider`, not as a third argument:
+
 ```typescript
-const permiscope = new PermiscopeAdapter();
+import { PermiscopeAdapter } from 'permiscope';
+
+const permiscope = new PermiscopeAdapter({ defaultAgentId: 'agent-001' });
 
 // Inside your execution loop
-const result = await permiscope.act(
-  task.action, 
-  task.params, 
-  task.agent.role // agentId in the audit log
-);
+const result = await permiscope.act(task.action, task.params);
 ```
-See [examples/integrations/crewai.ts](../examples/integrations/crewai.ts) for a multi-agent governance example.
+See [examples/integrations/crewai.ts](../examples/integrations/crewai.ts) for a multi-agent pattern.
 
 ---
 

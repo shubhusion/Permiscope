@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "permiscope"
+version = "0.1.0"
+description = "Dependency-free Python client for the Permiscope governance sidecar"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Shubham Sharma" }]
+keywords = ["agents", "governance", "policy", "audit", "sidecar"]
+
+[project.urls]
+Homepage = "https://github.com/shubhusion/Permiscope"
+Documentation = "https://github.com/shubhusion/Permiscope/blob/main/python/README.md"
+
+[tool.setuptools]
+packages = ["permiscope"]
