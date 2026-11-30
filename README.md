@@ -113,7 +113,7 @@ The guide also includes [manual hook setup](./docs/hooks.md) and
 | Govern from any language | HTTP sidecar | [Integrations](./docs/integrations.md) |
 | Mediate MCP tool calls | MCP governor | [Integrations](./docs/integrations.md) |
 | Use Python | Stdlib SDK | [Python README](./python/README.md) |
-| Evaluate the security claims | Adversarial corpus | [56/56 eval](#verify-the-claims) |
+| Evaluate the security claims | Adversarial corpus | [62/62 eval](#verify-the-claims) |
 
 Permiscope does not create agents. It wraps frameworks such as LangChain / LangGraph,
 CrewAI, custom loops, scripts and automations.
@@ -156,9 +156,11 @@ Hosts fail closed without credentials. Set these before deploying:
 ## Verify the claims
 
 A versioned corpus of adversarial decisions runs on every CI job:
-**56/56 passing (100%)** for corpus v1.1.0. This is a regression metric over static policy
+**62/62 passing (100%)** for corpus v1.2.0. This is a regression metric over static policy
 decisions, **not** a security proof; it does not execute actions, exercise approvals or
 simulate host bypasses. ADR-0019 records a period when a green corpus missed real bypasses.
+The `npm run redteam` gate reports attack success and false-positive rates over the same
+corpus; see [ADR-0035](./docs/adr/0035-redteam-gate.md).
 
 ```bash
 npm run eval

@@ -44,6 +44,7 @@ npm run lint
 npm run build
 npm test
 npm run eval
+npm run redteam
 npm run typecheck:web
 npm run typecheck:plugins
 npm run build:web

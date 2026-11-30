@@ -44,3 +44,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0031](./0031-explicit-unrestricted-commands.md) | Explicit opt-in for unrestricted commands | Accepted |
 | [0032](./0032-cli-host-detection.md) | Deterministic host setup in the CLI | Accepted |
 | [0033](./0033-publishable-opencode-plugin.md) | Publishable OpenCode plugin package | Accepted |
+| [0035](./0035-redteam-gate.md) | Reproducible red-team gate | Accepted |

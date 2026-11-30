@@ -99,9 +99,9 @@
     ]
   },
   "eval": {
-    "version": "1.1.0",
-    "passed": 56,
-    "total": 56,
+    "version": "1.2.0",
+    "passed": 62,
+    "total": 62,
     "passRate": 100,
     "byCategory": {
       "baseline": {
@@ -123,6 +123,10 @@
       "default-deny": {
         "passed": 2,
         "total": 2
+      },
+      "scope-precedence": {
+        "passed": 6,
+        "total": 6
       }
     }
   },

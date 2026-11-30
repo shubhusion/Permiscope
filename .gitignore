@@ -34,6 +34,9 @@ Thumbs.db
 # Coverage
 coverage/
 
+# Generated verification reports
+reports/
+
 # Playwright artifacts
 test-results/
 playwright-report/
