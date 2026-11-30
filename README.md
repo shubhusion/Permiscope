@@ -221,6 +221,7 @@ Start with the [documentation index](./docs/README.md).
 - [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md) (**v2.2.0 unreleased**) and [security model](./docs/security-model.md)
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)
 - [Migration guide](./docs/migration.md) and [release procedure](./docs/releases.md)
+- [Feedback and support](./docs/feedback.md) — bug reports, questions and what to redact
 - [Roadmap](./ROADMAP.md) and [security policy](./SECURITY.md)
 
 ## Contributing

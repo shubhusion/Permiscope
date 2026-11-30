@@ -12,6 +12,7 @@ const CONSOLE = '#/console/overview';
 const DOCS = `${REPO}/blob/main/docs/README.md`;
 const START = `${REPO}/blob/main/docs/getting-started.md`;
 const HOOKS = `${REPO}/blob/main/docs/hooks.md`;
+const FEEDBACK = `${REPO}/blob/main/docs/feedback.md`;
 
 const MANAGER_TABS: readonly { id: Manager; label: string }[] = (
   Object.keys(INSTALL) as Manager[]
@@ -618,6 +619,10 @@ export default function Landing() {
           {' · '}
           <a href={DOCS} target="_blank" rel="noreferrer">
             Docs
+          </a>
+          {' · '}
+          <a href={FEEDBACK} target="_blank" rel="noreferrer">
+            Feedback
           </a>
           {' · '}
           <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">
