@@ -169,7 +169,7 @@ const HOSTS: Host[] = [
   },
   {
     name: 'OpenCode',
-    command: '.opencode/plugins/permiscope',
+    command: 'permiscope-opencode-plugin',
     note: 'Local plugin; deny, ask or passthrough approval modes.',
     href: `${HOOKS}#opencode`,
     logo: 'opencode.svg',

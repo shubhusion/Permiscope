@@ -1,4 +1,12 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["<absolute-path-to-permiscope>/plugins/opencode"]
+  "plugins": [
+    {
+      "package": "permiscope-opencode-plugin",
+      "options": {
+        "approvalMode": "deny",
+        "policyFile": ".permiscope/policy.json"
+      }
+    }
+  ]
 }

@@ -1,10 +1,22 @@
 {
   "name": "permiscope-opencode-plugin",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
   "type": "module",
-  "description": "Local OpenCode plugin that applies Permiscope policy to tool permissions",
+  "description": "OpenCode plugin that applies Permiscope policy to tool permissions",
+  "main": "./dist/index.js",
   "exports": {
-    ".": "./src/index.ts"
-  }
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "permiscope": "^2.2.0"
+  },
+  "license": "MIT"
 }

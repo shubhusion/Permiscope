@@ -75,7 +75,7 @@ const CODEX_CONFIG = {
 };
 
 const OPENCODE_CONFIG = {
-  plugins: [{ package: './.opencode/plugins/permiscope', options: { approvalMode: 'deny' } }],
+  plugins: [{ package: 'permiscope-opencode-plugin', options: { approvalMode: 'deny' } }],
 };
 
 export const HOST_CONFIGS: Record<Host, HostConfig> = {
@@ -149,7 +149,7 @@ export function planInit(root: string, host: Host): InitPlan {
   const merged = mergeConfig(parsed, config.config) as Record<string, unknown>;
   const warning =
     host === 'opencode' && !fs.existsSync(path.join(root, '.opencode', 'plugins', 'permiscope'))
-      ? 'OpenCode requires a local plugin checkout; copy plugins/opencode before using this config.'
+      ? 'permiscope-opencode-plugin is not published yet; install it or copy a built local plugin before using this config.'
       : undefined;
   return {
     host,

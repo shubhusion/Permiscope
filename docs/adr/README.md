@@ -43,3 +43,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0030](./0030-build-time-snippet-highlighting.md) | Build-time snippet highlighting and host-specific prompts | Accepted |
 | [0031](./0031-explicit-unrestricted-commands.md) | Explicit opt-in for unrestricted commands | Accepted |
 | [0032](./0032-cli-host-detection.md) | Deterministic host setup in the CLI | Accepted |
+| [0033](./0033-publishable-opencode-plugin.md) | Publishable OpenCode plugin package | Accepted |

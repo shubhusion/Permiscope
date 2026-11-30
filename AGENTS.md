@@ -48,6 +48,7 @@ npm run typecheck:web
 npm run typecheck:plugins
 npm run build:web
 npm run build:esm
+npm run build:opencode
 npm run check:package
 npm run e2e
 npm run smoke:package

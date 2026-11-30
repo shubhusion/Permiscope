@@ -6,6 +6,11 @@ module.exports = {
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.test.ts'],
   setupFiles: ['<rootDir>/src/tests/console-setup.ts'],
+  // The OpenCode plugin imports the public package name; map it to the local
+  // source so unit tests exercise the same API without a published install.
+  moduleNameMapper: {
+    '^permiscope$': '<rootDir>/src/index.ts',
+  },
   // Keep workers bounded: several suites share temp directories and lockfiles,
   // and unconstrained workers make CI flaky on small runners.
   maxWorkers: 2,
