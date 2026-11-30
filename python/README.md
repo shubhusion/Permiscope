@@ -3,6 +3,16 @@
 A dependency-free client for the Permiscope governance sidecar. It uses only the
 Python standard library.
 
+> **Release status:** packaging is prepared but not yet published to PyPI. Once
+> v2.2.0 is published, install with `pip install permiscope`. Until then, run from a
+> checkout with `PYTHONPATH=python python python/example_agent.py`.
+
+## Install
+
+```bash
+pip install permiscope
+```
+
 ## Start the sidecar
 
 ```bash
@@ -28,7 +38,9 @@ result = scope.execute("run_command", {"command": "echo governed"})
 print(result["decision"], result["success"])
 ```
 
-See `example_agent.py` for a complete example.
+Run the complete example from a checkout with
+`PYTHONPATH=python python python/example_agent.py`, or `python example_agent.py` from this
+directory once the package is installed. The sidecar must be running.
 
 ## API
 
