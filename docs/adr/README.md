@@ -46,3 +46,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0033](./0033-publishable-opencode-plugin.md) | Publishable OpenCode plugin package | Accepted |
 | [0034](./0034-python-sdk-distribution.md) | Python SDK distribution and runnable examples | Accepted |
 | [0035](./0035-redteam-gate.md) | Reproducible red-team gate | Accepted |
+| [0036](./0036-opt-in-telemetry.md) | Opt-in anonymous telemetry, no identity | Accepted |

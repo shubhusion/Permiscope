@@ -6,6 +6,7 @@ import { AuditLogger } from '../logging/AuditLogger';
 import { resolvePolicy } from '../policy/loadPolicy';
 import { Policy } from '../core/types';
 import { reportHint } from './hints';
+import { enabled, flush, record, recordError } from '../telemetry';
 
 /**
  * Verification is read-only: never construct a logger against a path that does
@@ -433,13 +434,21 @@ async function main() {
       result &&
       typeof result === 'object' &&
       'decision' in result &&
-      (result as { decision?: string }).decision === 'BLOCK'
+      typeof (result as { decision?: unknown }).decision === 'string'
     ) {
-      console.log(`\n${reportHint()}`);
+      const decision = (result as { decision: string }).decision;
+      record(decision);
+      if (decision === 'BLOCK') console.log(`\n${reportHint()}`);
     }
   } catch (error: any) {
+    recordError();
     console.error('\n❌ Action failed:', error.message);
     console.error(`\n${reportHint()}`);
+  }
+
+  if (enabled()) {
+    const { detectHost } = await import('./setup');
+    flush(detectHost(process.cwd()) ?? 'unknown');
   }
 }
 

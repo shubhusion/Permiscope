@@ -123,6 +123,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #207 | Discoverable feedback channels with Discussions and redaction guidance |
 | #208 | Redacted `permiscope doctor --report` diagnostics bundle |
 | #209 | Human-facing CLI report hints with no hook-stdout changes |
+| #210 | Opt-in anonymous telemetry and feedback separation ([ADR-0036](./docs/adr/0036-opt-in-telemetry.md)) |
 
 ## Next
 

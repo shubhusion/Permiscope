@@ -222,6 +222,7 @@ Start with the [documentation index](./docs/README.md).
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)
 - [Migration guide](./docs/migration.md) and [release procedure](./docs/releases.md)
 - [Feedback and support](./docs/feedback.md) — bug reports, questions and what to redact
+- [Telemetry](./docs/telemetry.md) — optional, anonymous and disabled by default
 - [Roadmap](./ROADMAP.md) and [security policy](./SECURITY.md)
 
 ## Contributing

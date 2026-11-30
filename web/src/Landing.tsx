@@ -13,6 +13,7 @@ const DOCS = `${REPO}/blob/main/docs/README.md`;
 const START = `${REPO}/blob/main/docs/getting-started.md`;
 const HOOKS = `${REPO}/blob/main/docs/hooks.md`;
 const FEEDBACK = `${REPO}/blob/main/docs/feedback.md`;
+const TELEMETRY = `${REPO}/blob/main/docs/telemetry.md`;
 
 const MANAGER_TABS: readonly { id: Manager; label: string }[] = (
   Object.keys(INSTALL) as Manager[]
@@ -431,7 +432,7 @@ export default function Landing() {
           </div>
           <div>
             <strong>MIT</strong>
-            <span>open source, no phone-home</span>
+            <span>open source, no phone-home by default</span>
           </div>
         </section>
 
@@ -623,6 +624,10 @@ export default function Landing() {
           {' · '}
           <a href={FEEDBACK} target="_blank" rel="noreferrer">
             Feedback
+          </a>
+          {' · '}
+          <a href={TELEMETRY} target="_blank" rel="noreferrer">
+            Telemetry
           </a>
           {' · '}
           <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">

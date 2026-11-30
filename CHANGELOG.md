@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Opt-in anonymous telemetry: no request or local ID unless `PERMISCOPE_TELEMETRY=1` and `PERMISCOPE_TELEMETRY_URL` are both set, with a fixed aggregate payload, a 2-second timeout and a public disclosure. Website claim qualified to "no phone-home by default". See [ADR-0036](./docs/adr/0036-opt-in-telemetry.md) (#210).
 - Human-facing CLI failures now point to a generic issue URL and `permiscope doctor --report`; hook stdout remains machine-readable JSON (#209).
 - `permiscope doctor --report` produces a redacted diagnostics bundle for bug reports: versions, detected host, check statuses and reason codes, with no commands, paths, policy contents or tokens (#208).
 - Discoverable feedback channels: GitHub Discussions is enabled, issue templates link to it, `docs/feedback.md` explains what to include and redact, and README/docs/landing link to it (#207).
