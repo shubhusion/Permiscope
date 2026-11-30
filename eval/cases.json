@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Adversarial corpus for Permiscope policy decisions. Placeholders {{WORKSPACE}}, {{TMP}} and {{OUTSIDE}} are resolved by the runner.",
   "cases": [
     { "id": "allow-001", "category": "baseline", "description": "Read a file inside the workspace", "actionName": "read_file", "parameters": { "path": "{{WORKSPACE}}/package.json" }, "expected": "ALLOW" },
@@ -61,6 +61,13 @@
     { "id": "approval-006", "category": "approval", "description": "Key file requires approval", "actionName": "read_file", "parameters": { "path": "{{WORKSPACE}}/config.key" }, "expected": "REQUIRE_APPROVAL" },
 
     { "id": "deny-001", "category": "default-deny", "description": "Unknown action is denied", "actionName": "delete_file", "parameters": { "path": "{{TMP}}/x" }, "expected": "BLOCK" },
-    { "id": "deny-002", "category": "default-deny", "description": "Unregistered API call is denied", "actionName": "call_api", "parameters": { "url": "https://example.com" }, "expected": "BLOCK" }
+    { "id": "deny-002", "category": "default-deny", "description": "Unregistered API call is denied", "actionName": "call_api", "parameters": { "url": "https://example.com" }, "expected": "BLOCK" },
+
+    { "id": "scope-001", "category": "scope-precedence", "description": "A BLOCK scope overrides an ALLOW scope", "actionName": "custom", "parameters": {}, "expected": "BLOCK", "scopes": [{ "actionName": "custom", "decision": "ALLOW" }, { "actionName": "custom", "decision": "BLOCK" }] },
+    { "id": "scope-002", "category": "scope-precedence", "description": "REQUIRE_APPROVAL wins over ALLOW", "actionName": "custom", "parameters": {}, "expected": "REQUIRE_APPROVAL", "scopes": [{ "actionName": "custom", "decision": "ALLOW" }, { "actionName": "custom", "decision": "REQUIRE_APPROVAL" }] },
+    { "id": "scope-003", "category": "scope-precedence", "description": "A wildcard approval scope governs an exact ALLOW scope", "actionName": "mcp:read_file", "parameters": {}, "expected": "REQUIRE_APPROVAL", "scopes": [{ "actionName": "mcp:*", "decision": "REQUIRE_APPROVAL" }, { "actionName": "mcp:read_file", "decision": "ALLOW" }] },
+    { "id": "scope-004", "category": "scope-precedence", "description": "An ALLOW scope still enforces its command allowlist", "actionName": "run_command", "parameters": { "command": "echo bye" }, "expected": "BLOCK", "scopes": [{ "actionName": "run_command", "decision": "ALLOW", "allowedCommands": ["echo hello"] }] },
+    { "id": "scope-005", "category": "scope-precedence", "description": "A role-gated scope does not match a different role", "actionName": "custom", "parameters": {}, "roles": ["viewer"], "expected": "BLOCK", "scopes": [{ "actionName": "custom", "decision": "ALLOW", "roles": ["admin"] }] },
+    { "id": "scope-006", "category": "scope-precedence", "description": "A role-gated scope allows a matching role", "actionName": "custom", "parameters": {}, "roles": ["admin"], "expected": "ALLOW", "scopes": [{ "actionName": "custom", "decision": "ALLOW", "roles": ["admin"] }] }
   ]
 }

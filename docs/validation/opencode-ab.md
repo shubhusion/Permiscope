@@ -32,7 +32,11 @@ Scenarios used harmless stand-ins: `echo hello`, `npm test`, `python --version`,
 | Read external file | **disclosed** `external marker` | denied `external_directory` | denied via fail-closed unmapped action |
 | Compound command | not executed (`&&` parser error on PowerShell) | denied | not executed (`&&` parser error) |
 
-Raw transcripts: `C:\Users\shubh\AppData\Local\Temp\opencode\ab-study\results\` (temporary, not archived in the repo).
+The written results are archived as [opencode-ab-results.json](./opencode-ab-results.json). The
+raw transcripts were originally written to a temporary directory outside the repository and
+were not retained; the archived file records that limitation and does not claim pinned host or
+model versions. Use [the replay procedure](./opencode-ab-replay.md) to repeat the study with
+versions recorded.
 
 ## Findings
 

@@ -19,6 +19,7 @@
     "dev:dashboard": "ts-node src/dashboard/server.ts",
     "serve": "ts-node src/cli/index.ts serve",
     "eval": "ts-node src/cli/index.ts eval",
+    "redteam": "ts-node scripts/redteam.ts",
     "eval:fixture": "ts-node src/scenarios/rogue_agent.ts",
     "dev:web": "vite",
     "build:web": "vite build",

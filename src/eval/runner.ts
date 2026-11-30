@@ -12,6 +12,10 @@ export interface EvalCase {
   actionName: string;
   parameters: Record<string, any>;
   expected: PermissionDecision;
+  /** Optional declarative scopes for precedence cases; defaults to defaultPolicy. */
+  scopes?: Policy['scopes'];
+  /** Optional caller roles used by role-gated scopes. */
+  roles?: string[];
 }
 
 export interface EvalCorpus {
@@ -57,7 +61,8 @@ export async function runEval(
   policy: Policy = defaultPolicy,
 ): Promise<EvalResult> {
   const corpus = loadCorpus(corpusPath);
-  const engine = new PolicyEngine(policy);
+  const defaultEngine = new PolicyEngine(policy);
+  const customEngines = new Map<string, PolicyEngine>();
   const replacements = {
     WORKSPACE: process.cwd(),
     TMP: os.tmpdir(),
@@ -78,8 +83,19 @@ export async function runEval(
       actionName: testCase.actionName,
       parameters: interpolate(testCase.parameters, replacements),
       agentId: 'eval-runner',
+      roles: testCase.roles,
       timestamp: new Date(),
     };
+    let engine = defaultEngine;
+    if (testCase.scopes) {
+      const key = JSON.stringify(testCase.scopes);
+      let custom = customEngines.get(key);
+      if (!custom) {
+        custom = new PolicyEngine({ scopes: testCase.scopes });
+        customEngines.set(key, custom);
+      }
+      engine = custom;
+    }
     const actual = await engine.evaluate(action);
     if (actual === testCase.expected) {
       result.passed += 1;
