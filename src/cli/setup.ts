@@ -242,3 +242,76 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
 
   return checks;
 }
+
+function readReasonCodes(root: string): string[] {
+  const override = process.env.PERMISCOPE_HOOK_LOG_DIR;
+  const dir = override
+    ? path.isAbsolute(override)
+      ? override
+      : path.resolve(root, override)
+    : path.join(root, '.permiscope', 'logs', 'hooks');
+  if (!fs.existsSync(dir)) return [];
+
+  const codes: string[] = [];
+  for (const name of fs.readdirSync(dir).filter((entry) => entry.endsWith('.jsonl'))) {
+    const content = fs.readFileSync(path.join(dir, name), 'utf-8');
+    for (const line of content.split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const value = JSON.parse(line) as { reasonCode?: unknown };
+        if (typeof value.reasonCode === 'string' && /^[A-Z0-9_]+$/.test(value.reasonCode)) {
+          codes.push(value.reasonCode);
+        }
+      } catch {
+        // Malformed lines are ignored; the report must not echo raw content.
+      }
+    }
+  }
+  return [...new Set(codes)].slice(-5);
+}
+
+/** Redacted diagnostics the user can paste into a GitHub issue. */
+export function buildReport(root: string, host: Host | null): string {
+  const packagePath = path.resolve(__dirname, '../../package.json');
+  let version = 'unknown';
+  try {
+    version =
+      (JSON.parse(fs.readFileSync(packagePath, 'utf-8')) as { version?: string }).version ??
+      'unknown';
+  } catch {
+    // The report must still work when package metadata is unavailable.
+  }
+
+  const checks = runDoctor(root, host);
+  const policyFile = path.join(root, '.permiscope', 'policy.json');
+  let policyScopes = 'default';
+  if (fs.existsSync(policyFile)) {
+    try {
+      policyScopes = String(loadPolicyFile(policyFile, { baseDir: root }).policy.scopes.length);
+    } catch {
+      policyScopes = 'invalid';
+    }
+  }
+
+  const lines = [
+    '## Permiscope diagnostics',
+    '',
+    `- version: ${version}`,
+    `- node: ${process.versions.node}`,
+    `- os: ${process.platform} ${process.arch}`,
+    `- host: ${host ?? 'not detected'}`,
+    `- policy scopes: ${policyScopes}`,
+    `- telemetry opt-in: ${process.env.PERMISCOPE_TELEMETRY === '1' && !!process.env.PERMISCOPE_TELEMETRY_URL}`,
+    '',
+    '### Checks',
+    '',
+    ...checks.map((check) => `- ${check.name}: ${check.status}`),
+    '',
+    '### Recent reason codes',
+    '',
+    ...readReasonCodes(root).map((code) => `- ${code}`),
+    '',
+    'Review this report before sharing. It omits commands, paths, policy contents and tokens.',
+  ];
+  return `${lines.join('\n')}\n`;
+}

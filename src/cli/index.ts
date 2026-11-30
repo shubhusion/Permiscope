@@ -198,11 +198,15 @@ async function main() {
   }
 
   if (args[0] === 'init' || args[0] === 'doctor') {
-    const { detectHost, planInit, applyInit, runDoctor } = await import('./setup');
+    const { detectHost, planInit, applyInit, runDoctor, buildReport } = await import('./setup');
     const hostFlag = args.find((arg) => arg.startsWith('--host='))?.slice('--host='.length);
     const host = detectHost(process.cwd(), hostFlag);
 
     if (args[0] === 'doctor') {
+      if (args.includes('--report')) {
+        process.stdout.write(buildReport(process.cwd(), host));
+        return;
+      }
       const checks = runDoctor(process.cwd(), host);
       for (const check of checks) {
         const mark = check.status === 'ok' ? 'ok' : check.status === 'warn' ? 'warn' : 'FAIL';
@@ -376,7 +380,7 @@ async function main() {
     console.log('Example: permiscope run_command "echo hello"');
     console.log('         permiscope read_file "C:/Safe/data.txt"');
     console.log('         permiscope init [--host=claude|cursor|codex|opencode] [--yes]');
-    console.log('         permiscope doctor [--host=...]');
+    console.log('         permiscope doctor [--host=...] [--report]  (redacted issue diagnostics)');
     console.log('         permiscope eval [cases.json]');
     console.log(
       '         permiscope hook [cursor|codex]  (hook JSON on stdin; default: Claude Code)',
