@@ -50,6 +50,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Security policy](../SECURITY.md) — supported versions and private reporting
 - [Architecture decisions](./adr/README.md) — why the design is the way it is
 - [Feedback and support](./feedback.md) — where to report bugs, ask questions and redact data
+- [Telemetry](./telemetry.md) — what is sent, how to opt in and how to opt out
 - [Roadmap](../ROADMAP.md) and [CHANGELOG](../CHANGELOG.md) — shipped and planned work
 
 ## Launch material

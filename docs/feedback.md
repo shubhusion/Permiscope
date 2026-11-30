@@ -33,6 +33,6 @@ your own reproduction, use placeholder values.
 ## How feedback is used
 
 Issues and discussions are public and triaged in the open. Anonymous opt-in telemetry is a
-separate, aggregate signal described in the telemetry documentation; the two are not joined.
+separate, aggregate signal described in [telemetry.md](./telemetry.md); the two are not joined.
 If you ran the five-developer trial, use the recording sheet in
 [the trial plan](./validation/trial-plan.md) and include verbatim quotes where possible.
