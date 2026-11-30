@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Human-facing CLI failures now point to a generic issue URL and `permiscope doctor --report`; hook stdout remains machine-readable JSON (#209).
 - `permiscope doctor --report` produces a redacted diagnostics bundle for bug reports: versions, detected host, check statuses and reason codes, with no commands, paths, policy contents or tokens (#208).
 - Discoverable feedback channels: GitHub Discussions is enabled, issue templates link to it, `docs/feedback.md` explains what to include and redact, and README/docs/landing link to it (#207).
 - Reproducible red-team gate (`npm run redteam`) reporting attack success and false-positive rates, scope-precedence eval cases (corpus v1.2.0, 62/62), archived A/B/C results with a replay procedure, a five-developer trial plan and a documentation site outline. See [ADR-0035](./docs/adr/0035-redteam-gate.md) (#197, closes #137).

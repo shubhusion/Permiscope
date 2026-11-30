@@ -5,6 +5,7 @@ import { createAgent } from '../index';
 import { AuditLogger } from '../logging/AuditLogger';
 import { resolvePolicy } from '../policy/loadPolicy';
 import { Policy } from '../core/types';
+import { reportHint } from './hints';
 
 /**
  * Verification is read-only: never construct a logger against a path that does
@@ -212,7 +213,10 @@ async function main() {
         const mark = check.status === 'ok' ? 'ok' : check.status === 'warn' ? 'warn' : 'FAIL';
         console.log(`  ${mark}  ${check.name}: ${check.detail}`);
       }
-      process.exit(checks.some((check) => check.status === 'fail') ? 1 : 0);
+      if (checks.some((check) => check.status === 'fail')) {
+        console.error(`\n${reportHint()}`);
+        process.exit(1);
+      }
       return;
     }
 
@@ -250,6 +254,7 @@ async function main() {
       console.log(`Wrote ${plan.file}. Review the diff before committing.`);
     } catch (error) {
       console.error(`❌ ${(error as Error).message}`);
+      console.error(`\n${reportHint()}`);
       process.exit(1);
     }
     return;
@@ -424,8 +429,17 @@ async function main() {
     console.log('\n--- Output ---');
     console.log(result);
     console.log('--------------');
+    if (
+      result &&
+      typeof result === 'object' &&
+      'decision' in result &&
+      (result as { decision?: string }).decision === 'BLOCK'
+    ) {
+      console.log(`\n${reportHint()}`);
+    }
   } catch (error: any) {
     console.error('\n❌ Action failed:', error.message);
+    console.error(`\n${reportHint()}`);
   }
 }
 
