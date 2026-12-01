@@ -10,11 +10,12 @@ host daily; at least one must use Python or MCP rather than TypeScript.
 
 ## Protocol
 
-1. Send the live site URL and ask them to install Permiscope in a small project of their choice.
+1. Send the trial tarball from [trial-brief.md](./trial-brief.md) and the live site URL, and ask
+   them to install Permiscope in a small project of their choice.
 2. Observe silently for 20 minutes. Record where they hesitate, what they copy, and whether they
    open docs. Do not answer questions during the observation.
 3. After 20 minutes, answer questions and record them verbatim.
-4. Ask them to run `npx permiscope@latest --demo` and to govern one real action.
+4. Ask them to run `npx permiscope --demo` from the installed project and to govern one real action.
 5. Ask them to return the next day and govern one more action without help.
 
 ## Recording sheet

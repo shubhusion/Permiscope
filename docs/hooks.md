@@ -15,12 +15,13 @@ payloads and verdicts.
 
 ## One-command setup
 
-Run `permiscope init` in the project root. It detects Claude Code, Cursor, Codex or OpenCode,
-prints the config it proposes and writes it only after confirmation. Pass
-`--host=<name>` when more than one host marker exists, and `--yes` for automation. Existing
+Run `permiscope init` in the project root (**v2.2.0, unreleased**). It detects Claude Code,
+Cursor, Codex or OpenCode, prints the config it proposes and writes it only after confirmation.
+Pass `--host=<name>` when more than one host marker exists, and `--yes` for automation. Existing
 hooks are preserved. Follow with `permiscope doctor` to check Node, policy, signing and host
-wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. See
-[ADR-0032](./adr/0032-cli-host-detection.md) and [feedback](./feedback.md).
+wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. These
+commands are not in npm `2.1.0`. See [ADR-0032](./adr/0032-cli-host-detection.md) and
+[feedback](./feedback.md).
 
 ## Claude Code
 
@@ -264,9 +265,10 @@ security boundary. See [ADR-0025](./adr/0025-opencode-and-kilo-code.md).
 
 ## Shared rules
 
-All hosts and the OpenCode plugin read `.permiscope/policy.json` when it exists (or the file
-named by `PERMISCOPE_POLICY_FILE`), so one checked-in policy can govern every adapter. An
-invalid file fails closed with `POLICY_FILE_INVALID`. See [policy files](./policy-files.md).
+On `main` (**v2.2.0, unreleased**), all hosts and the OpenCode plugin read
+`.permiscope/policy.json` when it exists (or the file named by `PERMISCOPE_POLICY_FILE`), so one
+checked-in policy can govern every adapter. An invalid file fails closed with
+`POLICY_FILE_INVALID`. This is not in npm `2.1.0`. See [policy files](./policy-files.md).
 
 The default policy allows only `echo`, `pwd`, `git status`, `git diff`, `git log`,
 `git show`, `git rev-parse` and `npm test`, and confines file actions to the workspace
