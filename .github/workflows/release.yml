@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   id-token: write # required for npm provenance
 
 jobs:
@@ -53,3 +53,12 @@ jobs:
       # no 2FA prompt. The publisher is scoped to shubhusion/Permiscope:release.yml.
       - name: Publish to npm with provenance
         run: npm publish --provenance --access public
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF#refs/tags/v}"
+          NOTES=$(sed -n "/^## \[$TAG\]/,/^## \[/p" CHANGELOG.md | head -n -1)
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "v$TAG" \
+            --notes "$NOTES"
