@@ -1,6 +1,6 @@
 {
   "name": "permiscope",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Governed side effects for cooperative agents: policy, human approval and signed audit evidence.",
   "main": "dist/index.js",
   "bin": {
@@ -28,6 +28,7 @@
     "bench": "ts-node scripts/benchmark.ts",
     "e2e": "ts-node scripts/e2e.ts",
     "smoke:package": "ts-node scripts/smoke-package.ts",
+    "trial:pack": "ts-node scripts/trial-pack.ts",
     "lint": "eslint src web/src plugins/opencode/src scripts",
     "lint:fix": "eslint src web/src plugins/opencode/src scripts --fix",
     "typecheck:plugins": "tsc -p plugins/opencode/tsconfig.json --noEmit",
@@ -68,7 +69,8 @@
     "npm": ">=10"
   },
   "files": [
-    "dist"
+    "dist",
+    "eval/cases.json"
   ],
   "types": "dist/index.d.ts",
   "exports": {

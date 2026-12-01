@@ -62,7 +62,7 @@ The default policy allows `echo`, `pwd`, `git status`, `git diff`, `git log`, `g
 Anything else is blocked or requires approval. See the [policy engine](./docs/policy-engine.md)
 to extend it.
 
-Add per-principal limits when you need them:
+Add per-principal limits when you need them (**v2.2.0, unreleased**):
 
 ```typescript
 const gate = new PermiscopeAdapter({
@@ -98,7 +98,8 @@ See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md#opencode fo
 ```
 
 Prefer doing it yourself? `permiscope init` detects the host, prints the config it would write
-and keeps every existing hook. `permiscope doctor` checks Node, policy, signing and host wiring.
+and keeps every existing hook. `permiscope doctor` checks Node, policy, signing and host wiring
+(**v2.2.0, unreleased**).
 See [ADR-0032](./docs/adr/0032-cli-host-detection.md) for why detection lives in the CLI.
 The guide also includes [manual hook setup](./docs/hooks.md) and
 [copy-paste configs](./examples/README.md).
@@ -113,7 +114,7 @@ The guide also includes [manual hook setup](./docs/hooks.md) and
 | Govern from any language | HTTP sidecar | [Integrations](./docs/integrations.md) |
 | Mediate MCP tool calls | MCP governor | [Integrations](./docs/integrations.md) |
 | Use Python | Stdlib SDK | [Python README](./python/README.md) |
-| Evaluate the security claims | Adversarial corpus | [62/62 eval](#verify-the-claims) |
+| Evaluate the security claims | Adversarial corpus | [62/62 eval](#verify-the-claims) (**v2.2.0, unreleased**) |
 
 Permiscope does not create agents. It wraps frameworks such as LangChain / LangGraph,
 CrewAI, custom loops, scripts and automations.
@@ -156,7 +157,7 @@ Hosts fail closed without credentials. Set these before deploying:
 ## Verify the claims
 
 A versioned corpus of adversarial decisions runs on every CI job:
-**62/62 passing (100%)** for corpus v1.2.0. This is a regression metric over static policy
+**62/62 passing (100%)** for corpus v1.2.0 (**v2.2.0, unreleased**). This is a regression metric over static policy
 decisions, **not** a security proof; it does not execute actions, exercise approvals or
 simulate host bypasses. ADR-0019 records a period when a green corpus missed real bypasses.
 The `npm run redteam` gate reports attack success and false-positive rates over the same
