@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-01
 
 ### Fixed
 
@@ -200,7 +200,8 @@ v1.1.0 fixes (the registry was still serving the vulnerable 1.0.2).
   catch it. (#19)
 - GitHub Pages demo blank page caused by a case-mismatched asset base path. (#24)
 
-[Unreleased]: https://github.com/shubhusion/Permiscope/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/shubhusion/Permiscope/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/shubhusion/Permiscope/releases/tag/v2.2.0
 [2.1.0]: https://github.com/shubhusion/Permiscope/releases/tag/v2.1.0
 [2.0.0]: https://github.com/shubhusion/Permiscope/releases/tag/v2.0.0
 [1.2.0]: https://github.com/shubhusion/Permiscope/releases/tag/v1.2.0

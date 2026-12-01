@@ -46,3 +46,14 @@ Cloudflare Pages is also supported manually:
 
 Never deploy live mode publicly: it would expose approval parameters without TLS and
 requires a token plus authenticated access.
+
+## Optional funnel analytics
+
+The landing page can emit opt-in funnel events (install/demo/prompt copy, console open,
+GitHub click) through `web/src/analytics.ts`. Nothing is sent unless a deployment sets
+`VITE_ANALYTICS_URL` to a POST endpoint you control; the npm package itself never phones
+home and no third-party analytics is bundled. The payload is a fixed
+`{ event, page }` object with no identifiers. Because the public site is static
+(GitHub Pages), the endpoint must be supplied by the deployer — leave `VITE_ANALYTICS_URL`
+unset to keep the site fully passive. See [ADR-0036](./adr/0036-opt-in-telemetry.md) for the
+separate, opt-in CLI telemetry.
