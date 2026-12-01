@@ -24,6 +24,8 @@ jobs:
       - name: Build package
         run: python -m build --sdist --wheel python
       - name: Verify package
-        run: twine check dist/*
+        run: twine check python/dist/*
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: python/dist
