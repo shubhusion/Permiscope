@@ -11,9 +11,7 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/README.md
 
 Start with the [README](../README.md) for the pitch, quick start and security configuration. This index groups the detailed guides by what you are trying to do.
 
-> **Release status:** npm `latest` is 2.1.0. Guides and commands marked **v2.2.0 (unreleased)**
-> describe work on `main` that is not in the published package. Check
-> [CHANGELOG.md](../CHANGELOG.md) before relying on them with `permiscope@latest`.
+> **Release status:** npm `latest` is 2.2.0. See [CHANGELOG.md](../CHANGELOG.md) for what changed.
 
 ## Start here
 
@@ -21,6 +19,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Core concepts](./core-concepts.md) — actions, scopes, decisions and approvals
 - [Security model](./security-model.md) — threat model and fail-closed behavior
 - [Limitations](./limitations.md) — what Permiscope does **not** protect
+- [Positioning](./positioning.md) — how it compares to native host permissions and sandboxes
 - [FAQ](./faq.md) — common questions and troubleshooting
 - [Architecture](./architecture.md) and [architecture post](./architecture-post.md) — design and tradeoffs
 
@@ -69,7 +68,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 
 ## Launch material
 
-- [v2.1.0 launch post](./launch-post.md) — announcement draft with positioning and links
+- [Launch post](./launch-post.md) — announcement with positioning and links
 - [Worked examples](../examples/README.md) — copy-pasteable hook configs
 
 ---
@@ -2367,6 +2366,17 @@ Cloudflare Pages is also supported manually:
 Never deploy live mode publicly: it would expose approval parameters without TLS and
 requires a token plus authenticated access.
 
+## Optional funnel analytics
+
+The landing page can emit opt-in funnel events (install/demo/prompt copy, console open,
+GitHub click) through `web/src/analytics.ts`. Nothing is sent unless a deployment sets
+`VITE_ANALYTICS_URL` to a POST endpoint you control; the npm package itself never phones
+home and no third-party analytics is bundled. The payload is a fixed
+`{ event, page }` object with no identifiers. Because the public site is static
+(GitHub Pages), the endpoint must be supplied by the deployer — leave `VITE_ANALYTICS_URL`
+unset to keep the site fully passive. See [ADR-0036](./adr/0036-opt-in-telemetry.md) for the
+separate, opt-in CLI telemetry.
+
 ---
 
 ## Concurrency Model
@@ -3104,13 +3114,13 @@ recorded as `SHADOW_BLOCK`; no executor runs.
 
 ---
 
-## Announcing Permiscope 2.1.0
+## Announcing Permiscope 2.2.0
 Source: https://github.com/shubhusion/Permiscope/blob/main/docs/launch-post.md
 
-# Announcing Permiscope 2.1.0
+# Announcing Permiscope 2.2.0
 
-> This is a historical announcement for v2.1.0. Later releases may change the features
-> described here; see [CHANGELOG.md](../CHANGELOG.md) for current behaviour.
+> This is the announcement for v2.2.0. See [CHANGELOG.md](../CHANGELOG.md) for the full list
+> and [migration.md](./migration.md) if you are coming from 1.x.
 
 ## The problem
 
@@ -3123,19 +3133,29 @@ Permiscope is a small layer that mediates those actions. It is **cooperative gov
 not a sandbox**: anything that bypasses the gateway is outside its boundary. For
 adversarial code, use containers, VMs or gVisor.
 
-## What 2.1.0 adds
+## What 2.2.0 adds
 
-Version 2.0.0 tightened the defaults: a default executable allowlist, fail-closed host
-credentials, single-use approvals and an honest public demo. Version 2.1.0 brings native
-hooks to three agent hosts:
+Version 2.1.0 brought native hooks to Claude Code, Cursor and Codex. Version 2.2.0 makes
+the same policy, approvals and evidence work everywhere, with less setup:
 
-- `permiscope hook` — Claude Code `PreToolUse`
-- `permiscope hook cursor` — Cursor shell, file and MCP hooks
-- `permiscope hook codex` — Codex `PreToolUse` and `PermissionRequest`
-
-All three use one shared policy evaluator and the same deny-by-default rule. No payload
-auto-detection: an unrecognized shape never becomes an implicit allow. Setup snippets
-are in [docs/hooks.md](./hooks.md) and [examples/](../examples/README.md).
+- **One shared policy file.** A single `.permiscope/policy.json` is now understood by the
+  hooks, the OpenCode plugin, the HTTP sidecar, `PermiscopeAdapter` and the MCP governor,
+  with `extend`/`replace` by stable scope id and `permiscope policy show`/`validate`.
+  See [ADR-0027](./adr/0027-shared-policy-file.md).
+- **Signed hook decision records.** Every Claude Code, Cursor, Codex and OpenCode verdict is
+  hash-chained and HMAC-signed when `PERMISCOPE_AUDIT_SECRET` is set, stored per project in
+  `.permiscope/logs/hooks`, with `permiscope audit show` for inspection. See
+  [ADR-0026](./adr/0026-hook-decision-records.md).
+- **OpenCode plugin and approval modes.** Install `permiscope-opencode-plugin` and choose
+  `deny` (default), `ask` or `passthrough`. See [ADR-0028](./adr/0028-approval-modes.md).
+- **One-command setup and diagnostics.** `permiscope init` detects your host and prints a
+  reviewable config diff; `permiscope doctor` checks Node, package, policy, signing and host
+  wiring, and `doctor --report` emits a redacted bundle for bug reports. See
+  [ADR-0032](./adr/0032-cli-host-detection.md).
+- **Per-principal budgets through the adapter.** `PermiscopeAdapter` now exposes `budget`,
+  `budgetStore` and `budgetTracker` for call/spend caps.
+- **Generated API reference and agent-readable docs.** A TypeDoc API at `/api/` plus
+  `llms.txt`/`llms-full.txt`, regenerated in CI.
 
 ## How it works
 
@@ -3156,14 +3176,18 @@ MCP tool wrapper and the native hooks. The default policy allows only a small se
 commands; everything else is denied or requires approval.
 
 ```bash
-npm install permiscope@2.1.0
+npm install permiscope@2.2.0
 ```
 
 ## Evidence, not claims
 
-- A versioned [adversarial corpus](../eval/cases.json) runs in CI: **56/56 passing**.
-- The public [console](https://shubhusion.github.io/Permiscope/#/console/overview) reads
-  its numbers from generated fixtures, not hard-coded values.
+- A versioned [adversarial corpus](../eval/cases.json) runs in CI: **62/62 passing**
+  (corpus v1.2.0). This is a regression metric over static policy decisions, not a security
+  proof; see [ADR-0019](./adr/0019-default-command-allowlist.md).
+- The `npm run redteam` gate reports attack success and false-positive rates over the same
+  corpus. See [ADR-0035](./adr/0035-redteam-gate.md).
+- The public [console](https://shubhusion.github.io/Permiscope/#/console/overview) reads its
+  numbers from generated fixtures, not hard-coded values.
 - npm releases use Trusted Publishing with provenance and a Sigstore attestation.
 
 ## What it does not do
@@ -3171,7 +3195,8 @@ npm install permiscope@2.1.0
 - It is not a sandbox and does not intercept direct `fs` calls or processes spawned
   outside the gateway.
 - It does not detect prompt injection or act as an OAuth provider.
-- Hooks only return decisions; they do not execute actions or write signed audit records.
+- Hooks return decisions and write signed decision records; they do not execute actions or
+  write execution results.
 - By default it is single-machine; multi-host audit and distributed state are roadmap items.
 
 See [limitations](./limitations.md) and [security model](./security-model.md).
@@ -3187,7 +3212,8 @@ This is an MIT-licensed open-source project and the first contribution path is s
   [npm](https://www.npmjs.com/package/permiscope)
 
 If you build agents that take real actions, try the gate, run the eval corpus and tell us
-what your policy needs.
+what your policy needs. We are also running a short [five-developer trial](./validation/trial-plan.md)
+to learn where setup breaks down.
 
 ---
 
@@ -3261,6 +3287,80 @@ See [approval modes](./hooks.md#approval-modes) and [ADR-0028](./adr/0028-approv
 Claude Code, Cursor and Codex use the command hooks documented in [hooks.md](./hooks.md). Kilo Code only supports advisory instructions — see the [Kilo Code section](./hooks.md#kilo-code-advisory-only).
 
 Hooks write [signed decision records](./hook-decisions.md) but not execution results. Use `ExecutionGateway`, the sidecar or the MCP wrapper when you need evidence of execution itself.
+
+---
+
+## Positioning
+Source: https://github.com/shubhusion/Permiscope/blob/main/docs/positioning.md
+
+# Positioning
+
+Where Permiscope fits, and where it deliberately does not. This page is the honest version
+of the pitch: it names the alternatives, the wedge and the boundary.
+
+## What Permiscope is
+
+A small governance layer between an agent and the real world. It checks every command, file
+write and API call against one policy, pauses sensitive actions for a human, and records
+hash-linked, optionally signed evidence of what happened. One policy engine powers the
+TypeScript adapter, the HTTP sidecar, the MCP wrapper and the native hooks for Claude Code,
+Cursor, Codex and OpenCode.
+
+It is **cooperative governance, not a sandbox** ([ADR-0001](./adr/0001-cooperative-governance-boundary.md)).
+It governs actions routed through its API; it cannot stop direct `fs` calls or processes
+spawned outside the gateway.
+
+## The wedge
+
+- **One policy, every host.** The same `.permiscope/policy.json` and the same evaluator run
+  in the adapter, sidecar, MCP wrapper and native hooks. No per-host policy logic.
+- **Evidence, not a screenshot.** Intent and result records are hash-linked and HMAC-signed
+  when a key is configured, with segment heads that make tail truncation visible.
+- **Single-use, identity-bound approvals.** A grant authorizes one action and expires, so
+  consent cannot be replayed across a thousand calls.
+- **Fail closed by default.** A skipped rule, missing key or unwritable audit log is a deny,
+  not an allow.
+
+## How it compares
+
+### vs native host permission modes
+
+Claude Code, Cursor, Codex and OpenCode ship their own permission prompts. Those are
+per-host and focused on the tool call in front of them. Permiscope is host-agnostic: one
+policy and one signed evidence trail across all of them, plus budgets and postconditions.
+Use native prompts for the in-the-moment "allow this?" and Permiscope when you need the
+same rule and the same audit record everywhere.
+
+### vs containers, VMs and gVisor
+
+Sandboxes contain adversarial code. Permiscope does not: it mediates cooperative agents that
+route actions through a gateway. The two are complementary — run untrusted code in a
+sandbox and govern the actions your own agent takes through Permiscope. If your threat model
+is "the agent itself is hostile and will bypass me", use a sandbox; Permiscope is not that.
+
+### vs "just be careful" / prompt-only guardrails
+
+Prompt instructions are advisory and non-deterministic. Permiscope is a deterministic gate
+with a deny-by-default policy and a verifiable record. It does not detect prompt injection
+and is not an OAuth provider; it enforces the policy you configure.
+
+## When to choose Permiscope
+
+- You run coding agents (Claude Code, Cursor, Codex, OpenCode) and want one policy and one
+  audit trail across all of them.
+- You build agent loops or automations and need least privilege, human approval and signed
+  evidence in the same place.
+- You need to prove what an agent did, not just assert it.
+
+## When not to
+
+- You need to contain actively hostile code — use containers, VMs or gVisor.
+- You need prompt-injection detection or an identity/OAuth provider — Permiscope is neither.
+- You need multi-host distributed audit today — it is single-machine by default and
+  multi-host collection is a roadmap item.
+
+See [limitations](./limitations.md) and [security model](./security-model.md) for the full
+boundary.
 
 ---
 
@@ -3600,8 +3700,8 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/validation/trial
 
 # Five-developer trial plan
 
-Purpose: decide whether to keep building Permiscope as a product. Run this after the v2.2.0
-tooling is merged. Do not publish a release before the decision.
+Purpose: decide whether to keep building Permiscope as a product. Run this against the
+published `permiscope@2.2.0` release.
 
 ## Participants
 

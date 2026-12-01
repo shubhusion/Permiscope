@@ -361,6 +361,33 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="demo" id="demo" aria-label="Permiscope demo recording">
+          <div className="section-head">
+            <p className="eyebrow">SEE IT RUN</p>
+            <h2>Watch the gate decide.</h2>
+            <p>
+              A short, silent recording: one allowed command, one blocked command, and one governed
+              action with a signed record.
+            </p>
+          </div>
+          <div className="demo-frame">
+            <video
+              className="demo-video"
+              controls
+              playsInline
+              preload="none"
+              poster={`${import.meta.env.BASE_URL}banner.png`}
+            >
+              <source
+                src={`${import.meta.env.BASE_URL}demo/permiscope-demo.mp4`}
+                type="video/mp4"
+              />
+              Your browser cannot play this recording.{' '}
+              <a href={START}>Read the 60-second setup guide instead</a>.
+            </video>
+          </div>
+        </section>
+
         <div className="logo-strip" aria-label="Works with Claude Code, Cursor, Codex and OpenCode">
           <span className="logo-strip-label">WORKS WITH</span>
           {HOSTS.map((host) => (

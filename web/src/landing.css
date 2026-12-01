@@ -329,6 +329,29 @@
 .steps code { display: block; margin: var(--space-3) 0 var(--space-2); color: var(--cyan); font-size: var(--text-xs); }
 .steps p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 
+.demo {
+  padding: clamp(48px, 6vw, 80px) var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: rgba(9, 14, 17, 0.6);
+  text-align: center;
+}
+
+.demo-frame {
+  width: min(100%, 860px);
+  margin: 0 auto;
+  border: 1px solid var(--line-bright);
+  background: var(--bg);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.demo-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg);
+}
+
 .logo-strip {
   display: flex;
   flex-wrap: wrap;

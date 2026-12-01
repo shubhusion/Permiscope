@@ -15,11 +15,8 @@ command, file write and API call against policy, pauses sensitive actions for a 
 records signed evidence of what happened. It is **cooperative governance, not a sandbox** —
 see the [trust boundary](#trust-boundary) below.
 
-> **Release status:** npm `latest` is **2.1.0**. Items marked **v2.2.0 (unreleased)** are on
-> `main` only and are not in the published package: shared policy files, signed hook decision
-> records, `permiscope policy show`, `permiscope audit show`, OpenCode approval modes and the
-> hook-log environment variables. Do not rely on them with `permiscope@latest`; see
-> [release procedure](./docs/releases.md#normal-release) before publishing.
+> **Release status:** npm `latest` is **2.2.0**. See [CHANGELOG.md](./CHANGELOG.md) for what
+> changed and the [release procedure](./docs/releases.md#normal-release) for how it ships.
 
 ## Try it in 60 seconds
 
@@ -62,7 +59,7 @@ The default policy allows `echo`, `pwd`, `git status`, `git diff`, `git log`, `g
 Anything else is blocked or requires approval. See the [policy engine](./docs/policy-engine.md)
 to extend it.
 
-Add per-principal limits when you need them (**v2.2.0, unreleased**):
+Add per-principal limits when you need them:
 
 ```typescript
 const gate = new PermiscopeAdapter({
@@ -98,8 +95,7 @@ See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md#opencode fo
 ```
 
 Prefer doing it yourself? `permiscope init` detects the host, prints the config it would write
-and keeps every existing hook. `permiscope doctor` checks Node, policy, signing and host wiring
-(**v2.2.0, unreleased**).
+and keeps every existing hook. `permiscope doctor` checks Node, policy, signing and host wiring.
 See [ADR-0032](./docs/adr/0032-cli-host-detection.md) for why detection lives in the CLI.
 The guide also includes [manual hook setup](./docs/hooks.md) and
 [copy-paste configs](./examples/README.md).
@@ -114,7 +110,7 @@ The guide also includes [manual hook setup](./docs/hooks.md) and
 | Govern from any language | HTTP sidecar | [Integrations](./docs/integrations.md) |
 | Mediate MCP tool calls | MCP governor | [Integrations](./docs/integrations.md) |
 | Use Python | Stdlib SDK | [Python README](./python/README.md) |
-| Evaluate the security claims | Adversarial corpus | [62/62 eval](#verify-the-claims) (**v2.2.0, unreleased**) |
+| Evaluate the security claims | Adversarial corpus | [62/62 eval](#verify-the-claims) |
 
 Permiscope does not create agents. It wraps frameworks such as LangChain / LangGraph,
 CrewAI, custom loops, scripts and automations.
@@ -146,18 +142,18 @@ Hosts fail closed without credentials. Set these before deploying:
 | `PERMISCOPE_DASHBOARD_TOKEN` | **High** | Bearer token for every dashboard API route; requests are rejected without it. |
 | `PERMISCOPE_SIDECAR_TOKEN` | **High** | Bearer token required by the HTTP sidecar. |
 | `PERMISCOPE_STRICT_LOGGING` | Medium | Set `true` to block actions when the audit log cannot be written. Hosts enable this. |
-| `PERMISCOPE_POLICY_FILE` | Medium | Override `.permiscope/policy.json` with a shared declarative policy file. **v2.2.0 (unreleased)** |
-| `PERMISCOPE_APPROVAL_MODE` | Medium | OpenCode approval mode: `deny` (default), `ask` or `passthrough`. **v2.2.0 (unreleased)** |
-| `PERMISCOPE_HOOK_LOG_DIR` | Medium | Override the per-project hook decision log directory. **v2.2.0 (unreleased)** |
-| `PERMISCOPE_HOOK_LOG` | Medium | Set `off` to disable hook decision records entirely. **v2.2.0 (unreleased)** |
-| `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Medium | Set `true` to require a signing key for hook decision records. **v2.2.0 (unreleased)** |
+| `PERMISCOPE_POLICY_FILE` | Medium | Override `.permiscope/policy.json` with a shared declarative policy file. |
+| `PERMISCOPE_APPROVAL_MODE` | Medium | OpenCode approval mode: `deny` (default), `ask` or `passthrough`. |
+| `PERMISCOPE_HOOK_LOG_DIR` | Medium | Override the per-project hook decision log directory. |
+| `PERMISCOPE_HOOK_LOG` | Medium | Set `off` to disable hook decision records entirely. |
+| `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Medium | Set `true` to require a signing key for hook decision records. |
 | `PERMISCOPE_DASHBOARD_ALLOW_ANONYMOUS` | Dev only | Explicit opt-out of dashboard authentication. |
 | `PERMISCOPE_ALLOW_UNSIGNED_AUDIT` | Dev only | Opt out of the host signing requirement; strict logging stays on. |
 
 ## Verify the claims
 
 A versioned corpus of adversarial decisions runs on every CI job:
-**62/62 passing (100%)** for corpus v1.2.0 (**v2.2.0, unreleased**). This is a regression metric over static policy
+**62/62 passing (100%)** for corpus v1.2.0. This is a regression metric over static policy
 decisions, **not** a security proof; it does not execute actions, exercise approvals or
 simulate host bypasses. ADR-0019 records a period when a green corpus missed real bypasses.
 The `npm run redteam` gate reports attack success and false-positive rates over the same
@@ -179,8 +175,8 @@ permiscope run_command "echo hello"   # ALLOW
 permiscope run_command "rm -rf /"     # BLOCK
 permiscope hook cursor                # reads Cursor hook JSON on stdin
 permiscope verify ./logs/audit.log    # read-only chain verification
-permiscope audit show .permiscope/logs/hooks  # v2.2.0 (unreleased): inspect hook decisions
-permiscope policy show                 # v2.2.0 (unreleased): inspect the effective policy
+permiscope audit show .permiscope/logs/hooks  # v2.2.0: inspect hook decisions
+permiscope policy show                 # v2.2.0: inspect the effective policy
 ```
 
 Run the local console with `npm run dev:dashboard` and `npm run dev:web`, then open
@@ -217,12 +213,12 @@ See [limitations](./docs/limitations.md) and the [security model](./docs/securit
 Start with the [documentation index](./docs/README.md).
 
 - [Getting started](./docs/getting-started.md) — first governed action and troubleshooting
-- [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup and OpenCode approval modes (**v2.2.0 unreleased**)
-- [Policy engine](./docs/policy-engine.md), [shared policy files](./docs/policy-files.md) (**v2.2.0 unreleased**) and [approvals](./docs/approvals-workflow.md)
-- [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md) (**v2.2.0 unreleased**) and [security model](./docs/security-model.md)
+- [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup and OpenCode approval modes 
+- [Policy engine](./docs/policy-engine.md), [shared policy files](./docs/policy-files.md)  and [approvals](./docs/approvals-workflow.md)
+- [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md)  and [security model](./docs/security-model.md)
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)
-- [API reference](https://shubhusion.github.io/Permiscope/api/) - generated TypeDoc reference for the public API (**v2.2.0 unreleased**)
-- [llms.txt](./llms.txt) and [llms-full.txt](./llms-full.txt) - agent-readable docs index (v2.1 convention, not a standard) (**v2.2.0 unreleased**)
+- [API reference](https://shubhusion.github.io/Permiscope/api/) - generated TypeDoc reference for the public API 
+- [llms.txt](./llms.txt) and [llms-full.txt](./llms-full.txt) - agent-readable docs index (v2.1 convention, not a standard) 
 - [Migration guide](./docs/migration.md) and [release procedure](./docs/releases.md)
 - [Feedback and support](./docs/feedback.md) — bug reports, questions and what to redact
 - [Telemetry](./docs/telemetry.md) — optional, anonymous and disabled by default

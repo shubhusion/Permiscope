@@ -2,9 +2,7 @@
 
 Start with the [README](../README.md) for the pitch, quick start and security configuration. This index groups the detailed guides by what you are trying to do.
 
-> **Release status:** npm `latest` is 2.1.0. Guides and commands marked **v2.2.0 (unreleased)**
-> describe work on `main` that is not in the published package. Check
-> [CHANGELOG.md](../CHANGELOG.md) before relying on them with `permiscope@latest`.
+> **Release status:** npm `latest` is 2.2.0. See [CHANGELOG.md](../CHANGELOG.md) for what changed.
 
 ## Start here
 
@@ -12,6 +10,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Core concepts](./core-concepts.md) — actions, scopes, decisions and approvals
 - [Security model](./security-model.md) — threat model and fail-closed behavior
 - [Limitations](./limitations.md) — what Permiscope does **not** protect
+- [Positioning](./positioning.md) — how it compares to native host permissions and sandboxes
 - [FAQ](./faq.md) — common questions and troubleshooting
 - [Architecture](./architecture.md) and [architecture post](./architecture-post.md) — design and tradeoffs
 
@@ -60,5 +59,5 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 
 ## Launch material
 
-- [v2.1.0 launch post](./launch-post.md) — announcement draft with positioning and links
+- [Launch post](./launch-post.md) — announcement with positioning and links
 - [Worked examples](../examples/README.md) — copy-pasteable hook configs
