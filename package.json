@@ -24,7 +24,6 @@
     "dev:web": "vite",
     "docs:api": "typedoc",
     "docs:llms": "ts-node scripts/generate-llms.ts",
-    "docs:site": "vitepress build docs-site",
     "build:web": "vite build",
     "typecheck:web": "tsc -p web/tsconfig.json --noEmit",
     "fixture:web": "ts-node scripts/generate-demo-fixture.ts",
@@ -126,7 +125,6 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "jest": "^30.5.2",
-    "pagefind": "^1.6.0",
     "prettier": "^3.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -135,7 +133,6 @@
     "ts-node": "^10.9.2",
     "typedoc": "0.28.20",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "^8.4.0",
-    "vitepress": "^1.6.4"
+    "vite": "^8.4.0"
   }
 }
