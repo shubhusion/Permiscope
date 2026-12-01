@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Updated the transitive `cross-spawn` dependency to 7.1.2 to address GHSA-ghv9-86vm-4v8m, a command-injection issue on Windows (#215).
 - The published package now includes `eval/cases.json`, so `permiscope eval` works from an installed tarball instead of failing with a missing-file error (#215).
 - Declarative policy files can no longer silently drop the `run_command` allowlist; an explicit `allowUnrestrictedCommands: true` opt-in is required. Blocked-command regex validation now rejects nested ambiguous alternations and other unsafe constructs. See [ADR-0031](./docs/adr/0031-explicit-unrestricted-commands.md) (#193).
 - Approval grants are now checked and consumed atomically, so two concurrent identical actions cannot execute on one human decision. Chain verification fails closed when the audit log is missing, and docs no longer imply that `intentHash` is independently verifiable (#192).
