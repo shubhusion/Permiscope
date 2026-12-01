@@ -35,6 +35,13 @@ Follow [ADR-0018](./docs/adr/0018-branching-and-release-model.md) (GitHub Flow).
 - Patch an older minor only after changing the support policy in `SECURITY.md`; then cut
   `hotfix/vX.Y.Z` from the published tag and merge the fix back to `main`.
 
+## Documentation tooling
+
+- `npm run docs:api` regenerates the TypeDoc reference in `web/public/api`.
+- `npm run docs:llms` regenerates `llms.txt`, `llms-full.txt` and the `web/public/` copies.
+- Run both when the public API or `docs/` changes, and commit the generated files. CI fails
+  when they drift.
+
 ## Verification gates
 
 Run before asking for review:

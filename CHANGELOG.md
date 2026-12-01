@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Low-cost docs tooling: a generated TypeDoc API reference served at `/api/`, deterministic `llms.txt`/`llms-full.txt` at the repository root and in the web build, a Reference group in the docs index, and a CI drift check. The generator discovers every page under `docs/` and uses absolute GitHub URLs so the same file works from the repository and the site. No docs framework was adopted; ADR-0029 still governs site styling (#216).
 - Trial readiness: `npm run trial:pack` builds and verifies the 2.2.0 tarball in a clean sandbox (demo, `init`, `doctor --report` and the eval corpus), then leaves `dist/trial/permiscope-2.2.0.tgz` for the five-developer trial. [The trial brief](./docs/validation/trial-brief.md) documents the tarball install; the trial plan no longer assumes the npm `latest` release (#215).
 - Opt-in anonymous telemetry: no request or local ID unless `PERMISCOPE_TELEMETRY=1` and `PERMISCOPE_TELEMETRY_URL` are both set, with a fixed aggregate payload, a 2-second timeout and a public disclosure. Website claim qualified to "no phone-home by default". See [ADR-0036](./docs/adr/0036-opt-in-telemetry.md) (#210).
 - Human-facing CLI failures now point to a generic issue URL and `permiscope doctor --report`; hook stdout remains machine-readable JSON (#209).

@@ -10,6 +10,8 @@ const REPO = 'https://github.com/shubhusion/Permiscope';
 const NPM = 'https://www.npmjs.com/package/permiscope';
 const CONSOLE = '#/console/overview';
 const DOCS = `${REPO}/blob/main/docs/README.md`;
+const API = 'https://shubhusion.github.io/Permiscope/api/';
+const LLMS = 'https://shubhusion.github.io/Permiscope/llms.txt';
 const START = `${REPO}/blob/main/docs/getting-started.md`;
 const HOOKS = `${REPO}/blob/main/docs/hooks.md`;
 const FEEDBACK = `${REPO}/blob/main/docs/feedback.md`;
@@ -620,6 +622,14 @@ export default function Landing() {
           {' · '}
           <a href={DOCS} target="_blank" rel="noreferrer">
             Docs
+          </a>
+          {' · '}
+          <a href={API} target="_blank" rel="noreferrer">
+            API
+          </a>
+          {' · '}
+          <a href={LLMS} target="_blank" rel="noreferrer">
+            llms.txt
           </a>
           {' · '}
           <a href={FEEDBACK} target="_blank" rel="noreferrer">
