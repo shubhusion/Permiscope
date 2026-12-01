@@ -25,6 +25,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run fixture:web
+      - run: npm run docs:api
       - run: npm run build:web
         env:
           VITE_BASE: ./
@@ -49,3 +50,5 @@ jobs:
           curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL" -o /tmp/index.html
           grep -q './assets/' /tmp/index.html
           curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/fixtures/demo.json" > /dev/null
+          curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/llms.txt" | grep -q 'emerging convention, not a standard'
+          curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/api/" | grep -q 'Permiscope'

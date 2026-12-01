@@ -41,6 +41,12 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Migration guide](./migration.md) — upgrading and compatibility policy
 - [Release procedure](./releases.md) — branching, tagging and publishing
 
+## Reference
+
+- [API reference](https://shubhusion.github.io/Permiscope/api/) — generated TypeDoc reference for the public TypeScript API
+- [llms.txt](https://shubhusion.github.io/Permiscope/llms.txt) and [llms-full.txt](https://shubhusion.github.io/Permiscope/llms-full.txt) — agent-readable docs; the format is a convention, not a standard
+- [Architecture decisions](./adr/README.md) — why the design is the way it is
+
 ## Contribute
 
 - [AGENTS.md](../AGENTS.md) — repository working rules
@@ -48,7 +54,6 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [MAINTAINING.md](../MAINTAINING.md) — reviewer and release checklist
 - [Code of Conduct](../CODE_OF_CONDUCT.md) — community expectations
 - [Security policy](../SECURITY.md) — supported versions and private reporting
-- [Architecture decisions](./adr/README.md) — why the design is the way it is
 - [Feedback and support](./feedback.md) — where to report bugs, ask questions and redact data
 - [Telemetry](./telemetry.md) — what is sent, how to opt in and how to opt out
 - [Roadmap](../ROADMAP.md) and [CHANGELOG](../CHANGELOG.md) — shipped and planned work

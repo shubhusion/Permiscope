@@ -26,6 +26,16 @@ jobs:
     - run: npm ci
     - run: npm audit --audit-level=high
     - run: npm run build
+    - run: npm run docs:api
+    - run: npm run docs:llms
+    - name: Generated docs are up to date
+      shell: bash
+      run: |
+        if [ -n "$(git status --porcelain -- llms.txt llms-full.txt web/public/llms.txt web/public/llms-full.txt web/public/api)" ]; then
+          git status --short -- llms.txt llms-full.txt web/public/llms.txt web/public/llms-full.txt web/public/api
+          echo "Generated docs are stale. Run 'npm run docs:api && npm run docs:llms' and commit the result."
+          exit 1
+        fi
     - run: npm run typecheck:web
     - run: npm run typecheck:plugins
     - run: npm run eval

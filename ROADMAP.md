@@ -125,6 +125,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #209 | Human-facing CLI report hints with no hook-stdout changes |
 | #210 | Opt-in anonymous telemetry and feedback separation ([ADR-0036](./docs/adr/0036-opt-in-telemetry.md)) |
 | #215 | Trial tarball, `trial:pack` verification and honest unreleased markers |
+| #216 | Generated TypeDoc API, `llms.txt`/`llms-full.txt`, docs navigation and CI drift check |
 
 ## Next
 

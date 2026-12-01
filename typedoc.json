@@ -1,0 +1,21 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["scripts/typedoc/entry.ts"],
+  "entryPointStrategy": "resolve",
+  "tsconfig": "tsconfig.typedoc.json",
+  "out": "web/public/api",
+  "readme": "none",
+  "name": "Permiscope",
+  "disableSources": true,
+  "githubPages": false,
+  "cleanOutputDir": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "validation": {
+    "notExported": false
+  },
+  "navigationLinks": {
+    "GitHub": "https://github.com/shubhusion/Permiscope",
+    "Docs": "https://github.com/shubhusion/Permiscope/blob/main/docs/README.md"
+  }
+}

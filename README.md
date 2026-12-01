@@ -221,6 +221,8 @@ Start with the [documentation index](./docs/README.md).
 - [Policy engine](./docs/policy-engine.md), [shared policy files](./docs/policy-files.md) (**v2.2.0 unreleased**) and [approvals](./docs/approvals-workflow.md)
 - [Audit logging](./docs/audit-logging.md), [hook decision records](./docs/hook-decisions.md) (**v2.2.0 unreleased**) and [security model](./docs/security-model.md)
 - [Architecture](./docs/architecture.md) and [architecture decisions](./docs/adr/README.md)
+- [API reference](https://shubhusion.github.io/Permiscope/api/) - generated TypeDoc reference for the public API (**v2.2.0 unreleased**)
+- [llms.txt](./llms.txt) and [llms-full.txt](./llms-full.txt) - agent-readable docs index (v2.1 convention, not a standard) (**v2.2.0 unreleased**)
 - [Migration guide](./docs/migration.md) and [release procedure](./docs/releases.md)
 - [Feedback and support](./docs/feedback.md) — bug reports, questions and what to redact
 - [Telemetry](./docs/telemetry.md) — optional, anonymous and disabled by default

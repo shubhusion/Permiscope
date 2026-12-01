@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["scripts/typedoc/entry.ts", "src/**/*"],
+  "exclude": ["node_modules", "**/*.spec.ts", "**/*.test.ts", "src/tests/**/*"]
+}
