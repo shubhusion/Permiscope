@@ -1,0 +1,14 @@
+{
+  "name": "permiscope-starter",
+  "version": "1.0.0",
+  "description": "Starter project with Permiscope governed agent setup",
+  "private": true,
+  "scripts": {
+    "demo": "npx permiscope@latest --demo",
+    "init": "npx permiscope@latest init --host=claude --yes",
+    "doctor": "npx permiscope@latest doctor"
+  },
+  "devDependencies": {
+    "permiscope": "^2.2.0"
+  }
+}
