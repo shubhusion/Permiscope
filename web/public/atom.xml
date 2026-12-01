@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Permiscope</title>
+  <link href="https://shubhusion.github.io/Permiscope/" rel="alternate" />
+  <link href="https://shubhusion.github.io/Permiscope/atom.xml" rel="self" type="application/atom+xml" />
+  <updated>2026-12-01T16:25:00Z</updated>
+  <id>https://shubhusion.github.io/Permiscope/</id>
+  <author>
+    <name>Shubham Sharma</name>
+  </author>
+  <entry>
+    <title>Permiscope v2.2.0 Released</title>
+    <link href="https://shubhusion.github.io/Permiscope/" />
+    <id>https://shubhusion.github.io/Permiscope/</id>
+    <updated>2026-12-01T16:25:00Z</updated>
+    <summary>Governed side effects for cooperative agents. One shared policy file, signed hook decision records, OpenCode plugin, Python SDK, per-principal budgets, and more.</summary>
+  </entry>
+</feed>

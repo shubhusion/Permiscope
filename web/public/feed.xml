@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Permiscope</title>
+    <link>https://shubhusion.github.io/Permiscope/</link>
+    <description>Governed side effects for cooperative agents — policy, human approval, and signed evidence.</description>
+    <lastBuildDate>Tue, 01 Dec 2026 16:25:00 GMT</lastBuildDate>
+    <atom:link href="https://shubhusion.github.io/Permiscope/feed.xml" rel="self" type="application/rss+xml" />
+    <language>en-us</language>
+    <ttl>60</ttl>
+    <item>
+      <title>Permiscope v2.2.0 Released</title>
+      <link>https://shubhusion.github.io/Permiscope/</link>
+      <guid>https://shubhusion.github.io/Permiscope/</guid>
+      <pubDate>Tue, 01 Dec 2026 16:25:00 GMT</pubDate>
+      <description>Governed side effects for cooperative agents. One shared policy file, signed hook decision records, OpenCode plugin, Python SDK, per-principal budgets, and more.</description>
+    </item>
+  </channel>
+</rss>
