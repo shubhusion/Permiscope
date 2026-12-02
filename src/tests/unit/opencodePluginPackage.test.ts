@@ -11,11 +11,17 @@ describe('OpenCode plugin packaging', () => {
       dependencies?: Record<string, string>;
       peerDependencies?: Record<string, string>;
       engines?: Record<string, string>;
+      repository?: { type: string; url: string; directory: string };
     };
     expect(manifest.private).toBe(false);
     expect(manifest.exports?.['.']).toBe('./dist/index.js');
     expect(manifest.peerDependencies?.permiscope).toBeDefined();
     expect(manifest.engines?.node).toBe('>=24');
+    expect(manifest.repository).toEqual({
+      type: 'git',
+      url: 'git+https://github.com/shubhusion/Permiscope.git',
+      directory: 'plugins/opencode',
+    });
   });
 
   test('plugin sources do not import repository internals', () => {
