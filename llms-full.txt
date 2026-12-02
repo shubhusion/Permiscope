@@ -798,7 +798,7 @@ governed consumers. Credentials travel in request context, never on the `Action`
 - **BudgetTracker** (`src/gateway/BudgetTracker.ts`): separates attempts from executions
   and atomically reserves a call just before the side effect.
 - **IdempotencyCache** (`src/gateway/IdempotencyCache.ts`): bounded, TTL'd replay cache
-  keyed by principal and `Idempotency-Key`.
+  keyed by principal and `Idempotency-Key`, bound to a canonical request fingerprint.
 - **HTTP sidecar** (`src/sidecar/server.ts`): loopback API for language-agnostic clients.
 - **McpGovernor** (`src/adapters/McpGovernor.ts`): governs MCP tool calls.
 
@@ -812,14 +812,16 @@ governed consumers. Credentials travel in request context, never on the `Action`
 4. **Policy**: `PolicyEngine` applies `when` (skip) and `guard` (deny) predicates plus
    path/command guardrails; unsafe regexes are rejected when the policy is constructed.
 5. **Approval**: `REQUIRE_APPROVAL` uses the identity-bound, TTL'd approval cache or waits
-   for a human and fails closed if no decision arrives.
+   for a human, then claims one grant atomically; it fails closed if no decision arrives or
+   another waiter already consumed the grant.
 6. **INTENT**: a signed record with the decision and `intentHash` is written before any
    side effect; strict logging blocks the action if this write fails.
 7. **Execution**: budgets reserve one execution, file paths are re-resolved to their
    canonical form, and the executor runs. Postconditions detect violations after the
    fact; they do not undo committed side effects.
 8. **RESULT**: a second signed record with the same `intentHash` records the outcome.
-9. **Response**: the result is returned; an `Idempotency-Key` replay skips steps 2–8.
+9. **Response**: the result is returned; a matching `Idempotency-Key` replay skips steps
+   2-8, while a key reused for different contents is rejected.
 
 ## Trust Boundaries
 
@@ -1781,24 +1783,33 @@ When a policy scope specifies `REQUIRE_APPROVAL`, the action is paused until a h
 
 ![Approval lifecycle](./assets/approval-lifecycle.svg)
 
-A cached approval can skip the wait once: it is consumed by the governed action it
-authorized. Both rejection and expiry (or a gateway timeout with no TTY) end in a
-fail-closed `BLOCK`. Pending requests expire too, so stale queue entries cannot be
-approved later.
+A cached approval can skip the wait once: it is claimed by the governed action it
+authorized. The gateway is the only owner of the claim and checks the boolean result, so
+two waiters on one grant produce exactly one execution. Both rejection and expiry (or a
+gateway timeout with no TTY) end in a fail-closed `BLOCK`. Pending requests expire too,
+so stale queue entries cannot be approved later. Decided and consumed requests are kept
+until their TTL so a second reviewer receives `already_decided` instead of a silent
+success.
 
 ## Approval Request Structure
 
 ```typescript
 interface ApprovalRequest {
-  id: string;              // Unique key (base64 encoded)
+  id: string;              // Unique request ID (UUID for new records)
+  key?: string;            // Stable action key for matching and deduplication
   agentId: string;
   actionName: string;
   params: Record<string, any>;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CONSUMED';
   timestamp: string;       // ISO format
   expiresAt?: string;      // TTL expiration
 }
 ```
+
+Legacy `approvals.json` entries whose `id` encoded the action key are still readable;
+the key is derived from the stored principal, action and canonical parameters while the
+existing ID is preserved. New requests get a distinct ID, so a dashboard decision is
+recorded against one request rather than an action shape.
 
 ## Approval Key Generation
 
@@ -1818,7 +1829,7 @@ When running in CLI mode, Permiscope polls the approval cache:
 🔔 [agent-001] wants to run_command: {"command":"rm -rf /tmp/*"}
 Do you approve this action? (y/n)
 
-[Polling for approval... Check dashboard at http://localhost:3000]
+[Polling for approval... Check dashboard at http://127.0.0.1:3000]
 ```
 
 The CLI waits for:
@@ -1834,19 +1845,20 @@ the prompt and the polling path.
 
 The web dashboard allows managing approvals remotely:
 
-1. Navigate to `http://localhost:3000`
+1. Navigate to `http://127.0.0.1:3000`
 2. View pending approvals
 3. Click Approve or Reject
-4. Action proceeds immediately
+4. The waiting action claims the grant and proceeds; a concurrent waiter fails closed
 
 ## Cache Behavior
 
 | Behavior | Description |
 |----------|-------------|
-| **Auto-expiration** | Pending requests, approvals and rejections all expire after TTL (default: 1 hour) |
-| **Reuse** | Approvals are single-use: one grant authorizes one governed action ([ADR-0022](./adr/0022-single-use-approvals.md)) |
+| **Auto-expiration** | Pending, decided and consumed requests all expire after TTL (default: 1 hour) |
+| **Reuse** | Approvals are single-use: one grant authorizes one governed action ([ADR-0022](./adr/0022-single-use-approvals.md), [ADR-0037](./adr/0037-approval-claims-and-execution-outcomes.md)) |
+| **Atomic claim** | `takeApprovalById()` checks status and expiry under the same lock as the `APPROVED -> CONSUMED` transition |
+| **Deduplication** | A live `PENDING` or unclaimed `APPROVED` request is reused for the same stable action key |
 | **No pre-approval** | `approve()` only works on an existing `PENDING` request |
-| **Revocation** | Dashboard can revoke approvals |
 | **Corrupt cache** | Parsed as empty (fail closed), never treated as allow-all |
 | **Persistence** | Saved to `data/approvals.json` |
 
@@ -1861,7 +1873,9 @@ const cache = new ApprovalCache('./data', 30 * 60 * 1000); // 30 min
 - File locking via `proper-lockfile`
 - One lock is held across the entire read-modify-write operation, not separately
   around load and save
-- Prevents lost updates between CLI and Dashboard
+- Lookup, reuse, decision and claim each happen under a single lock
+- Prevents lost updates between CLI and Dashboard and prevents two waiters from
+  spending the same grant
 
 ## Best Practices
 
@@ -1986,10 +2000,33 @@ Endpoints (all except `/health` require `Authorization: Bearer <token>`):
 | `GET /health` | — | `{ status: "ok" }` |
 
 `POST /v1/execute` accepts an optional `Idempotency-Key` header. Keys are scoped to the
-authenticated principal; a retry with the same key replays the stored result with
-`replayed: true` instead of executing again. The cache is bounded (1000 entries) and
-expires after one hour by default; concurrent duplicates share a single execution.
-Configure it with `idempotencyCache`, `maxIdempotencyEntries` or `idempotencyTtlMs`.
+authenticated principal and bound to a canonical fingerprint of the action name,
+parameters and reason. A retry with the same key and fingerprint replays the stored
+result with `replayed: true` instead of executing again. Reusing a key for different
+request contents returns HTTP `409` with code `IDEMPOTENCY_KEY_REUSE`. The cache is
+bounded (1000 completed entries and 1000 pending operations by default); when pending
+work is full, new keys return HTTP `503` with code `IDEMPOTENCY_CAPACITY`, while an
+existing matching pending request still coalesces. Configure it with `idempotencyCache`,
+`maxIdempotencyEntries` or `idempotencyTtlMs`.
+
+The replay cache is in-memory. Restart-safe replay requires durable storage in front of
+the sidecar; a process restart or cache eviction loses the replay guarantee.
+
+`/v1/execute` results now separate what happened to the action from what happened to its
+evidence:
+
+| Field | Values | Meaning |
+|---|---|---|
+| `operationId` | intent hash | Identifies one attempt; preserved on cached replay. |
+| `outcome` | `completed`, `failed_before_execution`, `execution_uncertain` | Action status. |
+| `evidenceStatus` | `recorded`, `failed` | Whether the RESULT audit entry was written. |
+| `errorCode` | e.g. `AUDIT_WRITE_FAILED` | Sanitized machine-readable code. |
+
+A successful execution whose RESULT write fails returns HTTP `200` with
+`outcome: "completed"`, `evidenceStatus: "failed"` and `errorCode: "AUDIT_WRITE_FAILED"`.
+An INTENT write failure blocks execution and returns HTTP `500` with
+`outcome: "failed_before_execution"`. A custom executor that throws after it may have
+committed effects reports `outcome: "execution_uncertain"`.
 
 Both endpoints share the same path: principal verification (when a provider is configured),
 role-gated scopes, approval cache and budget consumption. `/v1/decide` is a preview — it
@@ -2004,7 +2041,8 @@ adapter processes on the same machine, pass a `FileBudgetStore` as `budgetStore`
 `BudgetStore` implementation with atomic `compareAndSet`. These adapter options are not in npm
 `2.1.0`.
 
-Python clients need no third-party packages — see [python/README.md](../python/README.md).
+Python clients need no third-party packages - see [python/README.md](../python/README.md).
+`Permiscope.execute(..., idempotency_key="...")` sends the `Idempotency-Key` header.
 Non-loopback binding is refused unless the sidecar is created programmatically with
 `allowRemote: true`, and should only be done behind TLS with a strong token.
 
@@ -2203,12 +2241,22 @@ a signed `manifest.json` naming the active segment. Rotation happens under the s
 as the append. `firstHash` of each segment anchors to the previous segment's `lastHash`,
 so the chain stays continuous. Sequence numbers remain global.
 
-Verify either layout:
+Verify either layout (read-only; this never rewrites a manifest or creates files):
 
 ```bash
 permiscope verify ./logs/audit.log        # legacy single file
 permiscope verify ./logs/audit            # segment directory
 ```
+
+Recover a segmented manifest left behind by a crash explicitly:
+
+```bash
+permiscope audit recover ./logs/audit
+```
+
+Recovery takes the writer lock, rereads the manifest, active segment head and entries,
+then repairs the manifest only when that validation succeeds. Construction of a normal
+writer no longer performs recovery implicitly.
 
 Migrate an existing verified log once:
 
@@ -2257,9 +2305,16 @@ the built assets. See [hosting](./hosting.md) for local development and deployme
 ## Starting locally
 
 ```bash
-npm run dev:dashboard   # API and built UI at http://localhost:3000
+npm run dev:dashboard   # API and built UI at http://127.0.0.1:3000
 npm run dev:web         # Vite dev server with /api proxy (optional)
 ```
+
+The server binds `127.0.0.1` by default. Set `PERMISCOPE_DASHBOARD_HOST` to choose a
+different address. Any non-loopback address also requires
+`PERMISCOPE_DASHBOARD_ALLOW_REMOTE=true`; there is no implicit public bind. The
+authenticated console loads no third-party JavaScript, even when the public marketing
+site has an analytics endpoint configured. `PERMISCOPE_DASHBOARD_DATA_DIR` overrides the
+directory used for `approvals.json` (default `./data`).
 
 ## Authentication
 
@@ -2287,10 +2342,19 @@ is never written to local storage or bundled into the static demo.
 | `/api/logs` | GET | Audit entries, newest first. Parameter values are redacted unless `?raw=1`. |
 | `/api/approvals` | GET | Approval requests, pending first. |
 | `/api/chain` | GET | Chain validity, entry count and performed checks. |
-| `/api/approvals/:id` | POST | Approve or reject a pending request (`{ "status": "APPROVED" \| "REJECTED" }`). |
+| `/api/approvals/:id` | POST | Atomically approve or reject a pending request (`{ "status": "APPROVED" \| "REJECTED" }`). |
 
 All four require the bearer token. `/api/logs?raw=1` is intended for administrators
 who need the original parameters; treat its output as sensitive.
+
+Approval decisions return one distinct outcome per state:
+
+| Outcome | HTTP | Meaning |
+|---|---|---|
+| `applied` | `200` | The pending request was transitioned. |
+| `missing` | `404` | No request with that ID exists. |
+| `expired` | `410` | The request expired before the decision. |
+| `already_decided` | `409` | Another reviewer already decided it, or the grant was consumed. |
 
 ## Console views
 
@@ -2389,6 +2453,7 @@ Permiscope is designed for concurrent access by multiple agents and approval sou
 ## Overview
 
 File-based persistence with locking ensures data integrity across:
+
 - Multiple agent processes
 - CLI and Dashboard simultaneous access
 - Concurrent approval requests
@@ -2401,8 +2466,9 @@ Permiscope uses [`proper-lockfile`](https://www.npmjs.com/package/proper-lockfil
 
 | File | Operations | Lock Type |
 |------|------------|-----------|
-| `data/approvals.json` | read, write, update | Exclusive |
-| `logs/audit.log` | append | Exclusive |
+| `data/approvals.json` | read, write, decide, claim | Exclusive |
+| `logs/audit.log` | append, head write | Exclusive |
+| `logs/audit/manifest.json` | append, rotation, explicit recovery | Exclusive |
 
 ### Lock Configuration
 
@@ -2420,51 +2486,74 @@ All I/O operations are asynchronous:
 
 ```typescript
 // ApprovalCache
-async isApproved(agentId, actionName, params): Promise<boolean>
-async approve(agentId, actionName, params): Promise<void>
-async requestApproval(...): Promise<ApprovalRequest>
+async requestApproval(...): Promise<string> // request ID
+async decideApproval(id, status): Promise<'applied' | 'missing' | 'expired' | 'already_decided'>
+async takeApprovalById(id): Promise<boolean>
+async takeApprovalByKey(agentId, actionName, params): Promise<boolean>
 
 // AuditLogger
 async log(entry): Promise<void>
+async logWithStatus(entry): Promise<boolean>
+async recover(): Promise<void> // explicit; takes the writer lock
 ```
 
 ## Race Condition Prevention
 
-### Scenario: Concurrent Approval Checks
+### Scenario: Concurrent Waiter Claims
 
 ```
-Process A: isApproved() → PENDING
-Process B: isApproved() → PENDING
-Dashboard: updateStatus(APPROVED)
-Process A: re-checks → APPROVED
-Process B: re-checks → APPROVED
+Process A: requestApproval(key) -> request r1 (PENDING)
+Process B: requestApproval(key) -> reuses r1 (PENDING)
+Dashboard: decideApproval(r1, APPROVED) -> applied
+Process A: takeApprovalByKey(key) -> true  (APPROVED -> CONSUMED)
+Process B: takeApprovalByKey(key) -> false (already consumed)
 ```
 
-Both processes correctly see the updated status due to:
-1. Lock acquisition before read
-2. Fresh file read within lock
-3. Atomic write with lock held
+Exactly one process executes; the other returns a fail-closed `BLOCK`. This works because:
+
+1. Lookup, reuse, decision and claim each acquire the lock before a fresh read.
+2. `APPROVED -> CONSUMED` is one transition inside that lock.
+3. Terminal rows stay until expiry, so a late reviewer gets `already_decided` instead of
+   reviving a spent grant.
+
+### Scenario: Dashboard Decision Race
+
+```
+Reviewer A: decideApproval(r1, APPROVED) -> applied
+Reviewer B: decideApproval(r1, REJECTED) -> already_decided (HTTP 409)
+```
+
+The second decision never overwrites the first, and both reviewers receive a distinct
+outcome.
 
 ### Scenario: Concurrent Log Writes
 
 ```
 Agent 1: log(entry1)
-  → acquire lock
-  → read last hash
-  → compute new hash
-  → append
-  → release lock
+  -> acquire lock
+  -> read last hash
+  -> compute new hash
+  -> append
+  -> release lock
 
 Agent 2: log(entry2)
-  → waits for lock
-  → acquires lock
-  → reads updated last hash
-  → compute new hash
-  → append
-  → release lock
+  -> waits for lock
+  -> acquires lock
+  -> reads updated last hash
+  -> compute new hash
+  -> append
+  -> release lock
 ```
 
 Hash chain remains consistent.
+
+### Scenario: Read-only Verification During Appends
+
+`verify` and `audit show` construct a read-only logger. They never create a log file,
+directory or manifest, and they never rewrite a stale manifest. Verification can race an
+append, but it cannot change evidence. `audit recover` is the only repair path: it takes
+the writer lock, validates the manifest signature and candidate chain, and writes only a
+manifest that lags a valid chain.
 
 ## Potential Issues
 
@@ -2473,26 +2562,32 @@ Hash chain remains consistent.
 | Lock timeout | Retry logic with exponential backoff |
 | Stale lock | `proper-lockfile` has stale detection |
 | Deadlock | Single lock per file, no cross-file locking |
-| High contention | Lock held briefly, async I/O |
+| High contention | Lock held briefly; computation happens outside locks where safe |
+| Manifest crash window | Explicit `audit recover` under lock; construction never repairs |
+| Duplicate idempotency keys | Fingerprint-bound replay cache with 409 on mismatch and 503 at capacity |
 
 ## Performance Considerations
 
-- **Lock duration**: Minimized by doing computation outside locks
-- **File size**: Large logs may cause slow reads within locks
-- **Contention**: High-volume agents may experience delays
+- **Lock duration**: Read-modify-write stays inside the lock; hashing and validation stay
+  outside it where possible.
+- **File size**: Large logs may cause slow reads within locks.
+- **Contention**: High-volume agents may experience delays.
 
 ## Best Practices
 
-1. **Keep log files reasonably sized** — Rotate periodically
-2. **Use TTL for approvals** — Reduces cache file size
-3. **Monitor lock wait times** — May indicate contention
-4. **Single dashboard instance** — Avoid conflicting updates
+1. **Keep log files reasonably sized** - Rotate periodically
+2. **Use TTL for approvals** - Reduces cache file size
+3. **Monitor lock wait times** - May indicate contention
+4. **Run one dashboard writer per approval file** - Atomic decisions make review safe,
+   but the approval store is still local to one machine
 
 ## Not Supported
 
-- **Distributed locking** — File locks are per-machine
-- **Database storage** — Extension point, not implemented
-- **Cross-machine coordination** — Requires external service
+- **Distributed locking** - File locks are per-machine
+- **Database storage** - Extension point, not implemented
+- **Cross-machine coordination** - Requires external service
+- **Durable idempotency replay** - The cache is in-memory; put durable storage in front
+  of the sidecar if replay must survive a restart
 
 ---
 
@@ -2864,7 +2959,7 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0019](./0019-default-command-allowlist.md) | Default command allowlist | Accepted |
 | [0020](./0020-fail-closed-host-defaults.md) | Fail-closed dashboard and sidecar defaults | Accepted |
 | [0021](./0021-native-claude-hook.md) | Native Claude Code hook decision adapter | Accepted |
-| [0022](./0022-single-use-approvals.md) | Single-use approvals with pending expiry | Accepted |
+| [0022](./0022-single-use-approvals.md) | Single-use approvals with pending expiry | Superseded by ADR-0037 |
 | [0023](./0023-shared-hook-evaluator.md) | Shared evaluator for native hook adapters | Accepted |
 | [0024](./0024-accessibility-gate.md) | Automated WCAG 2.2 AA gate | Accepted |
 | [0025](./0025-opencode-and-kilo-code.md) | OpenCode plugin and advisory Kilo Code setup | Accepted |
@@ -2879,6 +2974,7 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0034](./0034-python-sdk-distribution.md) | Python SDK distribution and runnable examples | Accepted |
 | [0035](./0035-redteam-gate.md) | Reproducible red-team gate | Accepted |
 | [0036](./0036-opt-in-telemetry.md) | Opt-in anonymous telemetry, no identity | Accepted |
+| [0037](./0037-approval-claims-and-execution-outcomes.md) | Approval claims, execution outcomes and request-bound idempotency | Accepted |
 
 ---
 
@@ -3068,6 +3164,10 @@ throw to fail the action. See [custom executors](./custom-executors.md) for more
 interface GatewayResult {
   decision: 'ALLOW' | 'BLOCK' | 'REQUIRE_APPROVAL' | 'SHADOW_BLOCK';
   success: boolean;
+  operationId?: string; // INTENT hash; preserved on idempotency replay
+  outcome?: 'completed' | 'failed_before_execution' | 'execution_uncertain';
+  evidenceStatus?: 'recorded' | 'failed';
+  errorCode?: string;
   sideEffects?: 'none' | 'committed';
   output?: any;
   error?: string;
@@ -3082,6 +3182,14 @@ interface GatewayResult {
 
 `sideEffects: 'committed'` means the executor ran — even when a postcondition later failed.
 Postconditions detect violations; they do not roll back committed effects.
+
+`outcome` reports what happened to the action; `evidenceStatus` reports whether its RESULT
+record was written. They are deliberately independent: a completed side effect whose
+RESULT write fails returns `success: true`, `outcome: 'completed'` and
+`evidenceStatus: 'failed'` with `errorCode: 'AUDIT_WRITE_FAILED'`. An INTENT failure throws
+before execution and is reported as `failed_before_execution`. An executor that throws
+after it may have committed effects returns `outcome: 'execution_uncertain'`. Dry runs and
+shadow blocks omit `outcome` because no execution was attempted.
 
 ## Two-phase audit
 
