@@ -44,6 +44,38 @@ describe('dashboard API authentication', () => {
     delete process.env.PERMISCOPE_DASHBOARD_DATA_DIR;
   });
 
+  test('probes are public and readiness does not modify stored approvals', async () => {
+    const file = path.join(dataDir, 'approvals.json');
+    const before = fs.readFileSync(file);
+    const mtime = fs.statSync(file).mtimeMs;
+    for (const [route, status] of [
+      ['/health', 'ok'],
+      ['/ready', 'ready'],
+    ]) {
+      const response = await fetch(baseUrl + route);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      await expect(response.json()).resolves.toEqual({ status });
+    }
+    expect(fs.readFileSync(file)).toEqual(before);
+    expect(fs.statSync(file).mtimeMs).toBe(mtime);
+  });
+
+  test('stays live when the approval store is unavailable', async () => {
+    const file = path.join(dataDir, 'approvals.json');
+    fs.renameSync(file, file + '.saved');
+    try {
+      const ready = await fetch(baseUrl + '/ready');
+      expect(ready.status).toBe(503);
+      await expect(ready.json()).resolves.toEqual({ status: 'not_ready' });
+      expect((await fetch(baseUrl + '/health')).status).toBe(200);
+      expect(fs.existsSync(file)).toBe(false);
+    } finally {
+      fs.renameSync(file + '.saved', file);
+    }
+    expect((await fetch(baseUrl + '/ready')).status).toBe(200);
+  });
+
   test('rejects unauthenticated reads', async () => {
     for (const path of ['/api/logs', '/api/approvals', '/api/chain']) {
       const response = await fetch(`${baseUrl}${path}`);

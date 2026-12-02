@@ -3,6 +3,7 @@ import cors from 'cors';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { registerProbes } from '../hosting/probes';
 import { ApprovalCache } from '../gateway/ApprovalCache';
 import { AuditLogger, redactSensitive } from '../logging/AuditLogger';
 
@@ -39,11 +40,8 @@ app.use(
   }),
 );
 
-app.use(express.json());
-
 const webDist = path.resolve(__dirname, '../../dist/web');
 const staticDir = fs.existsSync(webDist) ? webDist : path.join(__dirname, 'public');
-app.use(express.static(staticDir));
 
 const approvalCache = new ApprovalCache(process.env.PERMISCOPE_DASHBOARD_DATA_DIR ?? './data');
 const segmented = fs.existsSync(path.join('./logs', 'audit', 'manifest.json'));
@@ -52,6 +50,14 @@ const auditLogger = new AuditLogger('./logs', true, {
   requireSignature: !ALLOW_UNSIGNED_AUDIT,
 });
 const logPath = './logs/audit.log';
+
+registerProbes(app, async () => {
+  if (!API_TOKEN && !ALLOW_ANONYMOUS) throw new Error('Dashboard authentication is not configured');
+  await auditLogger.checkReadiness();
+  await approvalCache.checkReadiness();
+});
+app.use(express.json());
+app.use(express.static(staticDir));
 
 // Authentication middleware for API routes
 const authMiddleware = (

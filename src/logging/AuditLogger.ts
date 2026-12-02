@@ -1,3 +1,4 @@
+import { checkWritableStore } from '../hosting/probes';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createHash, createHmac } from 'crypto';
@@ -183,6 +184,13 @@ export class AuditLogger {
       if (!this.readOnly && !fs.existsSync(this.logPath)) fs.writeFileSync(this.logPath, '');
       this.lastHash = this.recoverHead();
     }
+  }
+
+  /** Check storage access without reading or changing evidence. */
+  async checkReadiness(): Promise<void> {
+    if (this.readOnly) throw new Error('Audit storage is read-only');
+    const file = this.segmented ? this.manifestPath : this.logPath;
+    await checkWritableStore(file);
   }
 
   private computeHash(data: string): string {

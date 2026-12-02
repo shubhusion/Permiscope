@@ -179,6 +179,8 @@ permiscope audit show .permiscope/logs/hooks  # v2.2.0: inspect hook decisions
 permiscope policy show                 # v2.2.0: inspect the effective policy
 ```
 
+See [service probes](./docs/hosting.md#service-probes) for dashboard and sidecar monitoring.
+
 Run the local console with `npm run dev:dashboard` and `npm run dev:web`, then open
 `http://localhost:3000` for approvals and `http://localhost:5173` for the React console.
 The [project site](https://shubhusion.github.io/Permiscope/) is deployed on every push to
