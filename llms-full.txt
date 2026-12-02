@@ -104,6 +104,8 @@ Expected outline:
 You may see a local warning that `PERMISCOPE_AUDIT_SECRET` is not set. That is expected for
 a demo; hosts require a secret in production ([security configuration](../README.md#security-configuration)).
 
+For a preconfigured Claude Code project, follow the [Permiscope starter](../examples/starter/README.md).
+
 ## 2. Govern one action in your code
 
 ```bash

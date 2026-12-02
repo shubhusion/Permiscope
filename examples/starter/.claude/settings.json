@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y permiscope@latest hook",
+            "command": "npx --no-install permiscope hook",
             "timeout": 30
           }
         ]

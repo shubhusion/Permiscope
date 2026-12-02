@@ -4,11 +4,12 @@
   "description": "Starter project with Permiscope governed agent setup",
   "private": true,
   "scripts": {
-    "demo": "npx permiscope@latest --demo",
-    "init": "npx permiscope@latest init --host=claude --yes",
-    "doctor": "npx permiscope@latest doctor"
+    "demo": "permiscope --demo",
+    "doctor": "permiscope doctor --host=claude",
+    "policy:validate": "permiscope policy validate",
+    "smoke": "node smoke.cjs"
   },
   "devDependencies": {
-    "permiscope": "^2.2.0"
+    "permiscope": "2.2.0"
   }
 }
