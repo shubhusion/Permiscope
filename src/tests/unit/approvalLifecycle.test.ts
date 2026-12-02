@@ -6,7 +6,6 @@ import { ExecutionGateway } from '../../gateway/ExecutionGateway';
 import { PolicyEngine } from '../../engine/PolicyEngine';
 import { Action, AuditLogEntry, Policy } from '../../core/types';
 import { AuditLogger } from '../../logging/AuditLogger';
-import { setTimeout as delay } from 'timers/promises';
 
 const policy: Policy = {
   scopes: [{ actionName: 'sensitive', decision: 'REQUIRE_APPROVAL' }],
@@ -140,13 +139,23 @@ describe('approval lifecycle', () => {
       },
     );
 
+    const requestApproval = cache.requestApproval.bind(cache);
+    let signalBothRegistered!: () => void;
+    const bothRegistered = new Promise<void>((resolve) => {
+      signalBothRegistered = resolve;
+    });
+    let registrations = 0;
+    jest.spyOn(cache, 'requestApproval').mockImplementation(async (...args) => {
+      const id = await requestApproval(...args);
+      registrations += 1;
+      if (registrations === 2) signalBothRegistered();
+      return id;
+    });
+
     const first = gateway.run(action());
     const second = gateway.run(action());
-    // Both waiters share the one live pending request for this action key.
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-      if ((await cache.getAll()).length === 1) break;
-      await delay(10);
-    }
+    // Both calls must pass the pre-approved fast path before the reviewer acts.
+    await bothRegistered;
     const pending = await cache.getAll();
     expect(pending).toHaveLength(1);
     expect(pending[0].status).toBe('PENDING');
