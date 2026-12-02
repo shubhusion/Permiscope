@@ -21,3 +21,16 @@ test('live dashboard keeps requests same-origin even with analytics configured',
   await expect(page.getByText('CHAIN VALID', { exact: true })).toBeVisible();
   expect(thirdPartyRequests).toEqual([]);
 });
+
+test('the live overview excludes sample evaluations and distinguishes unavailable data', async ({
+  page,
+}) => {
+  await page.goto(liveBaseURL + '/#/console/overview');
+  await expect(page.getByText('Governance data unavailable.')).toBeVisible();
+  await page.getByLabel('Dashboard bearer token').fill('browser-test-token');
+  await expect(page.getByRole('heading', { name: 'Audit chain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /adversarial eval/i })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'EVAL' }).click();
+  await expect(page.getByText(/Fixture data, not live dashboard state/)).toBeVisible();
+});

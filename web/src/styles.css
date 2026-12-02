@@ -304,7 +304,8 @@ button.log-row {
 }
 .log-time { color: var(--muted); font-size: 11px; }
 .log-action { font-family: var(--display); letter-spacing: 0.04em; }
-.log-params { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-target { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-params { color: var(--muted); }
 
 .drawer {
   position: fixed;
@@ -349,7 +350,16 @@ button.log-row {
   .sidebar-foot { display: none; }
   .main { padding: 20px 14px 50px; }
   .grid.two, .grid.three { grid-template-columns: 1fr; }
-  .log-row { grid-template-columns: 80px minmax(0,1fr) 54px; }
+  .log-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'name name result' 'time decision decision';
+    row-gap: 4px;
+    padding-block: 12px;
+  }
+  .log-target { grid-area: name; white-space: normal; overflow-wrap: anywhere; }
+  .log-time { grid-area: time; }
+  .log-action { grid-area: decision; justify-self: end; }
+  .log-result { grid-area: result; }
   .log-params { display: none; }
 }
 

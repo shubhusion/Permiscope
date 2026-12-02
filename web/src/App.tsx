@@ -144,17 +144,19 @@ function Overview({ data }: { data: DashboardData }) {
         subtitle="Governance posture at a glance."
         eyebrow="SITUATION REPORT"
       />
-      <div className="grid three">
-        <section className="panel">
-          <h2 className="panel-title">Adversarial eval</h2>
-          <div className="metric">{Math.round(data.eval.passRate)}%</div>
-          <div className="metric-label">
-            {data.eval.passed}/{data.eval.total} cases · corpus v{data.eval.version}
-          </div>
-          <div className="bar">
-            <span style={{ width: `${data.eval.passRate}%` }} />
-          </div>
-        </section>
+      <div className={data.demo ? 'grid three' : 'grid two'}>
+        {data.demo && (
+          <section className="panel">
+            <h2 className="panel-title">Sample adversarial eval</h2>
+            <div className="metric">{Math.round(data.eval.passRate)}%</div>
+            <div className="metric-label">
+              {data.eval.passed}/{data.eval.total} cases · corpus v{data.eval.version}
+            </div>
+            <div className="bar">
+              <span style={{ width: `${data.eval.passRate}%` }} />
+            </div>
+          </section>
+        )}
         <section className="panel">
           <h2 className="panel-title">Audit chain</h2>
           <div
@@ -340,10 +342,13 @@ function Logs({ logs, select }: { logs: LogView[]; select: (log: LogView) => voi
                 #{log.sequence ?? '-'} {log.timestamp.slice(11, 19)}
               </span>
               <span className={`log-action status-${log.decision}`}>{log.decision}</span>
-              <span className="log-params">
-                {log.actionName} · {JSON.stringify(log.parameters)}
+              <span className="log-target">
+                <strong className="log-name">{log.actionName}</strong>
+                <span className="log-params"> · {JSON.stringify(log.parameters)}</span>
               </span>
-              <span aria-hidden="true">{log.success ? '✓' : '✗'}</span>
+              <span className="log-result" aria-hidden="true">
+                {log.success ? '✓' : '✗'}
+              </span>
               <span className="sr-only">{log.success ? ', succeeded' : ', failed'}</span>
             </button>
           ))
@@ -455,6 +460,7 @@ function Chain({ data }: { data: DashboardData }) {
             <ul className="check-list">
               {data.chain.errors.map((error, index) => (
                 <li className="bad" key={index}>
+                  {data ? 'Refresh failed. Showing the last loaded data. ' : ''}
                   {error}
                 </li>
               ))}
@@ -544,6 +550,7 @@ export function ConsoleApp() {
   );
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
+  const [decisionError, setDecisionError] = useState('');
   const [token, setTokenState] = useState('');
   const [selected, setSelected] = useState<LogView | null>(null);
   const closeDrawer = useCallback(() => setSelected(null), []);
@@ -571,11 +578,12 @@ export function ConsoleApp() {
   };
 
   const decide = async (id: string, status: 'APPROVED' | 'REJECTED') => {
+    setDecisionError('');
     try {
       await source.decide(id, status);
       await reload();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught));
+      setDecisionError(caught instanceof Error ? caught.message : String(caught));
     }
   };
 
@@ -591,12 +599,21 @@ export function ConsoleApp() {
             </div>
           )}
           {!data ? (
-            <p className="loading">Loading governance data…</p>
+            <p className="loading">
+              {error ? 'Governance data unavailable.' : 'Loading governance data…'}
+            </p>
           ) : (
             <>
               {tab === 'overview' && <Overview data={data} />}
               {tab === 'approvals' && (
-                <Approvals data={data} onDecide={(id, status) => void decide(id, status)} />
+                <>
+                  {decisionError && (
+                    <div className="notice" role="alert">
+                      {decisionError}
+                    </div>
+                  )}
+                  <Approvals data={data} onDecide={(id, status) => void decide(id, status)} />
+                </>
               )}
               {tab === 'logs' && <Logs logs={data.logs} select={setSelected} />}
               {tab === 'chain' && <Chain data={data} />}
