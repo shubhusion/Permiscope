@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lead the landing page with an interactive policy example and a direct link to the demo scenario.
 
+### Fixed
+
+- Keep action names visible in the mobile audit list and reserve the live overview for operational data.
+
 ### Added
 
 - Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.

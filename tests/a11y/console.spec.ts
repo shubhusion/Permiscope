@@ -54,14 +54,33 @@ test('audit drawer traps focus and restores it on close', async ({ page }) => {
   await expect(drawer.locator('.kv').first()).toBeVisible();
 
   await page.keyboard.press('Tab');
-  expect(
-    await page.evaluate(() => Boolean(document.activeElement?.closest('.drawer'))),
-  ).toBe(true);
+  expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.drawer')))).toBe(true);
 
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
   await expect(row).toBeFocused();
-  expect(
-    await page.evaluate(() => document.querySelector('.topbar')?.hasAttribute('inert')),
-  ).toBe(false);
+  expect(await page.evaluate(() => document.querySelector('.topbar')?.hasAttribute('inert'))).toBe(
+    false,
+  );
+});
+
+test('mobile audit rows show the action, decision and time before opening details', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/console/logs');
+  const row = page.locator('.log-row').first();
+  await expect(row.locator('.log-name')).toHaveText('read_config');
+  await expect(row.locator('.log-name')).toBeVisible();
+  await expect(row.locator('.log-action')).toHaveText('ALLOW');
+  await expect(row.locator('.log-time')).toBeVisible();
+  await expect(row.locator('.log-params')).toBeHidden();
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('the demo overview labels the static evaluation as sample data', async ({ page }) => {
+  await page.goto('/#/console/overview');
+  await expect(page.getByRole('heading', { name: 'Sample adversarial eval' })).toBeVisible();
 });
