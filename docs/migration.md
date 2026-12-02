@@ -38,7 +38,7 @@ Version 2.0.0 contains breaking changes. Review them before upgrading from any 1
    applicable. Configure signing and dashboard credentials before starting the hosts.
 3. Update the package and lockfile with `npm install --save-exact permiscope@2.2.2`.
    Review any native hook installation before enabling it.
-4. With the historical signing secret or key ring configured, run
+4. With the [historical signing secret or key ring](./audit-logging.md#hmac-signing) configured, run
    `npx --no-install permiscope verify ./logs/audit.log` against the copied legacy
    evidence, or pass the directory for a segmented log. Verify before directing new
    actions at the evidence store. Preserve the original if verification fails.
