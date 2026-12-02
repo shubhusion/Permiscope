@@ -16,7 +16,9 @@ The current `v2.2.0` tag resolves to `dcf4e29`, which differs from the registry
 source for both npm artifacts. The corresponding core publish job was rejected
 because npm already had 2.2.0. Use the artifact-specific source above when
 investigating a published package. ADR-0018 requires corrections to ship under
-a new version. The planned correction is 2.2.1.
+a new version. Core npm and PyPI published 2.2.1. The OpenCode plugin publish
+for 2.2.1 failed provenance validation because its package manifest omitted
+the repository URL. Version 2.2.2 includes the corrected plugin manifest.
 
 ## Normal release
 
