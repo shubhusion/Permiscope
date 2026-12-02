@@ -13,10 +13,7 @@ test('live dashboard keeps requests same-origin even with analytics configured',
   });
 
   await page.goto(liveBaseURL);
-  await page
-    .getByRole('link', { name: /open (the )?(demo )?console/i })
-    .first()
-    .click();
+  await page.getByRole('link', { name: 'Try the demo', exact: true }).click();
   await page.getByLabel('Dashboard bearer token').fill(token);
   await expect(page.getByText('CHAIN VALID', { exact: true })).toBeVisible();
   expect(thirdPartyRequests).toEqual([]);

@@ -18,6 +18,8 @@ see the [trust boundary](#trust-boundary) below.
 > **Release status:** npm `latest` is **2.2.2**. See the [published artifacts](./docs/releases.md#v222-published-artifacts) and [CHANGELOG.md](./CHANGELOG.md) for what
 > changed and the [release procedure](./docs/releases.md#normal-release) for how it ships.
 
+[Explore a sample decision in the demo console](https://shubhusion.github.io/Permiscope/#/console/scenario).
+
 ## Try it in 60 seconds
 
 ```bash

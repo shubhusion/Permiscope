@@ -27,12 +27,15 @@ test('the skip link is the first keyboard stop on the landing page', async ({ pa
   await expect(skipLink).toBeFocused();
 });
 
-test('hero command buttons copy the install and demo commands', async ({ page, context }) => {
+test('quick start command buttons copy the install and demo commands', async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
 
   await page
-    .locator('.hero-terminal')
+    .locator('#start')
     .getByRole('button', { name: /Copy npm install command/i })
     .click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
@@ -51,12 +54,35 @@ test('install tabs and copy buttons work with the keyboard', async ({ page, cont
 
   const quickstart = page.locator('#start');
   await quickstart.getByRole('tab', { name: 'pnpm' }).click();
-  await expect(quickstart.getByRole('tab', { name: 'pnpm' })).toHaveAttribute('aria-selected', 'true');
+  await expect(quickstart.getByRole('tab', { name: 'pnpm' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   await page.keyboard.press('ArrowRight');
-  await expect(quickstart.getByRole('tab', { name: 'yarn' })).toHaveAttribute('aria-selected', 'true');
+  await expect(quickstart.getByRole('tab', { name: 'yarn' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   await quickstart.getByRole('button', { name: /Copy yarn install command/i }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain('yarn add permiscope@latest');
+});
+
+test('landing sample explains individual decisions and the primary action opens the scenario', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const sample = page.getByRole('region', { name: 'Example run' });
+  await expect(sample.getByText('Sample data')).toBeVisible();
+  await expect(sample.getByText('Sensitive file access requires human approval.')).toBeVisible();
+  const allowed = sample.locator('summary').filter({ hasText: 'Run npm test' });
+  await allowed.focus();
+  await page.keyboard.press('Enter');
+  await expect(sample.getByText('The command is on the executable allowlist.')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Try the demo', exact: true }).click();
+  await expect(page).toHaveURL(/#\/console\/scenario$/);
+  await expect(page.getByRole('heading', { name: 'Rogue agent' })).toBeVisible();
 });
