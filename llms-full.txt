@@ -201,13 +201,34 @@ To use the same rules in native hooks, the sidecar and every adapter, put them i
 }
 ```
 
-Check the result with `permiscope policy show` (**v2.2.0, unreleased**). See [policy files](./policy-files.md).
+Check the result with `permiscope policy show`. See [policy files](./policy-files.md).
 
 A `REQUIRE_APPROVAL` scope pauses the action for a verified principal and a single-use,
 TTL-bound human decision. See [approvals](./approvals-workflow.md) and
 [policy engine](./policy-engine.md).
 
 ## Troubleshooting
+
+For native hooks, run `permiscope init` in a terminal. If detection is ambiguous or
+finds no host, choose Claude Code, Cursor, Codex, or OpenCode at the prompt. Review
+the preview before accepting. For scripts, pass `--host=<host> --yes` to apply changes.
+With a detected or explicitly chosen host, noninteractive runs without `--yes`
+show the preview and leave files untouched.
+
+1. **Setup did not write a config.** Run `permiscope doctor --host=<host>`. Check that
+   it reports the intended host and project config. Rerun from the project root or
+   choose the host explicitly. If the JSON is malformed, repair it before retrying.
+2. **The hook is installed but not firing.** Check the host config reported by doctor.
+   Claude Code uses `.claude/settings.json`, Cursor uses `.cursor/hooks.json`, Codex uses
+   `.codex/hooks.json`, and OpenCode uses `opencode.json`. Review host trust settings,
+   matchers, and the [host-specific instructions](./hooks.md). For OpenCode, check that
+   `permiscope-opencode-plugin` is installed locally.
+3. **Policy fails to load.** Run `permiscope policy validate`. Expect a valid policy
+   message, then re-run the original action. Correct the reported file or override.
+4. **Signing or evidence fails.** Run `permiscope doctor --host=<host>` to check signing
+   and hook wiring. Supply the signing key securely and verify the destination is writable.
+   Use `permiscope doctor --host=<host> --report` for shareable, redacted diagnostics.
+
 
 | Symptom | Likely cause | Fix |
 |---|---|---|

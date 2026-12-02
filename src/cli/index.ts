@@ -200,7 +200,7 @@ async function main() {
   }
 
   if (args[0] === 'init' || args[0] === 'doctor') {
-    const { detectHost, planInit, applyInit, runDoctor, buildReport } = await import('./setup');
+    const { detectHost, runInit, runDoctor, buildReport } = await import('./setup');
     const hostFlag = args.find((arg) => arg.startsWith('--host='))?.slice('--host='.length);
     const host = detectHost(process.cwd(), hostFlag);
 
@@ -221,42 +221,49 @@ async function main() {
       return;
     }
 
-    if (!host) {
+    const yes = args.includes('--yes');
+    const interactive = !yes && process.stdin.isTTY && process.stdout.isTTY;
+    if (!host && (hostFlag !== undefined || !interactive)) {
       console.error(
         'Could not detect exactly one agent host. Use --host=claude|cursor|codex|opencode.',
       );
-      process.exit(2);
+      process.exitCode = 2;
       return;
     }
+    const rl = interactive
+      ? (await import('readline')).createInterface({ input: process.stdin, output: process.stdout })
+      : undefined;
+    let closed = false;
+    rl?.once('close', () => {
+      closed = true;
+    });
     try {
-      const plan = planInit(process.cwd(), host);
-      console.log(`Detected ${host}. Config: ${plan.file}`);
-      console.log('--- current ---');
-      console.log(plan.before || '(no file)');
-      console.log('--- proposed ---');
-      console.log(plan.after.trimEnd());
-      if (plan.warning) console.log(`⚠ ${plan.warning}`);
-      const yes = args.includes('--yes');
-      if (!yes) {
-        const { createInterface } = await import('readline');
-        const rl = createInterface({ input: process.stdin, output: process.stdout });
-        const answer = await new Promise<string>((resolve) =>
-          rl.question('Write this config? [y/N] ', (value) => {
-            rl.close();
-            resolve(value);
-          }),
-        );
-        if (!/^y/i.test(answer.trim())) {
-          console.log('No files changed.');
-          return;
-        }
-      }
-      applyInit(plan);
-      console.log(`Wrote ${plan.file}. Review the diff before committing.`);
+      await runInit(process.cwd(), {
+        hostFlag,
+        yes,
+        writeLine: (line) => console.log(line),
+        ask:
+          rl &&
+          ((prompt) =>
+            new Promise<string | undefined>((resolve) => {
+              if (closed) {
+                resolve(undefined);
+                return;
+              }
+              const onClose = () => resolve(undefined);
+              rl.once('close', onClose);
+              rl.question(prompt, (answer) => {
+                rl.removeListener('close', onClose);
+                resolve(answer);
+              });
+            })),
+      });
     } catch (error) {
       console.error(`❌ ${(error as Error).message}`);
       console.error(`\n${reportHint()}`);
-      process.exit(1);
+      process.exitCode = 1;
+    } finally {
+      rl?.close();
     }
     return;
   }

@@ -8,6 +8,7 @@ import {
   mergeConfig,
   planInit,
   runDoctor,
+  runInit,
   type Host,
 } from '../../cli/setup';
 
@@ -32,6 +33,42 @@ describe('CLI host setup', () => {
     expect(detectHost(dir)).toBeNull();
     expect(detectHost(dir, 'cursor')).toBe('cursor');
     expect(detectHost(dir, 'unknown')).toBeNull();
+  });
+
+  test('guides ambiguous host selection, previews and verifies after one write', async () => {
+    fs.mkdirSync(path.join(dir, '.claude'));
+    fs.mkdirSync(path.join(dir, '.cursor'));
+    const ask = jest.fn().mockResolvedValueOnce('cursor').mockResolvedValueOnce('yes');
+    const writeLine = jest.fn();
+    await runInit(dir, { yes: false, ask, writeLine });
+    const file = path.join(dir, '.cursor', 'hooks.json');
+    const before = fs.readFileSync(file, 'utf8');
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(writeLine).toHaveBeenCalledWith('--- proposed ---');
+    expect(writeLine).toHaveBeenCalledWith('Verify with: permiscope doctor --host=cursor');
+    expect(fs.existsSync(path.join(dir, '.claude', 'settings.json'))).toBe(false);
+    await runInit(dir, { yes: true, hostFlag: 'cursor', writeLine });
+    expect(fs.readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  test('an empty host selection and a declined write leave files untouched', async () => {
+    const writeLine = jest.fn();
+    await runInit(dir, { yes: false, ask: async () => undefined, writeLine });
+    expect(fs.readdirSync(dir)).toEqual([]);
+    const ask = jest.fn().mockResolvedValueOnce('codex').mockResolvedValueOnce('no');
+    await runInit(dir, { yes: false, ask, writeLine });
+    expect(fs.readdirSync(dir)).toEqual([]);
+  });
+
+  test('noninteractive init previews without writing unless explicitly approved', async () => {
+    const writeLine = jest.fn();
+    await runInit(dir, { yes: false, hostFlag: 'claude', writeLine });
+    expect(fs.readdirSync(dir)).toEqual([]);
+    await expect(runInit(dir, { yes: true, hostFlag: 'constructor', writeLine })).rejects.toThrow(
+      /supported host/,
+    );
+    await runInit(dir, { yes: true, hostFlag: 'claude', writeLine });
+    expect(fs.existsSync(path.join(dir, '.claude', 'settings.json'))).toBe(true);
   });
 
   test('merges config without removing existing hooks', () => {

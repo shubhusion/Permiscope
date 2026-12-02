@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Guide interactive init through host selection and show the next verification command.
+
+### Added
+
 - Publish searchable VitePress guides at `/docs/` and link them from the landing page.
 
 ### Fixed
