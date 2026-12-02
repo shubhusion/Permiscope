@@ -55,3 +55,6 @@ __pycache__/
 # Python build artifacts
 build/
 *.egg-info/
+
+# VitePress local caches
+docs/.vitepress/cache/

@@ -16,7 +16,7 @@ PERMISCOPE_DASHBOARD_TOKEN=dev-token PORT=3000 npm run dev:dashboard
 PERMISCOPE_SIDECAR_TOKEN=dev-token npm run serve
 ```
 
-1. **Browser console** — open http://localhost:3000, enter the token, click all six
+1. **Browser console** — open `http://localhost:3000`, enter the token, click all six
    views. Confirm eval 62/62, chain VALID, three pending approvals, searchable logs,
    detail drawer, and the rogue-agent timeline.
 2. **Dashboard auth** — `curl http://localhost:3000/api/logs` → 401; with

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Publish searchable VitePress guides at `/docs/` and link them from the landing page.
+
 ### Fixed
 
 - Approval requests now have unique IDs and a stable action key, and a grant is claimed

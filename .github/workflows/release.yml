@@ -33,6 +33,7 @@ jobs:
       - run: npm run build:esm
       - run: npm run typecheck:web
       - run: npm run build:web
+      - run: npm run docs:site
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Accessibility scan

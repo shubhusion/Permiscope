@@ -38,9 +38,15 @@ The workflow builds with `VITE_BASE=./` and `VITE_DEMO_MODE=true`. Relative asse
 paths are deliberate: GitHub Pages serves this repository at `/Permiscope/` (capital
 P), and an absolute lowercase base would 404 the JS, CSS and fixture.
 
+The Pages workflow builds VitePress after the React app so the landing link opens
+`/Permiscope/docs/`. The Markdown in `docs/` is the source. VitePress checks links at
+build time, indexes the docs for local search, and emits a sitemap listed in
+`robots.txt`. Run `npm run dev:docs` to edit the docs locally. To preview both sites
+together, run `npm run build:web && npm run docs:site && npx vite preview`.
+
 Cloudflare Pages is also supported manually:
 
-- Build command: `npm ci && npm run fixture:web && npm run build:web`
+- Build command: `npm ci && npm run fixture:web && npm run docs:api && npm run build:web && npm run docs:site`
 - Output directory: `dist/web`
 - Environment variables: `VITE_DEMO_MODE=true`, `VITE_BASE=/`
 

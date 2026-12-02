@@ -45,6 +45,7 @@ jobs:
     - name: Fixtures are up to date
       run: git diff --exit-code -- eval/fixtures/rogue-agent.json web/public/fixtures/demo.json
     - run: npm run build:web
+    - run: npm run docs:site
     - name: Install Playwright browser
       if: runner.os == 'Linux' && matrix.node-version == '24.x'
       run: npx playwright install --with-deps chromium

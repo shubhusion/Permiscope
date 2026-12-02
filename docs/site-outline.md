@@ -1,9 +1,9 @@
 # Documentation site outline
 
-This is an outline for a future static documentation site. It is not a commitment and does not
-change the current GitHub-hosted docs. GitHub Issues remain the source of truth.
+VitePress publishes the Markdown in this directory at the site's `/docs/` route.
+GitHub Issues remain the source of truth for project planning.
 
-## Proposed structure
+## Structure
 
 1. **Start here** — what Permiscope governs, the trust boundary, 60-second demo.
 2. **Install** — npm, host hooks, `permiscope init`, `permiscope doctor`.
@@ -18,10 +18,8 @@ change the current GitHub-hosted docs. GitHub Issues remain the source of truth.
 
 - Static output, no backend and no third-party analytics, consistent with the project's
   no-phone-home posture.
-- Search must run in the browser against a static index (Pagefind is a suitable candidate).
+- Search runs in the browser using the VitePress local index.
 - Markdown sources stay in `docs/`; the site is a build target, not a second source of truth.
 - Generated API reference must come from TypeScript source, not hand-maintained pages.
 - Provide `/llms.txt` and markdown equivalents so coding agents can read the docs without the
   site shell.
-
-Open an issue before starting any of this.
