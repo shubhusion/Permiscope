@@ -31,6 +31,7 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Execution gateway](./execution-gateway.md) — the governed execution path
 - [Custom executors](./custom-executors.md) — wrap your own actions
 - [Integrations](./integrations.md) — adapters, sidecar and MCP
+- [Worked LangChain example](./langchain-example.md) — wrap a tool and handle a policy denial
 - [Native hooks](./hooks.md) — Claude Code, Cursor, Codex and OpenCode setup
 - [Live agent smoke test](./live-agent-smoke.md) — verify decisions in a real agent session
 - [OpenCode A/B/C validation](./validation/opencode-ab.md) — baseline vs native permissions vs Permiscope
@@ -1948,6 +1949,7 @@ export const safeSearch = tool(
 );
 ```
 See [examples/integrations/langchain.ts](../examples/integrations/langchain.ts) for a runnable implementation.
+See the [worked LangChain guide](./langchain-example.md) for a complete allow and deny walkthrough.
 
 ---
 
@@ -3314,6 +3316,91 @@ recorded as `SHADOW_BLOCK`; no executor runs.
 
 ---
 
+## Govern a LangChain tool call
+Source: https://github.com/shubhusion/Permiscope/blob/main/docs/langchain-example.md
+
+# Govern a LangChain tool call
+
+Wrap a LangChain tool's executor with `PermiscopeAdapter.wrap()` so the policy
+decision happens before the executor runs. Permiscope provides cooperative governance.
+Code that calls the underlying executor or other system APIs directly remains outside
+that boundary. Use OS isolation when you need a sandbox.
+
+## Install
+
+In a new directory with Node.js 24 or newer, install these dependencies:
+
+```bash
+npm init -y
+npm install --save-exact permiscope@2.2.0 @langchain/core@1.5.1 zod@4.6.7
+```
+
+## Wrap and invoke the tool
+
+Save this as `demo.mts`. The example uses synthetic data and invokes the tool directly
+so you can see both outcomes without an LLM or API key.
+
+```typescript
+import { strict as assert } from 'node:assert';
+import { tool } from '@langchain/core/tools';
+import { PermiscopeAdapter } from 'permiscope';
+import { z } from 'zod';
+
+const adapter = new PermiscopeAdapter({
+  policy: {
+    scopes: [
+      {
+        actionName: 'lookup_document',
+        decision: 'ALLOW',
+        guard: (action) => action.parameters.id === 'handbook',
+      },
+    ],
+  },
+});
+
+let executions = 0;
+const lookupDocument = tool(
+  adapter.wrap('lookup_document', async () => {
+    executions += 1;
+    return 'Example handbook';
+  }),
+  {
+    name: 'lookup_document',
+    description: 'Read an approved document by ID.',
+    schema: z.object({ id: z.string() }),
+  },
+);
+
+console.log(await lookupDocument.invoke({ id: 'handbook' }));
+
+await assert.rejects(
+  () => lookupDocument.invoke({ id: 'internal-notes' }),
+  /Permiscope Blocked Action: BLOCK \(GUARD_FAILED\)/,
+);
+assert.equal(executions, 1);
+console.log('Blocked internal-notes before execution.');
+```
+
+Run it with:
+
+```bash
+node demo.mts
+```
+
+The first call prints `Example handbook`. The second rejects with Permiscope's
+policy error and reason code `GUARD_FAILED`. The counter confirms the blocked call
+did not run the executor. In an agent loop, handle the rejection at the tool boundary
+or use the framework's tool-error handling so the agent receives a failure. Give the
+agent a brief, safe explanation and require a policy-approved alternative for any
+subsequent tool call.
+
+LangChain's schema checks the shape of the arguments. The adapter evaluates the
+action and its arguments against the [policy engine](./policy-engine.md) before the
+wrapped function runs. See [integrations](./integrations.md) for other frameworks and
+[audit logging](./audit-logging.md) for signing and evidence configuration.
+
+---
+
 ## Announcing Permiscope 2.2.0
 Source: https://github.com/shubhusion/Permiscope/blob/main/docs/launch-post.md
 
@@ -3833,10 +3920,8 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/validation/trial
 
 # Trial brief
 
-This brief is for the five-developer trial described in [trial-plan.md](./trial-plan.md). It uses
-a locally packed **2.2.0 tarball**, not the npm registry, because npm `latest` is still 2.1.0
-until the go/no-go decision is made.
-
+This brief uses the published `permiscope@2.2.0` release so all five participants run
+the same version. See the [trial plan](./trial-plan.md) for recruitment and recording.
 ## Before you start
 
 Tell participants:
@@ -3847,28 +3932,23 @@ Tell participants:
 
 ## Install
 
-From a Permiscope checkout on `main`:
+Use a fresh project directory and Node.js 24 or newer:
 
 ```bash
-npm run trial:pack
+npm init -y
+npm install --save-exact permiscope@2.2.0
 ```
 
-The script builds the package, writes `dist/trial/permiscope-2.2.0.tgz`, installs it in a clean
-temporary directory, and runs the demo, `init`, `doctor --report` and the eval corpus. If it
-fails, stop the trial and report the failure.
+Claude Code users can also copy the [starter](../../examples/starter/README.md) as their
+test project. Keep the pinned version for the duration of the trial.
 
-Send each participant that tarball. They install it in a fresh project directory:
-
-```bash
-npm install /path/to/permiscope-2.2.0.tgz
-```
-
-Do not use `npm install permiscope@latest` for the trial; npm `latest` is still 2.1.0.
 
 ## Three tasks
 
 1. Run `npx permiscope --demo` and describe what was allowed and blocked.
-2. Run `permiscope init` for the host they use, review the diff and accept it.
+2. Run `npx --no-install permiscope init` for your host, review the diff and accept it.
+   Python or MCP participants can use their [integration path](../integrations.md)
+   for the same governed-action task.
 3. Govern one real but harmless action; if it is blocked, use `permiscope doctor --report` and
    [feedback.md](../feedback.md) to say what was unexpected.
 
@@ -3908,8 +3988,8 @@ host daily; at least one must use Python or MCP rather than TypeScript.
 
 ## Protocol
 
-1. Send the trial tarball from [trial-brief.md](./trial-brief.md) and the live site URL, and ask
-   them to install Permiscope in a small project of their choice.
+1. Share the [trial brief](./trial-brief.md) and the live site URL. Ask each participant
+   to install the pinned release in a small project of their choice.
 2. Observe silently for 20 minutes. Record where they hesitate, what they copy, and whether they
    open docs. Do not answer questions during the observation.
 3. After 20 minutes, answer questions and record them verbatim.

@@ -68,7 +68,13 @@ export default defineConfig({
           { text: 'Approvals', link: '/approvals-workflow' },
         ],
       },
-      { text: 'Integrations', items: [{ text: 'Integration guide', link: '/integrations' }] },
+      {
+        text: 'Integrations',
+        items: [
+          { text: 'Integration guide', link: '/integrations' },
+          { text: 'LangChain example', link: '/langchain-example' },
+        ],
+      },
       {
         text: 'Evidence',
         items: [

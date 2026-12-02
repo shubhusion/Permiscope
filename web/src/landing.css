@@ -336,22 +336,6 @@
   text-align: center;
 }
 
-.demo-frame {
-  width: min(100%, 860px);
-  margin: 0 auto;
-  border: 1px solid var(--line-bright);
-  background: var(--bg);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-}
-
-.demo-video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: var(--bg);
-}
-
 .logo-strip {
   display: flex;
   flex-wrap: wrap;
