@@ -11,7 +11,9 @@ The console has two data modes:
   required. This is what is deployed publicly.
 - **Live mode**: set `VITE_DEMO_MODE=false` and point `VITE_API_BASE` at the local
   Express dashboard (`http://localhost:3000/api`). A bearer token entered in the
-  header is held in memory only and is required before decisions can be made.
+  header is held in memory only and is required before decisions can be made. The live
+  overview shows operational data. The Eval and Scenario views identify their bundled
+  sample data separately.
 
 The landing page reads the same fixture for its eval and chain figures, so the public
 claims are generated from the code rather than maintained by hand.
