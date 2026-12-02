@@ -89,14 +89,20 @@ export const HOST_CONFIGS: Record<Host, HostConfig> = {
   },
 };
 
-/** Detect one host. Multiple or zero markers require an explicit --host flag. */
-export function detectHost(root: string, explicit?: string): Host | null {
-  if (explicit !== undefined) {
-    return explicit in HOST_CONFIGS ? (explicit as Host) : null;
-  }
-  const found = (Object.keys(HOST_CONFIGS) as Host[]).filter((host) =>
+export function detectHosts(root: string): Host[] {
+  return (Object.keys(HOST_CONFIGS) as Host[]).filter((host) =>
     HOST_CONFIGS[host].markers.some((marker) => fs.existsSync(path.join(root, marker))),
   );
+}
+
+function isHost(value: string): value is Host {
+  return Object.prototype.hasOwnProperty.call(HOST_CONFIGS, value);
+}
+
+/** Detect one host. Multiple or zero markers require a choice or an explicit flag. */
+export function detectHost(root: string, explicit?: string): Host | null {
+  if (explicit !== undefined) return isHost(explicit) ? explicit : null;
+  const found = detectHosts(root);
   return found.length === 1 ? found[0] : null;
 }
 
@@ -148,8 +154,10 @@ export function planInit(root: string, host: Host): InitPlan {
   }
   const merged = mergeConfig(parsed, config.config) as Record<string, unknown>;
   const warning =
-    host === 'opencode' && !fs.existsSync(path.join(root, '.opencode', 'plugins', 'permiscope'))
-      ? 'permiscope-opencode-plugin is not published yet; install it or copy a built local plugin before using this config.'
+    host === 'opencode' &&
+    !fs.existsSync(path.join(root, '.opencode', 'plugins', 'permiscope')) &&
+    !fs.existsSync(path.join(root, 'node_modules', 'permiscope-opencode-plugin'))
+      ? 'Install permiscope-opencode-plugin locally before starting OpenCode.'
       : undefined;
   return {
     host,
@@ -163,6 +171,57 @@ export function planInit(root: string, host: Host): InitPlan {
 export function applyInit(plan: InitPlan): void {
   fs.mkdirSync(path.dirname(plan.file), { recursive: true });
   fs.writeFileSync(plan.file, plan.after, 'utf-8');
+}
+
+interface InitOptions {
+  hostFlag?: string;
+  yes: boolean;
+  writeLine: (line: string) => void;
+  ask?: (prompt: string) => Promise<string | undefined>;
+}
+
+export async function runInit(root: string, options: InitOptions): Promise<void> {
+  const { hostFlag, yes, writeLine, ask } = options;
+  const hosts = Object.keys(HOST_CONFIGS).join('|');
+  let host = detectHost(root, hostFlag);
+  if (!host) {
+    if (hostFlag !== undefined || yes || !ask) {
+      throw new Error(`Choose a supported host with --host=${hosts}.`);
+    }
+    const detected = detectHosts(root);
+    writeLine(
+      detected.length ? `Detected multiple hosts: ${detected.join(', ')}.` : 'No host detected.',
+    );
+    const answer = (await ask(`Choose a host (${hosts}) or press Enter to cancel: `))?.trim();
+    if (!answer) {
+      writeLine('No files changed.');
+      return;
+    }
+    host = detectHost(root, answer);
+    if (!host) throw new Error(`Choose a supported host with --host=${hosts}.`);
+  }
+
+  const plan = planInit(root, host);
+  writeLine(`Host: ${host}. Config: ${plan.file}`);
+  writeLine('--- current ---');
+  writeLine(plan.before || '(no file)');
+  writeLine('--- proposed ---');
+  writeLine(plan.after.trimEnd());
+  if (plan.warning) writeLine(`⚠ ${plan.warning}`);
+  if (!yes) {
+    if (!ask) {
+      writeLine('No files changed. Rerun with --yes to apply this config.');
+      return;
+    }
+    const answer = await ask('Write this config? [y/N] ');
+    if (!/^(y|yes)$/i.test(answer?.trim() ?? '')) {
+      writeLine('No files changed.');
+      return;
+    }
+  }
+  applyInit(plan);
+  writeLine(`Wrote ${plan.file}. Review the diff before committing.`);
+  writeLine(`Verify with: permiscope doctor --host=${host}`);
 }
 
 export interface DoctorCheck {
