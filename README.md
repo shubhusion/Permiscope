@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/banner.png" alt="Permiscope Banner" width="600" height="auto">
+  <img src="assets/banner.png" alt="Permiscope — Decide what your AI agent can do" width="600" height="auto">
   <h1>Permiscope</h1>
   <p><b>Governed side effects for cooperative agents</b></p>
   <p>

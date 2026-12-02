@@ -219,9 +219,7 @@ export default function Landing() {
     <div className="landing">
       <header className="landing-nav">
         <a className="landing-brand" href="#/" onClick={closeMenu}>
-          <span className="mark" aria-hidden="true">
-            P
-          </span>
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
           <span className="brand-name">PERMISCOPE</span>
         </a>
         <button
