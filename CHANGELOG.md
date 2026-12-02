@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.
+
 ## [2.2.2] - 2026-12-02
 
 See the [GitHub release](https://github.com/shubhusion/Permiscope/releases/tag/v2.2.2)

@@ -136,6 +136,7 @@ Ideas, not commitments. Open an issue before starting any of them.
 - Distributed approval storage and role-based approvals.
 - Resource limits and timeouts for all built-in executors, not just shell commands.
 - Cross-host budget stores (Redis/Postgres) using the `BudgetStore` interface; the file-backed store covers one host.
+- Document and validate [service probes](./docs/hosting.md#service-probes) as part of the private dashboard deployment path (#250).
 - Per-principal sidecar tokens, rate limiting and TLS for remote deployments.
 - Python SDK follow-up module: chain verification, approval management, async and retries.
 - Optional maintenance refactors from Architecture Diagnosis: CLI `main`, `createSidecar`, `executeAction`, `PolicyEngine.evaluateDetailed`.

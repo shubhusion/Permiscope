@@ -30,6 +30,36 @@ npm run build:web       # output: dist/web
 Both variables are required by the dashboard host; see
 [ADR-0020](./adr/0020-fail-closed-host-defaults.md) for the explicit local-only opt-outs.
 
+## Service probes
+
+The dashboard defaults to `127.0.0.1:3000`. Non-loopback dashboard binds require
+`PERMISCOPE_DASHBOARD_ALLOW_REMOTE=true`. The sidecar CLI (`permiscope serve`)
+defaults to `127.0.0.1:8787` and requires `PERMISCOPE_SIDECAR_TOKEN`. An embedded
+sidecar needs an explicit `allowRemote: true` for a non-loopback bind. Both hosts
+require audit signing at startup unless explicitly opted out for local development.
+A dashboard started without a token serves liveness while readiness is unavailable,
+unless anonymous local development was explicitly enabled.
+
+| Request | Success | Unavailable |
+|---|---|---|
+| `GET /health` | HTTP 200, `{"status":"ok"}` | Connection or HTTP failure if the process cannot answer |
+| `GET /ready` | HTTP 200, `{"status":"ready"}` | HTTP 503, `{"status":"not_ready"}` |
+
+Both routes are unauthenticated and send `Cache-Control: no-store`. Readiness
+checks read/write access to the approval file and audit log (or segment manifest)
+and their containing directories. It returns 503 on failure or when a check
+takes longer than 500 ms. It reads no evidence or approvals, checks no chain
+integrity, runs no actions, and makes no writes. Use the authenticated audit
+interface or `permiscope verify` for chain verification. Other API routes retain
+their bearer-token requirements. Embedded sidecars with custom stores use those
+stores' `checkReadiness()` implementations.
+
+For an orchestrator running probes inside the service container, use a loopback
+exec check such as `curl --fail --silent --max-time 2 http://127.0.0.1:3000/health`
+for liveness and the same command with `/ready` for readiness. Use port `8787`
+for the sidecar. With a private network listener already configured, the
+orchestrator can send HTTP GET probes directly to those paths.
+
 ## Static deployment
 
 GitHub Pages is configured in `.github/workflows/pages.yml` and deploys on every push

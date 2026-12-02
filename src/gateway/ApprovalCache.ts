@@ -1,3 +1,4 @@
+import { checkWritableStore } from '../hosting/probes';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as lockfile from 'proper-lockfile';
@@ -44,6 +45,11 @@ export class ApprovalCache {
       fs.writeFileSync(this.filePath, '[]');
     }
     this.loadSync();
+  }
+
+  /** Check storage access without loading approvals or acquiring the writer lock. */
+  async checkReadiness(): Promise<void> {
+    await checkWritableStore(this.filePath);
   }
 
   private loadSync(): void {
