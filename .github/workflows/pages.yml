@@ -24,12 +24,16 @@ jobs:
           node-version: 24.x
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=moderate
       - run: npm run fixture:web
       - run: npm run docs:api
       - run: npm run build:web
         env:
           VITE_BASE: ./
           VITE_DEMO_MODE: 'true'
+      - run: npm run docs:site
+        env:
+          VITEPRESS_BASE: /Permiscope/docs/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -47,8 +51,19 @@ jobs:
       - name: Smoke test deployed site
         run: |
           URL="${{ steps.deployment.outputs.page_url }}"
+          URL="${URL%/}"
           curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL" -o /tmp/index.html
           grep -q './assets/' /tmp/index.html
           curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/fixtures/demo.json" > /dev/null
           curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/llms.txt" | grep -q 'emerging convention, not a standard'
           curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/api/" | grep -q 'Permiscope'
+          curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/docs/" -o /tmp/permiscope-docs.html
+          grep -q 'Documentation index' /tmp/permiscope-docs.html
+          curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/docs/getting-started.html" -o /tmp/permiscope-guide.html
+          grep -q 'Getting started' /tmp/permiscope-guide.html
+          curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL/docs/sitemap.xml" -o /tmp/permiscope-docs-sitemap.xml
+          grep -q '/Permiscope/docs/getting-started.html' /tmp/permiscope-docs-sitemap.xml
+
+          DOCS_JS=$(grep -oE '/Permiscope/docs/assets/app[^" ]+\.js' /tmp/permiscope-docs.html | sed -n '1p')
+          test -n "$DOCS_JS"
+          curl --retry 8 --retry-delay 5 --retry-all-errors -fsS "$URL${DOCS_JS#/Permiscope}" -o /dev/null

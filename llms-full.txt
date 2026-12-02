@@ -2423,9 +2423,15 @@ The workflow builds with `VITE_BASE=./` and `VITE_DEMO_MODE=true`. Relative asse
 paths are deliberate: GitHub Pages serves this repository at `/Permiscope/` (capital
 P), and an absolute lowercase base would 404 the JS, CSS and fixture.
 
+The Pages workflow builds VitePress after the React app so the landing link opens
+`/Permiscope/docs/`. The Markdown in `docs/` is the source. VitePress checks links at
+build time, indexes the docs for local search, and emits a sitemap listed in
+`robots.txt`. Run `npm run dev:docs` to edit the docs locally. To preview both sites
+together, run `npm run build:web && npm run docs:site && npx vite preview`.
+
 Cloudflare Pages is also supported manually:
 
-- Build command: `npm ci && npm run fixture:web && npm run build:web`
+- Build command: `npm ci && npm run fixture:web && npm run docs:api && npm run build:web && npm run docs:site`
 - Output directory: `dist/web`
 - Environment variables: `VITE_DEMO_MODE=true`, `VITE_BASE=/`
 
@@ -2614,7 +2620,7 @@ PERMISCOPE_DASHBOARD_TOKEN=dev-token PORT=3000 npm run dev:dashboard
 PERMISCOPE_SIDECAR_TOKEN=dev-token npm run serve
 ```
 
-1. **Browser console** — open http://localhost:3000, enter the token, click all six
+1. **Browser console** — open `http://localhost:3000`, enter the token, click all six
    views. Confirm eval 62/62, chain VALID, three pending approvals, searchable logs,
    detail drawer, and the rogue-agent timeline.
 2. **Dashboard auth** — `curl http://localhost:3000/api/logs` → 401; with
@@ -3008,6 +3014,7 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0035](./0035-redteam-gate.md) | Reproducible red-team gate | Accepted |
 | [0036](./0036-opt-in-telemetry.md) | Opt-in anonymous telemetry, no identity | Accepted |
 | [0037](./0037-approval-claims-and-execution-outcomes.md) | Approval claims, execution outcomes and request-bound idempotency | Accepted |
+| [0038](./0038-searchable-documentation-site.md) | Searchable documentation site on GitHub Pages | Accepted |
 
 ---
 
@@ -3610,10 +3617,10 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/site-outline.md
 
 # Documentation site outline
 
-This is an outline for a future static documentation site. It is not a commitment and does not
-change the current GitHub-hosted docs. GitHub Issues remain the source of truth.
+VitePress publishes the Markdown in this directory at the site's `/docs/` route.
+GitHub Issues remain the source of truth for project planning.
 
-## Proposed structure
+## Structure
 
 1. **Start here** — what Permiscope governs, the trust boundary, 60-second demo.
 2. **Install** — npm, host hooks, `permiscope init`, `permiscope doctor`.
@@ -3628,13 +3635,11 @@ change the current GitHub-hosted docs. GitHub Issues remain the source of truth.
 
 - Static output, no backend and no third-party analytics, consistent with the project's
   no-phone-home posture.
-- Search must run in the browser against a static index (Pagefind is a suitable candidate).
+- Search runs in the browser using the VitePress local index.
 - Markdown sources stay in `docs/`; the site is a build target, not a second source of truth.
 - Generated API reference must come from TypeScript source, not hand-maintained pages.
 - Provide `/llms.txt` and markdown equivalents so coding agents can read the docs without the
   site shell.
-
-Open an issue before starting any of this.
 
 ---
 

@@ -9,7 +9,7 @@ import { snippets } from 'virtual:permiscope-snippets';
 const REPO = 'https://github.com/shubhusion/Permiscope';
 const NPM = 'https://www.npmjs.com/package/permiscope';
 const CONSOLE = '#/console/overview';
-const DOCS = `${REPO}/blob/main/docs/README.md`;
+const DOCS = `${import.meta.env.BASE_URL}docs/`;
 const API = 'https://shubhusion.github.io/Permiscope/api/';
 const LLMS = 'https://shubhusion.github.io/Permiscope/llms.txt';
 const START = `${REPO}/blob/main/docs/getting-started.md`;
@@ -647,9 +647,7 @@ export default function Landing() {
             npm
           </a>
           {' · '}
-          <a href={DOCS} target="_blank" rel="noreferrer">
-            Docs
-          </a>
+          <a href={DOCS}>Docs</a>
           {' · '}
           <a href={API} target="_blank" rel="noreferrer">
             API

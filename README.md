@@ -210,7 +210,7 @@ See [limitations](./docs/limitations.md) and the [security model](./docs/securit
 
 ## Documentation
 
-Start with the [documentation index](./docs/README.md).
+Start with the [searchable documentation site](https://shubhusion.github.io/Permiscope/docs/) or the [Markdown index](./docs/README.md).
 
 - [Getting started](./docs/getting-started.md) — first governed action and troubleshooting
 - [Native hooks](./docs/hooks.md) — Claude Code, Cursor, Codex and OpenCode; advisory Kilo Code setup and OpenCode approval modes 

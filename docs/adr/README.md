@@ -48,3 +48,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0035](./0035-redteam-gate.md) | Reproducible red-team gate | Accepted |
 | [0036](./0036-opt-in-telemetry.md) | Opt-in anonymous telemetry, no identity | Accepted |
 | [0037](./0037-approval-claims-and-execution-outcomes.md) | Approval claims, execution outcomes and request-bound idempotency | Accepted |
+| [0038](./0038-searchable-documentation-site.md) | Searchable documentation site on GitHub Pages | Accepted |
