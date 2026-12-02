@@ -18,5 +18,10 @@
   "peerDependencies": {
     "permiscope": "^2.2.0"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhusion/Permiscope.git",
+    "directory": "plugins/opencode"
+  },
   "license": "MIT"
 }
