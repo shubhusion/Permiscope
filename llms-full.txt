@@ -2270,6 +2270,32 @@ Migration copies the entries into `segment-000001`, signs its head and the manif
 leaves the original file untouched. A corrupt segment or manifest fails verification
 rather than being skipped.
 
+## Back up and restore segmented evidence
+
+1. Stop every writer to that segment directory, including hook processes when backing
+   up hook decisions, and wait for in-flight writes to finish. A storage snapshot can
+   replace the copy step only if it captures a consistent, verified point across the
+   entire evidence directory.
+2. With the key ring loaded from protected storage, run
+   `permiscope verify /path/to/audit`. Resolve any verification failure first.
+3. Copy the whole directory to a protected backup location, including `manifest.json`,
+   every `segment-*.log`, and each matching `segment-*.head`. Exclude transient lock
+   and temporary files. Record the snapshot time and verified final sequence in
+   protected backup metadata. Keep current and historical signing keys and key IDs in
+   a separate secrets store. Verify the backup copy before resuming the writers.
+4. Restore into a fresh, isolated directory with restricted permissions. Load the
+   historical keys and run `permiscope verify /path/to/restored/audit`. Confirm that
+   the final sequence matches the backup metadata. Treat missing or damaged evidence
+   as a failed restore and preserve the original backup for investigation.
+5. After verification, point the writer configuration at the restored directory and
+   resume it with the intended current key. Keep the previous evidence until the
+   restored service is confirmed healthy.
+
+Verification is read-only. For a known interrupted write with a stale manifest, run
+`permiscope audit recover` against a working copy and verify it again before using it.
+Recovery validates the chain and can repair a lagging manifest. Missing segments or
+invalid signatures require a valid backup.
+
 ## Hook decision log
 
 Native hooks write a separate, segmented log of pre-execution decisions at

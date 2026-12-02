@@ -74,6 +74,52 @@ describe('segmented audit recovery and CLI verification', () => {
     expect(result.valid).toBe(true);
   });
 
+  test('restores rotated signed segments and rejects incomplete or damaged copies', async () => {
+    const source = path.join(dir, 'audit');
+    const options = { secret: 'backup-test-key', keyId: 'v1', segmented: true, env: {} };
+    const logger = new AuditLogger(dir, true, {
+      ...options,
+      logDir: source,
+      maxSegmentEntries: 1,
+    });
+    await logger.log(entry('before rotation'));
+    await logger.log(entry('after rotation'));
+
+    const backup = path.join(dir, 'backup');
+    const restored = path.join(dir, 'restored');
+    fs.cpSync(source, backup, { recursive: true });
+    fs.cpSync(backup, restored, { recursive: true });
+    const reader = new AuditLogger(dir, false, { ...options, logDir: restored, readOnly: true });
+    const files = fs.readdirSync(restored).sort();
+    const before = files.map((name) => {
+      const file = path.join(restored, name);
+      return { name, bytes: fs.readFileSync(file), mtime: fs.statSync(file).mtimeMs };
+    });
+    expect(files).toContain('segment-000002.log');
+    expect(reader.verifyChain()).toEqual({ valid: true, errors: [] });
+    expect(reader.readEntries()).toHaveLength(2);
+    expect(fs.readdirSync(restored).sort()).toEqual(files);
+    for (const file of before) {
+      const target = path.join(restored, file.name);
+      expect(fs.readFileSync(target)).toEqual(file.bytes);
+      expect(fs.statSync(target).mtimeMs).toBe(file.mtime);
+    }
+
+    const firstSegment = path.join(restored, 'segment-000001.log');
+    fs.unlinkSync(firstSegment);
+    expect(reader.verifyChain().valid).toBe(false);
+    fs.copyFileSync(path.join(backup, 'segment-000001.log'), firstSegment);
+    fs.appendFileSync(firstSegment, 'damaged\n');
+    expect(reader.verifyChain().valid).toBe(false);
+
+    const backupReader = new AuditLogger(dir, false, {
+      ...options,
+      logDir: backup,
+      readOnly: true,
+    });
+    expect(backupReader.verifyChain().valid).toBe(true);
+  });
+
   test('recovery refuses a tampered manifest signature before repairing the chain', async () => {
     const logDir = path.join(dir, 'audit');
     const options = { secret: 'k', keyId: 'v1', segmented: true, logDir, env: {} };
