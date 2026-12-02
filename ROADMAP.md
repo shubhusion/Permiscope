@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** v1.1.0, v1.2.0, v2.0.0, v2.1.0 and v2.2.0 released · alpha
+**Status:** v1.1.0, v1.2.0, v2.0.0, v2.1.0 and v2.2.2 released · alpha
 [![CI](https://github.com/shubhusion/Permiscope/actions/workflows/ci.yml/badge.svg)](https://github.com/shubhusion/Permiscope/actions/workflows/ci.yml)
 **[Live demo →](https://shubhusion.github.io/Permiscope/)** ·
 [Eval corpus](./eval/cases.json) · [Security policy](./SECURITY.md) ·

@@ -4,6 +4,18 @@ This follows [ADR-0018](./adr/0018-branching-and-release-model.md) and the
 [release workflow](../.github/workflows/release.yml). Only the latest minor is supported;
 see [SECURITY.md](../SECURITY.md).
 
+## v2.2.2 published artifacts
+
+The [GitHub release](https://github.com/shubhusion/Permiscope/releases/tag/v2.2.2)
+points to [`e91e8a7`](https://github.com/shubhusion/Permiscope/commit/e91e8a7d0f7e37abee9ed5ce329b4d74cc193f82).
+Both npm packages report that commit as their `gitHead`.
+
+| Artifact | Release evidence |
+|---|---|
+| [Core npm package](https://www.npmjs.com/package/permiscope/v/2.2.2) | [npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/permiscope@2.2.2) |
+| [OpenCode plugin](https://www.npmjs.com/package/permiscope-opencode-plugin/v/2.2.2) | [npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/permiscope-opencode-plugin@2.2.2) |
+| [Python SDK](https://pypi.org/project/permiscope/2.2.2/) | [Successful publish workflow](https://github.com/shubhusion/Permiscope/actions/runs/46910306446) |
+
 ## v2.2.0 published artifacts
 
 | Artifact | Source recorded by the registry |
@@ -12,8 +24,9 @@ see [SECURITY.md](../SECURITY.md).
 | [OpenCode plugin](https://www.npmjs.com/package/permiscope-opencode-plugin/v/2.2.0) | [`8ce9530`](https://github.com/shubhusion/Permiscope/commit/8ce95304443c29a9a92bd1ccc8475a67f7cddb52), recorded by npm metadata |
 | [Python SDK](https://pypi.org/project/permiscope/2.2.0/) | PyPI lists 2.2.0 wheel and source artifacts |
 
-The current `v2.2.0` tag resolves to `dcf4e29`, which differs from the registry
-source for both npm artifacts. The corresponding core publish job was rejected
+The [historical GitHub release](https://github.com/shubhusion/Permiscope/releases/tag/v2.2.0)
+records the existing `v2.2.0` tag at `dcf4e29`. That commit differs from the source
+recorded by the registry for both npm artifacts. The corresponding core publish job was rejected
 because npm already had 2.2.0. Use the artifact-specific source above when
 investigating a published package. ADR-0018 requires corrections to ship under
 a new version. Core npm and PyPI published 2.2.1. The OpenCode plugin publish
