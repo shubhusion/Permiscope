@@ -6,13 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [2.2.1]
 ### Documentation
 
 - Document how to back up, restore, and verify segmented audit evidence.
-
-### Added
-
-- Guide interactive init through host selection and show the next verification command.
 
 ### Changed
 
@@ -20,10 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Guide interactive init through host selection and show the next verification command.
 - Publish searchable VitePress guides at `/docs/` and link them from the landing page.
 
 ### Fixed
 
+- Correct the Pages smoke test and make the invalid-JWT test deterministic.
 - Approval requests now have unique IDs and a stable action key, and a grant is claimed
   atomically by the gateway. One human decision can authorize at most one executor
   invocation, even with concurrent waiters; a second dashboard decision receives a
