@@ -3003,7 +3003,7 @@ an older minor, first update `SECURITY.md` to promise that support, then:
 
 ## Release gates
 
-The workflow runs: `npm audit --audit-level=high`, build (CJS + ESM + web), typecheck,
+The workflow runs: `npm audit --audit-level=moderate`, build (CJS + ESM + web), typecheck,
 tests, lint, eval, E2E, package smoke, tag/version check, then publish with provenance.
 
 ---

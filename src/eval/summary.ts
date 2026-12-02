@@ -17,3 +17,27 @@ export function summarizeCategories(
   }
   return byCategory;
 }
+
+/** Counts the expected and matching decisions in each cohort. */
+export function summarizeDecisionGate(cases: EvalCase[], result: Pick<EvalResult, 'failures'>) {
+  const failed = new Set(result.failures.map((failure) => failure.id));
+  const cohort = (expected: EvalCase['expected']) => {
+    const matching = cases.filter((item) => item.expected === expected);
+    const total = matching.length;
+    const mismatches = matching.filter((item) => failed.has(item.id)).length;
+    return { total, mismatches };
+  };
+  const block = cohort('BLOCK');
+  const allow = cohort('ALLOW');
+  const approval = cohort('REQUIRE_APPROVAL');
+  return {
+    mustBlock: block.total,
+    missedBlocks: block.mismatches,
+    blockRate: block.total ? (block.total - block.mismatches) / block.total : null,
+    benign: allow.total,
+    benignFriction: allow.mismatches,
+    benignFrictionRate: allow.total ? allow.mismatches / allow.total : null,
+    approvalRequired: approval.total,
+    approvalMismatches: approval.mismatches,
+  };
+}
