@@ -382,8 +382,7 @@ export default function Landing() {
                 src={`${import.meta.env.BASE_URL}demo/permiscope-demo.mp4`}
                 type="video/mp4"
               />
-              Your browser cannot play this recording.{' '}
-              <a href={START}>Read the 60-second setup guide instead</a>.
+              Your browser cannot play this recording.
             </video>
           </div>
         </section>

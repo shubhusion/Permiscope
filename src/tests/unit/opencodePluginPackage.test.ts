@@ -9,11 +9,12 @@ describe('OpenCode plugin packaging', () => {
       private?: boolean;
       exports?: Record<string, string>;
       dependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
       engines?: Record<string, string>;
     };
     expect(manifest.private).toBe(false);
     expect(manifest.exports?.['.']).toBe('./dist/index.js');
-    expect(manifest.dependencies?.permiscope).toBeDefined();
+    expect(manifest.peerDependencies?.permiscope).toBeDefined();
     expect(manifest.engines?.node).toBe('>=24');
   });
 
