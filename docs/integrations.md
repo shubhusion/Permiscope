@@ -34,6 +34,7 @@ export const safeSearch = tool(
 );
 ```
 See [examples/integrations/langchain.ts](../examples/integrations/langchain.ts) for a runnable implementation.
+See the [worked LangChain guide](./langchain-example.md) for a complete allow and deny walkthrough.
 
 ---
 
