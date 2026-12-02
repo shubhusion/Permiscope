@@ -40,7 +40,10 @@ describe('HTTP execution outcomes', () => {
     await start(
       {
         log: async () => undefined,
-        logWithStatus: async (entry) => entry.phase !== 'RESULT',
+        logWithStatus: async (entry) => {
+          if (entry.phase === 'RESULT') throw new Error('private audit storage error');
+          return true;
+        },
       },
       execute,
     );
@@ -52,6 +55,7 @@ describe('HTTP execution outcomes', () => {
     expect(result.outcome).toBe('completed');
     expect(result.evidenceStatus).toBe('failed');
     expect(result.errorCode).toBe('AUDIT_WRITE_FAILED');
+    expect(result.evidenceError).toBe('Audit log write failed');
     expect(execute).toHaveBeenCalledTimes(1);
 
     const retry = await post('bound-key');
@@ -59,6 +63,20 @@ describe('HTTP execution outcomes', () => {
     expect(replayed.replayed).toBe(true);
     expect(replayed.operationId).toBe(result.operationId);
     expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  test('malformed request JSON returns a client error without running the executor', async () => {
+    const execute = jest.fn();
+    await start({ log: async () => undefined }, execute);
+
+    const response = await fetch(`${baseUrl}/v1/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+      body: '{',
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'Invalid JSON', code: 'INVALID_JSON' });
+    expect(execute).not.toHaveBeenCalled();
   });
 
   test('an INTENT write failure returns failed_before_execution and never runs the executor', async () => {

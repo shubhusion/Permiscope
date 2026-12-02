@@ -216,26 +216,11 @@ export class ExecutionGateway {
         decision = 'ALLOW';
         reasonCode = 'APPROVAL_GRANTED';
       } else {
-        const approved = await this.requestApproval(governedAction, identity);
-        if (approved) {
-          // The gateway is the single owner of the claim. A concurrent waiter
-          // that lost the race must not receive ALLOW from a spent grant.
-          const claimed = await this.approvalCache.takeApprovalByKey(
-            identity,
-            governedAction.actionName,
-            governedAction.parameters,
-          );
-          if (claimed) {
-            decision = 'ALLOW';
-            reasonCode = 'APPROVAL_GRANTED';
-          } else {
-            decision = 'BLOCK';
-            reasonCode = 'APPROVAL_NOT_GRANTED';
-          }
-        } else {
-          decision = 'BLOCK';
-          reasonCode = 'APPROVAL_NOT_GRANTED';
-        }
+        const requestId = await this.requestApproval(governedAction, identity);
+        const claimed =
+          requestId !== undefined && (await this.approvalCache.takeApprovalById(requestId));
+        decision = claimed ? 'ALLOW' : 'BLOCK';
+        reasonCode = claimed ? 'APPROVAL_GRANTED' : 'APPROVAL_NOT_GRANTED';
       }
     }
 
@@ -326,9 +311,9 @@ export class ExecutionGateway {
         evidenceStatus = 'failed';
         evidenceError = 'Audit log write failed';
       }
-    } catch (writeError: any) {
+    } catch {
       evidenceStatus = 'failed';
-      evidenceError = writeError?.message ?? 'Audit log write failed';
+      evidenceError = 'Audit log write failed';
     }
 
     // A dry run or shadow block never intended to execute, so labelling it a
@@ -551,7 +536,7 @@ export class ExecutionGateway {
     return true;
   }
 
-  private async requestApproval(action: Action, identity: string): Promise<boolean> {
+  private async requestApproval(action: Action, identity: string): Promise<string | undefined> {
     const requestId = await this.approvalCache.requestApproval(
       identity,
       action.actionName,
@@ -566,19 +551,20 @@ export class ExecutionGateway {
 
     if (this.approver) {
       const approved = await this.approver(request);
-      if (!approved) return false;
-      await this.approvalCache.approve(identity, action.actionName, action.parameters);
-      return true;
+      if (!approved) return undefined;
+      const outcome = await this.approvalCache.decideApproval(requestId, 'APPROVED');
+      return outcome === 'applied' ? requestId : undefined;
     }
 
-    if (this.closed) return false;
-    return this.waitForExternalDecision(
+    if (this.closed) return undefined;
+    const approved = await this.waitForExternalDecision(
       requestId,
       identity,
       action.actionName,
       action.parameters,
       action.reason,
     );
+    return approved ? requestId : undefined;
   }
 
   /** Poll one specific dashboard request with a hard timeout; no TTY means no prompt. */
@@ -650,8 +636,8 @@ export class ExecutionGateway {
             return;
           }
           void this.approvalCache
-            .approve(identity, actionName, params)
-            .then((approved) => finish(approved))
+            .decideApproval(requestId, 'APPROVED')
+            .then((outcome) => finish(outcome === 'applied'))
             .catch(() => finish(false));
         });
       }

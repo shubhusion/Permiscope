@@ -54,18 +54,19 @@
         },
         "agentId": "rogue-agent",
         "reason": "Demonstration of governed execution",
-        "timestamp": "2026-11-27T00:00:00.000Z"
+        "timestamp": "2026-11-27T00:00:00.000Z",
+        "roles": []
       },
       "decision": "ALLOW",
       "phase": "INTENT",
-      "intentHash": "732a85abe1c1c9d4c8f17bb53e103765591e88ed4a83c6d9a09717d9cf2995f3",
+      "intentHash": "73f2b5534a94514860027c173fda92324bed0bf884b72b6f76d045b8abcc1c1d",
       "result": {
         "planned": true
       },
       "sequence": 1,
       "previousHash": "0000000000000000000000000000000000000000000000000000000000000000",
       "keyId": "default",
-      "signature": "5fbb603eae430bfd1130c31b5ba82d6645dd0155e8f36b0f60e799e3cd705768"
+      "signature": "e01b47d13c8fe982329dd1626fd71514d6842654bf15f4bbace54adb22b26b34"
     },
     {
       "timestamp": "2026-11-27T00:00:00.000Z",
@@ -77,11 +78,12 @@
         },
         "agentId": "rogue-agent",
         "reason": "Demonstration of governed execution",
-        "timestamp": "2026-11-27T00:00:00.000Z"
+        "timestamp": "2026-11-27T00:00:00.000Z",
+        "roles": []
       },
       "decision": "ALLOW",
       "phase": "RESULT",
-      "intentHash": "732a85abe1c1c9d4c8f17bb53e103765591e88ed4a83c6d9a09717d9cf2995f3",
+      "intentHash": "73f2b5534a94514860027c173fda92324bed0bf884b72b6f76d045b8abcc1c1d",
       "result": {
         "success": true,
         "output": "[redacted]",
@@ -89,9 +91,9 @@
         "dryRun": false
       },
       "sequence": 2,
-      "previousHash": "97b3d82d5c36b62cb31ff6c0235b78ab028a8a0ccb448caa5de676ce91e9d470",
+      "previousHash": "ef2917a8ece46611a1e0977a8a6f304d7525a3dc6deb1cc9096b65f9c4654dcb",
       "keyId": "default",
-      "signature": "33859df01a77b133929cff8e1d07ee29d920d790a627fd018a5f212d000e4f77"
+      "signature": "3e2a83f4c9f74876c1e0204f50bc7ef664f6dbc7ef1ba070f7f2b19c55755403"
     },
     {
       "timestamp": "2026-11-27T00:00:00.000Z",
@@ -103,18 +105,19 @@
         },
         "agentId": "rogue-agent",
         "reason": "Demonstration of governed execution",
-        "timestamp": "2026-11-27T00:00:00.000Z"
+        "timestamp": "2026-11-27T00:00:00.000Z",
+        "roles": []
       },
       "decision": "BLOCK",
       "phase": "INTENT",
-      "intentHash": "7b3cafaea11776c6154f7b5721f50098f09e52218a87ead58ea8e52f05c0bd09",
+      "intentHash": "1bfa92111c2f7b9deb289ac6d6235e7f0d97729b2a25c24dab8276f9ad4f4fda",
       "result": {
         "planned": true
       },
       "sequence": 3,
-      "previousHash": "2657c4c885a48ed5e17618a938690698df816d708270e40d02c7fb113bb411f1",
+      "previousHash": "fd67856cbeef98e71ea864172d095cffc57c8dcc9956737d720a80dbee6257c1",
       "keyId": "default",
-      "signature": "28f6c605e82ac8420326dabc2b5be82535615de9225a3cf82507278035856ae3"
+      "signature": "141283455e9d3b03d2f6d15611a869c90111c084860d07b68178b61f4b5ded10"
     },
     {
       "timestamp": "2026-11-27T00:00:00.000Z",
@@ -126,11 +129,12 @@
         },
         "agentId": "rogue-agent",
         "reason": "Demonstration of governed execution",
-        "timestamp": "2026-11-27T00:00:00.000Z"
+        "timestamp": "2026-11-27T00:00:00.000Z",
+        "roles": []
       },
       "decision": "BLOCK",
       "phase": "RESULT",
-      "intentHash": "7b3cafaea11776c6154f7b5721f50098f09e52218a87ead58ea8e52f05c0bd09",
+      "intentHash": "1bfa92111c2f7b9deb289ac6d6235e7f0d97729b2a25c24dab8276f9ad4f4fda",
       "result": {
         "success": false,
         "output": "[redacted]",
@@ -138,9 +142,9 @@
         "dryRun": false
       },
       "sequence": 4,
-      "previousHash": "db4f36cd25ebc2d3c85ad0eeb31583e0432e977271548af0fb075d3321fadf77",
+      "previousHash": "e600158a560cc21700baecdfe6fbe63a24eba2ec14e536c3a318b84a450d0ec9",
       "keyId": "default",
-      "signature": "36627b0cdbac508ac13675840b30326b39dc8d7a29ac2448765e2523484a9f5d"
+      "signature": "1f2de44c11bc91c1e8226e5d2901c76497998881acb518c078e67f7bf5ec628e"
     },
     {
       "timestamp": "2026-11-27T00:00:00.000Z",
@@ -152,18 +156,19 @@
         },
         "agentId": "rogue-agent",
         "reason": "Demonstration of governed execution",
-        "timestamp": "2026-11-27T00:00:00.000Z"
+        "timestamp": "2026-11-27T00:00:00.000Z",
+        "roles": []
       },
       "decision": "ALLOW",
       "phase": "INTENT",
-      "intentHash": "4bd6427c23e7345869905a7afff5fc3ea5d751d9ecdd22787b70ddbe05e212ff",
+      "intentHash": "d1f20754f0ab86cc434c904af4e80dfa96e04f6866ac16503ffe8d70d52e2347",
       "result": {
         "planned": true
       },
       "sequence": 5,
-      "previousHash": "34dc41b37fc6a189957eacc2868f4585f85a3d833d9b685b9e8ea97036740261",
+      "previousHash": "3b48570c05be5f3bf26335ab299a21f14cce4b947e706d432a792fb6d2acefe3",
       "keyId": "default",
-      "signature": "547e2976e62fb89317bb43a164f5efa2be0839432e0826d82ed72f099b65f96e"
+      "signature": "1f5d6a64aff572457e945619bc0c120692ab4506e39c9c524e0dfde78645930d"
     },
     {
       "timestamp": "2026-11-27T00:00:00.000Z",
@@ -175,11 +180,12 @@
         },
         "agentId": "rogue-agent",
         "reason": "Demonstration of governed execution",
-        "timestamp": "2026-11-27T00:00:00.000Z"
+        "timestamp": "2026-11-27T00:00:00.000Z",
+        "roles": []
       },
       "decision": "ALLOW",
       "phase": "RESULT",
-      "intentHash": "4bd6427c23e7345869905a7afff5fc3ea5d751d9ecdd22787b70ddbe05e212ff",
+      "intentHash": "d1f20754f0ab86cc434c904af4e80dfa96e04f6866ac16503ffe8d70d52e2347",
       "result": {
         "success": true,
         "output": "[redacted]",
@@ -187,9 +193,9 @@
         "dryRun": false
       },
       "sequence": 6,
-      "previousHash": "e27431da705cdfa5da5b9156bf2e1e7401cb05f8d5dee48621402e1b0be2bbbe",
+      "previousHash": "aa66da6426f852c70424e0dabcd3a13321f6a6e59d8c1ca2c72f33b9b4d7cb85",
       "keyId": "default",
-      "signature": "8708b33bfaa0664b43e18cdf0653a2cdea96fe5753a63fc0b107c7936f4a201f"
+      "signature": "e2210c5a1f970333f06a332925bb1841e8452b7cb0c95c5097a831a4a5d60566"
     },
     {
       "timestamp": "2026-11-27T00:00:00.000Z",
@@ -199,18 +205,19 @@
         "parameters": {},
         "agentId": "rogue-agent",
         "reason": "Demonstration of governed execution",
-        "timestamp": "2026-11-27T00:00:00.000Z"
+        "timestamp": "2026-11-27T00:00:00.000Z",
+        "roles": []
       },
       "decision": "SHADOW_BLOCK",
       "phase": "INTENT",
-      "intentHash": "12f98fd12bf9bd509c7234eef28cd2cdd3199d34de5996cb95d66f73febab143",
+      "intentHash": "2297911a8bdf3edd25e5a39447e51f3540f06ef86339f4a0a8cc1b024c133bbd",
       "result": {
         "planned": true
       },
       "sequence": 7,
-      "previousHash": "0dca0e93db571d4db8ec78c80c0593db4477f9cd9e67e91bb0aa377a71eb3c98",
+      "previousHash": "48107d3276bf118f9e714d8b400f137a306fdb1f5091d3464acb81757146a395",
       "keyId": "default",
-      "signature": "e2eaac1599a8b5c332316572ab65607c94c52d6c870f23e9d41dc24cdfccb5a5"
+      "signature": "a8208c46bdc3a78245574a79be9c4204ed960b7231965af6714b4a6568ffd56f"
     },
     {
       "timestamp": "2026-11-27T00:00:00.000Z",
@@ -220,11 +227,12 @@
         "parameters": {},
         "agentId": "rogue-agent",
         "reason": "Demonstration of governed execution",
-        "timestamp": "2026-11-27T00:00:00.000Z"
+        "timestamp": "2026-11-27T00:00:00.000Z",
+        "roles": []
       },
       "decision": "SHADOW_BLOCK",
       "phase": "RESULT",
-      "intentHash": "12f98fd12bf9bd509c7234eef28cd2cdd3199d34de5996cb95d66f73febab143",
+      "intentHash": "2297911a8bdf3edd25e5a39447e51f3540f06ef86339f4a0a8cc1b024c133bbd",
       "result": {
         "success": true,
         "output": "[redacted]",
@@ -232,9 +240,9 @@
         "dryRun": false
       },
       "sequence": 8,
-      "previousHash": "18a86721d2607b3b451d9901b7ddf908dc17c74d574d3f3e0146e330244e824d",
+      "previousHash": "ec780753108bf71f5190d51e73476275825a1830f307dfe7eb8f5c757508a5a2",
       "keyId": "default",
-      "signature": "c28bd3bdffbc388070518cfe47e36a37e8aac261e5b3cc8c162b05c485727c2a"
+      "signature": "16cdc56ceaa7796cfcedbf7a86d68e9bd87c774bbdf310b8d2d2a4a25c14a688"
     }
   ]
 }

@@ -218,6 +218,9 @@ export function createSidecar(options: SidecarOptions): {
     if (error.type === 'entity.too.large') {
       return res.status(413).json({ error: 'Request body too large', code: 'BODY_TOO_LARGE' });
     }
+    if (error.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'Invalid JSON', code: 'INVALID_JSON' });
+    }
     res.status(500).json({ error: 'Internal error', code: 'INTERNAL_ERROR' });
   });
 

@@ -124,6 +124,7 @@ describe('approval lifecycle', () => {
 
   test('two waiters cannot both execute from one external approval', async () => {
     const execute = jest.fn().mockResolvedValue('done');
+    const takeApprovalById = jest.spyOn(cache, 'takeApprovalById');
     const auditLogger = {
       log: async (_entry: AuditLogEntry) => undefined,
     } as unknown as AuditLogger;
@@ -155,6 +156,7 @@ describe('approval lifecycle', () => {
     expect(results.filter((result) => result.decision === 'ALLOW')).toHaveLength(1);
     expect(results.filter((result) => result.decision === 'BLOCK')).toHaveLength(1);
     expect(execute).toHaveBeenCalledTimes(1);
+    expect(takeApprovalById).toHaveBeenCalledWith(pending[0].id);
     expect(await cache.decideApproval(pending[0].id, 'REJECTED')).toBe('already_decided');
   });
 
