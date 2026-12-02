@@ -2932,15 +2932,19 @@ see [SECURITY.md](../SECURITY.md).
 | [OpenCode plugin](https://www.npmjs.com/package/permiscope-opencode-plugin/v/2.2.0) | [`8ce9530`](https://github.com/shubhusion/Permiscope/commit/8ce95304443c29a9a92bd1ccc8475a67f7cddb52), recorded by npm metadata |
 | [Python SDK](https://pypi.org/project/permiscope/2.2.0/) | PyPI lists 2.2.0 wheel and source artifacts |
 
-The current Git tag resolves to `8ce9530`. Use the artifact-specific source above
-when investigating the published core. ADR-0018 requires future corrections to ship
-under a new version.
+The current `v2.2.0` tag resolves to `dcf4e29`, which differs from the registry
+source for both npm artifacts. The corresponding core publish job was rejected
+because npm already had 2.2.0. Use the artifact-specific source above when
+investigating a published package. ADR-0018 requires corrections to ship under
+a new version. The planned correction is 2.2.1.
 
 ## Normal release
 
 1. Ensure `main` is green and the milestone issues are closed.
-2. Move `CHANGELOG.md` entries under a dated version heading and bump the version with
-   `npm version <patch|minor|major> --no-git-tag-version` in a PR.
+2. Move `CHANGELOG.md` entries under the release version heading and bump the core npm,
+   OpenCode plugin and Python SDK manifests together in a PR. Run
+   `npm version <patch|minor|major> --no-git-tag-version` for the root npm manifest and lockfile.
+   Check that the version is unused in npm, PyPI and Git tags before preparing the release.
 3. Reconcile `README.md`, `ROADMAP.md` and docs links in the same PR. The npm package README is
    generated from the repository `README.md` at publish time, so `README.md` is the source of
    truth for published docs.
@@ -2956,7 +2960,7 @@ under a new version.
    git push origin v<version>
    ```
 
-   Alternatively dispatch the Release workflow from `main` with `gh workflow run release.yml`.
+   To retry from GitHub Actions, dispatch the relevant workflow against the existing tag.
 
 7. The workflow runs the full gate, verifies tag/version equality, publishes with
    `npm publish --provenance`, and signs a Sigstore attestation.
@@ -2965,6 +2969,7 @@ under a new version.
    ```bash
    npm view permiscope version
    npm view permiscope@<version> dist.attestations --json
+   npm view permiscope-opencode-plugin@<version> gitHead
    ```
 
    Install the tarball in a clean directory and run the README quick-start.
