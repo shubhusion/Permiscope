@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.0] - 2026-12-01
 
+See the [published artifact source references](./docs/releases.md#v220-published-artifacts).
+
 ### Fixed
 
 - Updated the transitive `cross-spawn` dependency to 7.1.2 to address GHSA-ghv9-86vm-4v8m, a command-injection issue on Windows (#215).

@@ -1,6 +1,10 @@
 # Migration guide
 
-## 2.1.x → 2.2.x (unreleased)
+## 2.1.x → 2.2.x
+
+The published packages are listed in the [release guide](./releases.md#v220-published-artifacts).
+The approval, replay, and audit recovery changes in [ADR-0037](./adr/0037-approval-claims-and-execution-outcomes.md)
+are tracked under **Unreleased** in the [changelog](../CHANGELOG.md).
 
 No breaking changes. New capabilities:
 
@@ -24,6 +28,21 @@ Version 2.0.0 contains breaking changes. Review them before upgrading from any 1
 | Dashboard and sidecar require a signed, strict audit log | Set `PERMISCOPE_AUDIT_SECRET`. For local-only development set `PERMISCOPE_ALLOW_UNSIGNED_AUDIT=true`. A caller-supplied `auditLogger` is still respected. |
 | Approvals are single-use and pending requests expire | A grant authorizes one governed action; request again for repeats. Stale pending entries are removed. See [ADR-0022](./adr/0022-single-use-approvals.md). |
 | The site root is a landing page | The governance console is now at `#/console/*`. Old `#/logs`-style hashes still open the console; update bookmarks and links. |
+
+### Upgrade an existing project
+
+1. Back up the policy, approval store, and audit evidence, including the head file or
+   complete segment directory. Preserve the signing keys and historical key ring in
+   protected storage. Verify the backup with the currently installed CLI.
+2. Follow the policy and host changes above and the additional 1.0.x notes below where
+   applicable. Configure signing and dashboard credentials before starting the hosts.
+3. Update the package and lockfile with `npm install --save-exact permiscope@2.2.0`.
+   Review any native hook installation before enabling it.
+4. Run `npx --no-install permiscope verify ./logs/audit.log` against the copied legacy
+   evidence, or pass the directory for a segmented log. Verify before directing new
+   actions at the evidence store. Preserve the original if verification fails.
+5. In a test workspace, run `npx --no-install permiscope --demo` and test a harmless
+   allowed action and a configured approval flow with your own project policy.
 
 ## 1.0.x → 1.1.x and later
 

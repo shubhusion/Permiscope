@@ -15,7 +15,7 @@ command, file write and API call against policy, pauses sensitive actions for a 
 records signed evidence of what happened. It is **cooperative governance, not a sandbox** —
 see the [trust boundary](#trust-boundary) below.
 
-> **Release status:** npm `latest` is **2.2.0**. See [CHANGELOG.md](./CHANGELOG.md) for what
+> **Release status:** npm `latest` is **2.2.0**. See the [published artifacts](./docs/releases.md#v220-published-artifacts) and [CHANGELOG.md](./CHANGELOG.md) for what
 > changed and the [release procedure](./docs/releases.md#normal-release) for how it ships.
 
 ## Try it in 60 seconds

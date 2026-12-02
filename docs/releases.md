@@ -4,6 +4,18 @@ This follows [ADR-0018](./adr/0018-branching-and-release-model.md) and the
 [release workflow](../.github/workflows/release.yml). Only the latest minor is supported;
 see [SECURITY.md](../SECURITY.md).
 
+## v2.2.0 published artifacts
+
+| Artifact | Source recorded by the registry |
+|---|---|
+| [Core npm package](https://www.npmjs.com/package/permiscope/v/2.2.0) | [`3a4ca32`](https://github.com/shubhusion/Permiscope/commit/3a4ca323d1a3eaa9879b65f1d65bf2481354a2c8), recorded by npm metadata and the [provenance attestation](https://registry.npmjs.org/-/npm/v1/attestations/permiscope@2.2.0) |
+| [OpenCode plugin](https://www.npmjs.com/package/permiscope-opencode-plugin/v/2.2.0) | [`8ce9530`](https://github.com/shubhusion/Permiscope/commit/8ce95304443c29a9a92bd1ccc8475a67f7cddb52), recorded by npm metadata |
+| [Python SDK](https://pypi.org/project/permiscope/2.2.0/) | PyPI lists 2.2.0 wheel and source artifacts |
+
+The current Git tag resolves to `8ce9530`. Use the artifact-specific source above
+when investigating the published core. ADR-0018 requires future corrections to ship
+under a new version.
+
 ## Normal release
 
 1. Ensure `main` is green and the milestone issues are closed.
