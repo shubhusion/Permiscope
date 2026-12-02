@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Guide interactive init through host selection and show the next verification command.
 
+### Changed
+
+- Align dependency audit gates at moderate severity and report explicit decision cohorts in the red-team gate.
+
 ### Added
 
 - Publish searchable VitePress guides at `/docs/` and link them from the landing page.

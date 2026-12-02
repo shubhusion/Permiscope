@@ -156,7 +156,7 @@ A versioned corpus of adversarial decisions runs on every CI job:
 **62/62 passing (100%)** for corpus v1.2.0. This is a regression metric over static policy
 decisions, **not** a security proof; it does not execute actions, exercise approvals or
 simulate host bypasses. ADR-0019 records a period when a green corpus missed real bypasses.
-The `npm run redteam` gate reports attack success and false-positive rates over the same
+The `npm run redteam` gate reports block rate, benign friction, and approval matches over the same
 corpus; see [ADR-0035](./docs/adr/0035-redteam-gate.md).
 
 ```bash
