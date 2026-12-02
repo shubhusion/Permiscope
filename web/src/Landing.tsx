@@ -361,30 +361,14 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="demo" id="demo" aria-label="Permiscope demo recording">
+        <section className="demo" id="demo" aria-labelledby="demo-heading">
           <div className="section-head">
-            <p className="eyebrow">SEE IT RUN</p>
-            <h2>Watch the gate decide.</h2>
-            <p>
-              A short, silent recording: one allowed command, one blocked command, and one governed
-              action with a signed record.
-            </p>
+            <h2 id="demo-heading">Explore a governed run</h2>
+            <p>Inspect sample decisions, a verified audit chain, and the scenario timeline.</p>
           </div>
-          <div className="demo-frame">
-            <video
-              className="demo-video"
-              controls
-              playsInline
-              preload="none"
-              poster={`${import.meta.env.BASE_URL}banner.png`}
-            >
-              <source
-                src={`${import.meta.env.BASE_URL}demo/permiscope-demo.mp4`}
-                type="video/mp4"
-              />
-              Your browser cannot play this recording.
-            </video>
-          </div>
+          <a className="btn-ghost" href={CONSOLE} onClick={() => track('console_open')}>
+            Open demo console
+          </a>
         </section>
 
         <div className="logo-strip" aria-label="Works with Claude Code, Cursor, Codex and OpenCode">
