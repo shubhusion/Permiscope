@@ -9,7 +9,7 @@ import { withRequestContext } from '../../core/requestContext';
 const secret = 'test-signing-secret';
 const providerOptions = { secret, issuer: 'issuer', audience: 'permiscope' };
 
-function token(overrides: Record<string, any> = {}): string {
+function token(overrides: Record<string, any> = {}, signingKey = secret): string {
   return signHs256Token(
     {
       sub: 'alice',
@@ -19,7 +19,7 @@ function token(overrides: Record<string, any> = {}): string {
       exp: Math.floor(Date.now() / 1000) + 600,
       ...overrides,
     },
-    secret,
+    signingKey,
   );
 }
 
@@ -46,7 +46,9 @@ describe('verified principals', () => {
   });
 
   test('rejects invalid signature, expiry, issuer and audience', async () => {
-    await expect(verify(token().slice(0, -2) + 'xx')).rejects.toThrow();
+    await expect(verify(token({}, 'different-test-signing-key'))).rejects.toThrow(
+      'Invalid principal token signature',
+    );
     await expect(verify(token({ exp: Math.floor(Date.now() / 1000) - 100 }))).rejects.toThrow(
       'Token expired',
     );
