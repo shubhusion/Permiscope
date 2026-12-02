@@ -1,6 +1,7 @@
 # 22. Single-use approvals with pending expiry
 
-- Status: Accepted
+- Status: Superseded by [ADR-0037](./0037-approval-claims-and-execution-outcomes.md) for
+  record retention and claim ownership; single-use approvals and pending expiry remain
 - Date: 2026-11-28
 
 ## Context

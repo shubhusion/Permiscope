@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Approval requests now have unique IDs and a stable action key, and a grant is claimed
+  atomically by the gateway. One human decision can authorize at most one executor
+  invocation, even with concurrent waiters; a second dashboard decision receives a
+  distinct `already_decided` response. Terminal records are retained until expiry so a
+  spent grant cannot be revived. See
+  [ADR-0037](./docs/adr/0037-approval-claims-and-execution-outcomes.md).
+- Execution responses separate `outcome` from `evidenceStatus`. An INTENT write failure
+  returns HTTP 500 with `failed_before_execution` and never runs the executor; a
+  successful execution whose RESULT write fails returns HTTP 200 with
+  `outcome: "completed"` and `evidenceStatus: "failed"` instead of disguising the
+  committed side effect as a request failure. See
+  [ADR-0006](./docs/adr/0006-two-phase-audit.md) and
+  [ADR-0037](./docs/adr/0037-approval-claims-and-execution-outcomes.md).
+- `Idempotency-Key` retries are bound to the original action name, parameters and reason.
+  Reusing a key for different contents returns HTTP 409, pending work is bounded and
+  returns HTTP 503 at capacity, and matching concurrent requests still coalesce.
+- `permiscope verify` and `permiscope audit show` are read-only: they no longer create
+  log directories or repair a stale manifest. `permiscope audit recover` performs repair
+  explicitly under the writer lock after validating the manifest and candidate chain.
+- The dashboard binds `127.0.0.1` by default; any non-loopback bind requires
+  `PERMISCOPE_DASHBOARD_ALLOW_REMOTE=true`. The authenticated console no longer loads a
+  third-party analytics script.
+
 ## [2.2.0] - 2026-12-01
 
 ### Fixed

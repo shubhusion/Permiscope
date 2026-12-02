@@ -6,7 +6,11 @@ import { PolicyEngine } from '../engine/PolicyEngine';
 import { ExecutionGateway, GatewayOptions, ActionExecutor } from '../gateway/ExecutionGateway';
 import { Action, Policy } from '../core/types';
 import { withRequestContext } from '../core/requestContext';
-import { IdempotencyCache } from '../gateway/IdempotencyCache';
+import {
+  IdempotencyCache,
+  IdempotencyCapacityError,
+  IdempotencyConflictError,
+} from '../gateway/IdempotencyCache';
 import { BudgetStore } from '../gateway/BudgetTracker';
 import { AuditLogger } from '../logging/AuditLogger';
 import { loadPolicyFile } from '../policy/loadPolicy';
@@ -52,6 +56,29 @@ function authorized(provided: string | undefined, token: string): boolean {
 
 function bearerToken(header: string | undefined): string | undefined {
   return header?.startsWith('Bearer ') ? header.slice(7) : undefined;
+}
+
+/** Canonical JSON so parameter key order cannot change the fingerprint. */
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
+    .join(',')}}`;
+}
+
+function requestFingerprint(input: ActionInput): string {
+  return createHash('sha256')
+    .update(
+      stableStringify({
+        actionName: input.actionName,
+        parameters: input.parameters,
+        reason: input.reason,
+      }),
+    )
+    .digest('hex');
 }
 
 function toAction(input: ActionInput, principalId: string): Action {
@@ -143,24 +170,55 @@ export function createSidecar(options: SidecarOptions): {
       return res.status(400).json({ error: 'Invalid request', details: parsed.error.issues });
     }
     const token = bearerToken(req.headers.authorization);
+    const principal = token
+      ? createHash('sha256').update(token).digest('hex')
+      : gatewayIdentity(options);
     const execute = () =>
       withRequestContext({ token }, () =>
         gateway.run(toAction(parsed.data, gatewayIdentity(options))),
       );
     const key = req.header('Idempotency-Key');
-    const result = key
-      ? await idempotencyCache.getOrCompute(
-          token ? createHash('sha256').update(token).digest('hex') : gatewayIdentity(options),
-          key,
-          execute,
-        )
-      : await execute();
-    res.json(result);
+    try {
+      const result = key
+        ? await idempotencyCache.getOrCompute(
+            principal,
+            key,
+            requestFingerprint(parsed.data),
+            execute,
+          )
+        : await execute();
+      res.json(result);
+    } catch (error: any) {
+      if (error instanceof IdempotencyConflictError) {
+        return res.status(409).json({
+          error: 'Idempotency key was reused for a different request',
+          code: 'IDEMPOTENCY_KEY_REUSE',
+        });
+      }
+      if (error instanceof IdempotencyCapacityError) {
+        return res.status(503).json({
+          error: 'Idempotency pending capacity exceeded',
+          code: 'IDEMPOTENCY_CAPACITY',
+        });
+      }
+      // INTENT failures happen before the executor runs; never disclose internals.
+      const message = String(error?.message ?? '');
+      if (error?.code === 'AUDIT_WRITE_FAILED' || message.includes('Audit log write failed')) {
+        return res.status(500).json({
+          error: 'Audit log write failed',
+          code: 'AUDIT_WRITE_FAILED',
+          outcome: 'failed_before_execution',
+        });
+      }
+      return res.status(500).json({ error: 'Internal error', code: 'INTERNAL_ERROR' });
+    }
   });
 
   app.use((error: Error & { type?: string }, _req: Request, res: Response, _next: NextFunction) => {
-    const status = error.type === 'entity.too.large' ? 413 : 400;
-    res.status(status).json({ error: status === 413 ? 'Request body too large' : 'Bad request' });
+    if (error.type === 'entity.too.large') {
+      return res.status(413).json({ error: 'Request body too large', code: 'BODY_TOO_LARGE' });
+    }
+    res.status(500).json({ error: 'Internal error', code: 'INTERNAL_ERROR' });
   });
 
   return { app, gateway };

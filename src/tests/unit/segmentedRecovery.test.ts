@@ -66,9 +66,39 @@ describe('segmented audit recovery and CLI verification', () => {
     fs.writeFileSync(path.join(logDir, 'manifest.json'), JSON.stringify({ ...stale, signature }));
 
     const recovered = new AuditLogger(dir, false, options);
+    // Construction is read-only; the stale manifest is only repaired explicitly.
+    expect(recovered.verifyChain().valid).toBe(false);
+    await recovered.recover();
     const result = recovered.verifyChain();
     expect(result.errors).toEqual([]);
     expect(result.valid).toBe(true);
+  });
+
+  test('recovery refuses a tampered manifest signature before repairing the chain', async () => {
+    const logDir = path.join(dir, 'audit');
+    const options = { secret: 'k', keyId: 'v1', segmented: true, logDir, env: {} };
+    const logger = new AuditLogger(dir, false, options);
+    await logger.log(entry('one'));
+
+    const manifestPath = path.join(logDir, 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
+    manifest.lastSequence += 100;
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+    const before = fs.readFileSync(manifestPath);
+
+    await expect(logger.recover()).rejects.toThrow(/validation failed/i);
+    expect(fs.readFileSync(manifestPath).equals(before)).toBe(true);
+  });
+
+  test('recovery refuses a corrupt manifest instead of repairing it blindly', async () => {
+    const logDir = path.join(dir, 'audit');
+    const options = { secret: 'k', keyId: 'v1', segmented: true, logDir, env: {} };
+    const logger = new AuditLogger(dir, false, options);
+    await logger.log(entry('one'));
+    fs.writeFileSync(path.join(logDir, 'manifest.json'), '{not json');
+
+    await expect(logger.recover()).rejects.toThrow();
+    expect(fs.readFileSync(path.join(logDir, 'manifest.json'), 'utf-8')).toBe('{not json');
   });
 
   test('migration signs with a key supplied only through the environment key ring', async () => {

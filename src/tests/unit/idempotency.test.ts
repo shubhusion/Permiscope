@@ -55,9 +55,53 @@ describe('idempotency cache', () => {
     ]);
     expect(calls).toBe(1);
     expect(first.replayed).toBeUndefined();
-    expect(second.replayed).toBeUndefined();
+    expect(second.replayed).toBe(true);
     expect((await cache.getOrCompute('p', 'same', compute)).replayed).toBe(true);
     expect(calls).toBe(1);
+  });
+
+  test('rejects a different fingerprint for a completed key', async () => {
+    const cache = new IdempotencyCache();
+    await cache.set('p', 'key', result(), 'fingerprint-a');
+    await expect(cache.get('p', 'key', 'fingerprint-b')).rejects.toThrow('different request');
+  });
+
+  test('rejects a different fingerprint while the first request is in flight', async () => {
+    const cache = new IdempotencyCache();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const compute = async () => {
+      await gate;
+      return result();
+    };
+    const first = cache.getOrCompute('p', 'key', 'fingerprint-a', compute);
+    await expect(cache.getOrCompute('p', 'key', 'fingerprint-b', compute)).rejects.toThrow(
+      'different request',
+    );
+    release();
+    await first;
+  });
+
+  test('bounds pending work while still coalescing matching requests', async () => {
+    const cache = new IdempotencyCache(10, 60_000, 1);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const compute = async () => {
+      await gate;
+      return result();
+    };
+    const first = cache.getOrCompute('p', 'a', compute);
+    await delay(0);
+    expect(cache.pendingCount).toBe(1);
+    await expect(cache.getOrCompute('p', 'b', compute)).rejects.toThrow('pending');
+    const coalesced = cache.getOrCompute('p', 'a', compute);
+    release();
+    await first;
+    expect((await coalesced).replayed).toBe(true);
   });
 });
 
@@ -90,7 +134,7 @@ describe('sidecar idempotency', () => {
     server.close();
   });
 
-  const post = (key?: string) =>
+  const post = (key?: string, parameters: Record<string, unknown> = { text: 'hi' }) =>
     fetch(`${baseUrl}/v1/execute`, {
       method: 'POST',
       headers: {
@@ -98,7 +142,7 @@ describe('sidecar idempotency', () => {
         Authorization: 'Bearer test-token',
         ...(key ? { 'Idempotency-Key': key } : {}),
       },
-      body: JSON.stringify({ actionName: 'echo', parameters: { text: 'hi' } }),
+      body: JSON.stringify({ actionName: 'echo', parameters }),
     });
 
   test('retries with the same key replay the first result', async () => {
@@ -114,6 +158,14 @@ describe('sidecar idempotency', () => {
     await post('key-a');
     await post('key-b');
     expect(execute).toHaveBeenCalledTimes(2);
+  });
+
+  test('reusing a key for different parameters returns 409', async () => {
+    await post('bound-key', { text: 'first' });
+    const conflict = await post('bound-key', { text: 'second' });
+    expect(conflict.status).toBe(409);
+    expect((await conflict.json()).code).toBe('IDEMPOTENCY_KEY_REUSE');
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 
   test('requests without a key always execute', async () => {

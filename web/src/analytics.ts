@@ -6,6 +6,9 @@ export type AnalyticsEvent =
  * VITE_ANALYTICS_URL; the npm package itself never phones home.
  */
 export function track(event: AnalyticsEvent): void {
+  // The authenticated live console never phones home, even when the public
+  // site build has an analytics endpoint configured.
+  if (import.meta.env.VITE_DEMO_MODE === 'false') return;
   const endpoint = import.meta.env.VITE_ANALYTICS_URL;
   if (!endpoint) return;
   void fetch(endpoint, {

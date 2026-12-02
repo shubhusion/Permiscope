@@ -26,9 +26,21 @@ export interface ApprovalRequest {
   reason?: string;
 }
 
+export type GatewayOutcome = 'completed' | 'failed_before_execution' | 'execution_uncertain';
+export type EvidenceStatus = 'recorded' | 'failed';
+
 export interface GatewayResult {
   decision: PermissionDecision;
   success: boolean;
+  /** Stable identifier for this attempt; preserved on idempotency replay. */
+  operationId?: string;
+  /** What happened to the action itself. Independent of whether evidence was written. */
+  outcome?: GatewayOutcome;
+  /** Whether the INTENT/RESULT audit evidence was recorded. */
+  evidenceStatus?: EvidenceStatus;
+  evidenceError?: string;
+  /** Sanitized, machine-readable error code for HTTP clients. */
+  errorCode?: string;
   /** Postconditions detect violations after execution; the side effect stays committed.
    * Always set by `run()`; optional to keep custom GatewayResult producers compatible. */
   sideEffects?: 'none' | 'committed';
@@ -51,6 +63,8 @@ interface ExecutionOutcome {
   reasonCode?: string;
   executed: boolean;
   compensated: boolean;
+  /** True when an executor may have committed effects before throwing. */
+  uncertain?: boolean;
 }
 
 export interface GatewayOptions {
@@ -144,11 +158,13 @@ export class ExecutionGateway {
     // caller-controlled agentId on the Action.
     const principal = this.principalProvider
       ? await this.principalProvider(action)
-      : { id: this.defaultPrincipalId };
+      : { id: this.defaultPrincipalId, roles: action.roles };
     const governedAction: Action = {
       ...action,
       agentId: principal?.id || this.defaultPrincipalId,
-      roles: principal?.roles ?? action.roles,
+      // A verified principal with no roles gets an empty role set. Only the
+      // legacy trusted-caller path (no provider configured) may use action roles.
+      roles: principal?.roles ?? (this.principalProvider ? [] : (action.roles ?? [])),
     };
 
     const identity = governedAction.agentId;
@@ -202,18 +218,20 @@ export class ExecutionGateway {
       } else {
         const approved = await this.requestApproval(governedAction, identity);
         if (approved) {
-          await this.approvalCache.approve(
+          // The gateway is the single owner of the claim. A concurrent waiter
+          // that lost the race must not receive ALLOW from a spent grant.
+          const claimed = await this.approvalCache.takeApprovalByKey(
             identity,
             governedAction.actionName,
             governedAction.parameters,
           );
-          await this.approvalCache.takeApproval(
-            identity,
-            governedAction.actionName,
-            governedAction.parameters,
-          );
-          decision = 'ALLOW';
-          reasonCode = 'APPROVAL_GRANTED';
+          if (claimed) {
+            decision = 'ALLOW';
+            reasonCode = 'APPROVAL_GRANTED';
+          } else {
+            decision = 'BLOCK';
+            reasonCode = 'APPROVAL_NOT_GRANTED';
+          }
         } else {
           decision = 'BLOCK';
           reasonCode = 'APPROVAL_NOT_GRANTED';
@@ -248,6 +266,7 @@ export class ExecutionGateway {
         decision: 'BLOCK',
         success: false,
         sideEffects: 'none',
+        outcome: 'failed_before_execution',
         reasonCode: 'BUDGET_EXCEEDED',
         error: 'Principal budget exceeded',
       };
@@ -266,6 +285,7 @@ export class ExecutionGateway {
     error = canonical.error;
 
     // INTENT is written before any side effect; strict logging blocks here.
+    // An INTENT failure propagates: the executor was never invoked.
     const intentHash = await this.writeIntent(identity, governedAction, decision);
 
     // Reserve only after INTENT is durable; another caller may have used the
@@ -289,14 +309,48 @@ export class ExecutionGateway {
     );
     if (executedOutcome.reasonCode) reasonCode = executedOutcome.reasonCode;
 
-    // Await the record: a detached promise both loses strict-mode failures and
-    // leaves a lockfile handle open when a test or process exits.
-    await this.writeResult(identity, governedAction, decision, intentHash, executedOutcome, dryRun);
+    // A RESULT failure must not turn a completed side effect into a generic
+    // request error. Execution status and evidence status are reported separately.
+    let evidenceStatus: EvidenceStatus = 'recorded';
+    let evidenceError: string | undefined;
+    try {
+      const recorded = await this.writeResult(
+        identity,
+        governedAction,
+        decision,
+        intentHash,
+        executedOutcome,
+        dryRun,
+      );
+      if (!recorded) {
+        evidenceStatus = 'failed';
+        evidenceError = 'Audit log write failed';
+      }
+    } catch (writeError: any) {
+      evidenceStatus = 'failed';
+      evidenceError = writeError?.message ?? 'Audit log write failed';
+    }
+
+    // A dry run or shadow block never intended to execute, so labelling it a
+    // failure would be misleading. Real execution attempts always carry an outcome.
+    const outcome: GatewayOutcome | undefined =
+      dryRun || shadow
+        ? undefined
+        : executedOutcome.executed
+          ? executedOutcome.uncertain
+            ? 'execution_uncertain'
+            : 'completed'
+          : 'failed_before_execution';
 
     return {
       decision,
       success: executedOutcome.success,
       sideEffects: executedOutcome.executed ? 'committed' : 'none',
+      operationId: intentHash,
+      ...(outcome ? { outcome } : {}),
+      evidenceStatus,
+      ...(evidenceError ? { evidenceError } : {}),
+      ...(evidenceStatus === 'failed' ? { errorCode: 'AUDIT_WRITE_FAILED' } : {}),
       output: executedOutcome.output,
       error: executedOutcome.error,
       reasonCode,
@@ -340,15 +394,27 @@ export class ExecutionGateway {
     const intentHash = createHash('sha256')
       .update(JSON.stringify({ action, decision, principal: identity }))
       .digest('hex');
-    await this.auditLogger.log({
-      timestamp: this.clock().toISOString(),
-      agentId: identity,
-      action,
-      decision,
-      phase: 'INTENT',
-      intentHash,
-      result: { planned: true },
-    });
+    try {
+      await this.auditLogger.log({
+        timestamp: this.clock().toISOString(),
+        agentId: identity,
+        action,
+        decision,
+        phase: 'INTENT',
+        intentHash,
+        result: { planned: true },
+      });
+    } catch (error: any) {
+      const message = String(error?.message ?? error);
+      const wrapped: Error & { code?: string; outcome?: string } = new Error(
+        message.includes('Audit log write failed')
+          ? message
+          : `Audit log write failed: ${message}. Action blocked by strict logging mode.`,
+      );
+      wrapped.code = 'AUDIT_WRITE_FAILED';
+      wrapped.outcome = 'failed_before_execution';
+      throw wrapped;
+    }
     return intentHash;
   }
 
@@ -426,7 +492,16 @@ export class ExecutionGateway {
         compensated,
       };
     } catch (e: any) {
-      return { success: false, output: null, error: e.message, executed: true, compensated: false };
+      // A custom executor may have committed effects before throwing. Do not
+      // pretend this was a clean failure before execution.
+      return {
+        success: false,
+        output: null,
+        error: e.message,
+        executed: true,
+        compensated: false,
+        uncertain: true,
+      };
     }
   }
 
@@ -455,20 +530,33 @@ export class ExecutionGateway {
     intentHash: string,
     outcome: ExecutionOutcome,
     dryRun: boolean,
-  ): Promise<void> {
-    await this.auditLogger.log({
+  ): Promise<boolean> {
+    const entry = {
       timestamp: this.clock().toISOString(),
       agentId: identity,
       action,
       decision,
-      phase: 'RESULT',
+      phase: 'RESULT' as const,
       intentHash,
       result: { success: outcome.success, output: outcome.output, error: outcome.error, dryRun },
-    });
+    };
+    const logger = this.auditLogger as AuditLogger & {
+      logWithStatus?: (value: typeof entry) => Promise<boolean>;
+    };
+    if (typeof logger.logWithStatus === 'function') {
+      return logger.logWithStatus(entry);
+    }
+    // Custom loggers in tests only implement log(); a resolved write is recorded.
+    await logger.log(entry);
+    return true;
   }
 
   private async requestApproval(action: Action, identity: string): Promise<boolean> {
-    await this.approvalCache.requestApproval(identity, action.actionName, action.parameters);
+    const requestId = await this.approvalCache.requestApproval(
+      identity,
+      action.actionName,
+      action.parameters,
+    );
     const request: ApprovalRequest = {
       agentId: identity,
       actionName: action.actionName,
@@ -485,6 +573,7 @@ export class ExecutionGateway {
 
     if (this.closed) return false;
     return this.waitForExternalDecision(
+      requestId,
       identity,
       action.actionName,
       action.parameters,
@@ -492,8 +581,9 @@ export class ExecutionGateway {
     );
   }
 
-  /** Poll the dashboard with a hard timeout; no TTY means no interactive prompt. */
+  /** Poll one specific dashboard request with a hard timeout; no TTY means no prompt. */
   private waitForExternalDecision(
+    requestId: string,
     identity: string,
     actionName: string,
     params: Record<string, any>,
@@ -506,43 +596,46 @@ export class ExecutionGateway {
       }
 
       let settled = false;
+      let polling = false;
       let rl: readline.Interface | undefined;
 
-      const finish = async (approved: boolean): Promise<void> => {
+      const finish = (approved: boolean): void => {
         if (settled) return;
         settled = true;
         clearInterval(pollTimer);
         clearTimeout(timeoutTimer);
         this.cancelWaits.delete(cancel);
         rl?.close();
-        if (approved) {
-          await this.approvalCache.approve(identity, actionName, params);
-        }
         resolve(approved);
       };
       const cancel = (): void => {
-        void finish(false);
+        finish(false);
       };
 
+      // Never overlap polls: a slow file lock must not build a queue that
+      // starves the claim this waiter is trying to perform.
       const pollTimer = setInterval(() => {
+        if (polling) return;
+        polling = true;
         void (async () => {
           try {
-            if (await this.approvalCache.isApproved(identity, actionName, params)) {
-              await finish(true);
-            } else if (await this.approvalCache.isRejected(identity, actionName, params)) {
-              await finish(false);
+            const status = await this.approvalCache.getStatus(requestId);
+            if (status === 'APPROVED') {
+              finish(true);
+            } else if (status === 'REJECTED' || status === 'CONSUMED' || status === undefined) {
+              finish(false);
             }
           } catch {
-            await finish(false);
+            finish(false);
+          } finally {
+            polling = false;
           }
         })();
       }, this.approvalPollIntervalMs);
-      pollTimer.unref?.();
 
       const timeoutTimer = setTimeout(() => {
-        void finish(false);
+        finish(false);
       }, this.approvalTimeoutMs);
-      timeoutTimer.unref?.();
       this.cancelWaits.add(cancel);
 
       if (process.stdin.isTTY) {
@@ -552,7 +645,14 @@ export class ExecutionGateway {
         console.log('Parameters:', JSON.stringify(params, null, 2));
         if (reason) console.log('Reason:', reason);
         rl.question('Allow this action? (y/N): ', (answer) => {
-          void finish(answer.trim().toLowerCase() === 'y');
+          if (answer.trim().toLowerCase() !== 'y') {
+            finish(false);
+            return;
+          }
+          void this.approvalCache
+            .approve(identity, actionName, params)
+            .then((approved) => finish(approved))
+            .catch(() => finish(false));
         });
       }
     });

@@ -4,20 +4,44 @@ import { GatewayResult } from './ExecutionGateway';
 interface CacheEntry {
   result: GatewayResult;
   storedAt: number;
+  fingerprint?: string;
+}
+
+interface PendingEntry {
+  promise: Promise<GatewayResult>;
+  fingerprint?: string;
+}
+
+/** Same idempotency key was reused for different request contents. */
+export class IdempotencyConflictError extends Error {
+  constructor(message = 'Idempotency key was reused for a different request') {
+    super(message);
+    this.name = 'IdempotencyConflictError';
+  }
+}
+
+/** Pending replay work is bounded and currently full. */
+export class IdempotencyCapacityError extends Error {
+  constructor(message = 'Too many idempotent operations are pending') {
+    super(message);
+    this.name = 'IdempotencyCapacityError';
+  }
 }
 
 /**
  * Bounded, TTL'd replay cache for side-effecting requests. Keys are hashed so
  * bearer tokens never appear in memory as part of a cache key. Concurrent
- * duplicates share one in-flight execution.
+ * duplicates share one in-flight execution. Entries are request-bound by a
+ * canonical payload fingerprint so a key cannot replay a different action.
  */
 export class IdempotencyCache {
   private entries = new Map<string, CacheEntry>();
-  private pending = new Map<string, Promise<GatewayResult>>();
+  private pending = new Map<string, PendingEntry>();
 
   constructor(
     private readonly maxEntries: number = 1000,
     private readonly ttlMs: number = 3_600_000,
+    private readonly maxPending: number = maxEntries,
   ) {}
 
   private cacheKey(principal: string, key: string): string {
@@ -31,16 +55,33 @@ export class IdempotencyCache {
     }
   }
 
-  async get(principal: string, key: string): Promise<GatewayResult | undefined> {
+  async get(
+    principal: string,
+    key: string,
+    fingerprint?: string,
+  ): Promise<GatewayResult | undefined> {
     this.purgeExpired();
     const entry = this.entries.get(this.cacheKey(principal, key));
-    return entry ? { ...entry.result, replayed: true } : undefined;
+    if (!entry) return undefined;
+    if (fingerprint !== undefined && entry.fingerprint !== fingerprint) {
+      throw new IdempotencyConflictError();
+    }
+    return { ...entry.result, replayed: true };
   }
 
-  async set(principal: string, key: string, result: GatewayResult): Promise<void> {
+  async set(
+    principal: string,
+    key: string,
+    result: GatewayResult,
+    fingerprint?: string,
+  ): Promise<void> {
     const cacheKey = this.cacheKey(principal, key);
     this.entries.delete(cacheKey);
-    this.entries.set(cacheKey, { result: { ...result }, storedAt: Date.now() });
+    this.entries.set(cacheKey, {
+      result: { ...result },
+      storedAt: Date.now(),
+      ...(fingerprint !== undefined ? { fingerprint } : {}),
+    });
 
     // Evict the oldest entries while over the bound (Map preserves insertion order).
     this.purgeExpired();
@@ -52,27 +93,56 @@ export class IdempotencyCache {
   }
 
   /** Returns a cached result, an in-flight result, or computes and caches once. */
-  async getOrCompute(
+  getOrCompute(
     principal: string,
     key: string,
     compute: () => Promise<GatewayResult>,
+  ): Promise<GatewayResult>;
+  getOrCompute(
+    principal: string,
+    key: string,
+    fingerprint: string,
+    compute: () => Promise<GatewayResult>,
+  ): Promise<GatewayResult>;
+  async getOrCompute(
+    principal: string,
+    key: string,
+    third: string | (() => Promise<GatewayResult>),
+    fourth?: () => Promise<GatewayResult>,
   ): Promise<GatewayResult> {
-    const cached = await this.get(principal, key);
+    const fingerprint = typeof third === 'string' ? third : undefined;
+    const compute = typeof third === 'function' ? third : fourth;
+    if (!compute) throw new Error('IdempotencyCache.getOrCompute requires a compute function');
+
+    const cached = await this.get(principal, key, fingerprint);
     if (cached) return cached;
 
     const cacheKey = this.cacheKey(principal, key);
     const inFlight = this.pending.get(cacheKey);
-    if (inFlight) return inFlight;
+    if (inFlight) {
+      if (fingerprint !== undefined && inFlight.fingerprint !== fingerprint) {
+        throw new IdempotencyConflictError();
+      }
+      // Every coalesced caller is a replay of the one in-flight computation.
+      return inFlight.promise.then((result) => ({ ...result, replayed: true }));
+    }
+
+    if (this.pending.size >= this.maxPending) {
+      throw new IdempotencyCapacityError();
+    }
 
     const promise = compute()
       .then(async (result) => {
-        await this.set(principal, key, result);
+        await this.set(principal, key, result, fingerprint);
         return result;
       })
       .finally(() => {
         this.pending.delete(cacheKey);
       });
-    this.pending.set(cacheKey, promise);
+    this.pending.set(cacheKey, {
+      promise,
+      ...(fingerprint !== undefined ? { fingerprint } : {}),
+    });
     return promise;
   }
 
@@ -84,5 +154,9 @@ export class IdempotencyCache {
   get size(): number {
     this.purgeExpired();
     return this.entries.size;
+  }
+
+  get pendingCount(): number {
+    return this.pending.size;
   }
 }

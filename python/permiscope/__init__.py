@@ -43,9 +43,19 @@ class Permiscope:
         action_name: str,
         parameters: Optional[Dict[str, Any]] = None,
         reason: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Ask the sidecar to govern and execute a built-in action."""
-        return self._post("/v1/execute", self._payload(action_name, parameters, reason))
+        """Ask the sidecar to govern and execute a built-in action.
+
+        ``idempotency_key`` binds a retry to the same request contents. Reusing
+        the key for a different action or parameters returns HTTP 409.
+        """
+        headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
+        return self._post(
+            "/v1/execute",
+            self._payload(action_name, parameters, reason),
+            headers=headers,
+        )
 
     def allowed(
         self,
@@ -69,13 +79,19 @@ class Permiscope:
             payload["reason"] = reason
         return payload
 
-    def _post(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def _post(
+        self,
+        path: str,
+        payload: Dict[str, Any],
+        headers: Optional[Dict[str, str]] = None,
+    ) -> Dict[str, Any]:
         request = urllib.request.Request(
             self.base_url + path,
             data=json.dumps(payload).encode("utf-8"),
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {self.token}",
+                **(headers or {}),
             },
             method="POST",
         )

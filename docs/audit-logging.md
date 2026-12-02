@@ -153,12 +153,22 @@ a signed `manifest.json` naming the active segment. Rotation happens under the s
 as the append. `firstHash` of each segment anchors to the previous segment's `lastHash`,
 so the chain stays continuous. Sequence numbers remain global.
 
-Verify either layout:
+Verify either layout (read-only; this never rewrites a manifest or creates files):
 
 ```bash
 permiscope verify ./logs/audit.log        # legacy single file
 permiscope verify ./logs/audit            # segment directory
 ```
+
+Recover a segmented manifest left behind by a crash explicitly:
+
+```bash
+permiscope audit recover ./logs/audit
+```
+
+Recovery takes the writer lock, rereads the manifest, active segment head and entries,
+then repairs the manifest only when that validation succeeds. Construction of a normal
+writer no longer performs recovery implicitly.
 
 Migrate an existing verified log once:
 

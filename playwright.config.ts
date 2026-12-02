@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const port = 4175;
 const baseURL = `http://localhost:${port}`;
+const livePort = 4176;
+const liveBaseURL = `http://localhost:${livePort}`;
 
 export default defineConfig({
   testDir: './tests/a11y',

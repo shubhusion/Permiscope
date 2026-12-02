@@ -175,4 +175,30 @@ describe('audit chain', () => {
     const rotated = new AuditLogger(dir, false, { secret: 'k2', keyId: 'v2', keyRing });
     expect(rotated.verifyChain().valid).toBe(true);
   });
+
+  test('read-only verification does not change target bytes or timestamps', async () => {
+    const writer = new AuditLogger(dir, false, {
+      secret: 'k1',
+      keyId: 'v1',
+      segmented: true,
+    });
+    await writer.log(entry());
+    const manifest = path.join(dir, 'audit', 'manifest.json');
+    const before = fs.statSync(manifest);
+    const bytes = fs.readFileSync(manifest);
+
+    const reader = new AuditLogger(dir, false, {
+      secret: 'k1',
+      keyId: 'v1',
+      segmented: true,
+      readOnly: true,
+    });
+    expect(reader.verifyChain().valid).toBe(true);
+    expect(reader.readEntries()).toHaveLength(1);
+    await expect(reader.logWithStatus(entry())).rejects.toThrow('read-only');
+
+    const after = fs.statSync(manifest);
+    expect(fs.readFileSync(manifest).equals(bytes)).toBe(true);
+    expect(after.mtimeMs).toBe(before.mtimeMs);
+  });
 });

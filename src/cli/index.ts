@@ -281,7 +281,10 @@ async function main() {
     const target = targetArg ?? '.permiscope/logs/hooks';
     try {
       const resolved = resolveVerifyTarget(target);
-      const logger = new AuditLogger(path.dirname(resolved.target), false, resolved.loggerOptions);
+      const logger = new AuditLogger(path.dirname(resolved.target), false, {
+        ...resolved.loggerOptions,
+        readOnly: true,
+      });
       const entries = logger.readEntries();
       const shown =
         Number.isFinite(limit) && limit > 0 ? entries.slice(-limit) : entries.slice(-20);
@@ -326,6 +329,27 @@ async function main() {
     return;
   }
 
+  if (args[0] === 'audit' && args[1] === 'recover') {
+    const target = args[2] ?? './logs/audit';
+    let resolved;
+    try {
+      resolved = resolveVerifyTarget(target);
+    } catch (error: any) {
+      console.error(`❌ ${error.message}`);
+      process.exit(2);
+      return;
+    }
+    try {
+      const logger = new AuditLogger(path.dirname(resolved.target), false, resolved.loggerOptions);
+      await logger.recover();
+      console.log(`✓ Audit recovery complete: ${resolved.label}`);
+    } catch (error: any) {
+      console.error(`❌ Audit recovery failed: ${error.message}`);
+      process.exit(1);
+    }
+    return;
+  }
+
   if (args[0] === 'verify') {
     let resolved;
     try {
@@ -335,7 +359,10 @@ async function main() {
       process.exit(2);
       return;
     }
-    const logger = new AuditLogger(path.dirname(resolved.target), false, resolved.loggerOptions);
+    const logger = new AuditLogger(path.dirname(resolved.target), false, {
+      ...resolved.loggerOptions,
+      readOnly: true,
+    });
     const label = resolved.label;
     const result = logger.verifyChain();
     if (result.valid) {
@@ -395,6 +422,7 @@ async function main() {
     console.log('         permiscope verify [audit.log|segment-dir|manifest.json]');
     console.log('         permiscope audit show [hook-log-dir] [--limit N] [--json]');
     console.log('         permiscope audit migrate [audit.log] [segment-dir]');
+    console.log('         permiscope audit recover [segment-dir|manifest.json]');
     console.log('         permiscope serve  (needs PERMISCOPE_SIDECAR_TOKEN)');
     console.log('         permiscope --demo');
     process.exit(1);

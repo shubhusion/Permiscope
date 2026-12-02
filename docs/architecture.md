@@ -46,7 +46,7 @@ governed consumers. Credentials travel in request context, never on the `Action`
 - **BudgetTracker** (`src/gateway/BudgetTracker.ts`): separates attempts from executions
   and atomically reserves a call just before the side effect.
 - **IdempotencyCache** (`src/gateway/IdempotencyCache.ts`): bounded, TTL'd replay cache
-  keyed by principal and `Idempotency-Key`.
+  keyed by principal and `Idempotency-Key`, bound to a canonical request fingerprint.
 - **HTTP sidecar** (`src/sidecar/server.ts`): loopback API for language-agnostic clients.
 - **McpGovernor** (`src/adapters/McpGovernor.ts`): governs MCP tool calls.
 
@@ -60,14 +60,16 @@ governed consumers. Credentials travel in request context, never on the `Action`
 4. **Policy**: `PolicyEngine` applies `when` (skip) and `guard` (deny) predicates plus
    path/command guardrails; unsafe regexes are rejected when the policy is constructed.
 5. **Approval**: `REQUIRE_APPROVAL` uses the identity-bound, TTL'd approval cache or waits
-   for a human and fails closed if no decision arrives.
+   for a human, then claims one grant atomically; it fails closed if no decision arrives or
+   another waiter already consumed the grant.
 6. **INTENT**: a signed record with the decision and `intentHash` is written before any
    side effect; strict logging blocks the action if this write fails.
 7. **Execution**: budgets reserve one execution, file paths are re-resolved to their
    canonical form, and the executor runs. Postconditions detect violations after the
    fact; they do not undo committed side effects.
 8. **RESULT**: a second signed record with the same `intentHash` records the outcome.
-9. **Response**: the result is returned; an `Idempotency-Key` replay skips steps 2–8.
+9. **Response**: the result is returned; a matching `Idempotency-Key` replay skips steps
+   2-8, while a key reused for different contents is rejected.
 
 ## Trust Boundaries
 

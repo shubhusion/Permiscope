@@ -6,6 +6,7 @@ import { ExecutionGateway } from '../../gateway/ExecutionGateway';
 import { PolicyEngine } from '../../engine/PolicyEngine';
 import { Action, AuditLogEntry, Policy } from '../../core/types';
 import { AuditLogger } from '../../logging/AuditLogger';
+import { setTimeout as delay } from 'timers/promises';
 
 const policy: Policy = {
   scopes: [{ actionName: 'sensitive', decision: 'REQUIRE_APPROVAL' }],
@@ -119,5 +120,72 @@ describe('approval lifecycle', () => {
     const refreshed = (await cache.getAll())[0];
     expect(refreshed.status).toBe('PENDING');
     expect(new Date(refreshed.expiresAt as string).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  test('two waiters cannot both execute from one external approval', async () => {
+    const execute = jest.fn().mockResolvedValue('done');
+    const auditLogger = {
+      log: async (_entry: AuditLogEntry) => undefined,
+    } as unknown as AuditLogger;
+    const gateway = new ExecutionGateway(
+      new PolicyEngine(policy),
+      { sensitive: execute },
+      {
+        approvalCache: cache,
+        auditLogger,
+        defaultPrincipalId: 'alice',
+        approvalTimeoutMs: 2000,
+        approvalPollIntervalMs: 5,
+      },
+    );
+
+    const first = gateway.run(action());
+    const second = gateway.run(action());
+    // Both waiters share the one live pending request for this action key.
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      if ((await cache.getAll()).length === 1) break;
+      await delay(10);
+    }
+    const pending = await cache.getAll();
+    expect(pending).toHaveLength(1);
+    expect(pending[0].status).toBe('PENDING');
+    expect(await cache.decideApproval(pending[0].id, 'APPROVED')).toBe('applied');
+
+    const results = await Promise.all([first, second]);
+    expect(results.filter((result) => result.decision === 'ALLOW')).toHaveLength(1);
+    expect(results.filter((result) => result.decision === 'BLOCK')).toHaveLength(1);
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(await cache.decideApproval(pending[0].id, 'REJECTED')).toBe('already_decided');
+  });
+
+  test('expiry while waiting fails closed without executing', async () => {
+    const expiring = new ApprovalCache(dir, 30);
+    const execute = jest.fn().mockResolvedValue('done');
+    const gateway = new ExecutionGateway(
+      new PolicyEngine(policy),
+      { sensitive: execute },
+      {
+        approvalCache: expiring,
+        auditLogger: {
+          log: async (_entry: AuditLogEntry) => undefined,
+        } as unknown as AuditLogger,
+        defaultPrincipalId: 'alice',
+        approvalTimeoutMs: 500,
+        approvalPollIntervalMs: 5,
+      },
+    );
+
+    const result = await gateway.run(action());
+    expect(result.decision).toBe('BLOCK');
+    expect(result.reasonCode).toBe('APPROVAL_NOT_GRANTED');
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  test('request IDs are distinct while the stable key deduplicates live requests', async () => {
+    const first = await cache.requestApproval('alice', 'sensitive', { x: 1 });
+    const second = await cache.requestApproval('alice', 'sensitive', { x: 1 });
+    expect(second).toBe(first);
+    expect(await cache.requestApproval('alice', 'sensitive', { x: 2 })).not.toBe(first);
+    expect((await cache.getAll()).length).toBe(2);
   });
 });

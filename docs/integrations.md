@@ -109,10 +109,33 @@ Endpoints (all except `/health` require `Authorization: Bearer <token>`):
 | `GET /health` | — | `{ status: "ok" }` |
 
 `POST /v1/execute` accepts an optional `Idempotency-Key` header. Keys are scoped to the
-authenticated principal; a retry with the same key replays the stored result with
-`replayed: true` instead of executing again. The cache is bounded (1000 entries) and
-expires after one hour by default; concurrent duplicates share a single execution.
-Configure it with `idempotencyCache`, `maxIdempotencyEntries` or `idempotencyTtlMs`.
+authenticated principal and bound to a canonical fingerprint of the action name,
+parameters and reason. A retry with the same key and fingerprint replays the stored
+result with `replayed: true` instead of executing again. Reusing a key for different
+request contents returns HTTP `409` with code `IDEMPOTENCY_KEY_REUSE`. The cache is
+bounded (1000 completed entries and 1000 pending operations by default); when pending
+work is full, new keys return HTTP `503` with code `IDEMPOTENCY_CAPACITY`, while an
+existing matching pending request still coalesces. Configure it with `idempotencyCache`,
+`maxIdempotencyEntries` or `idempotencyTtlMs`.
+
+The replay cache is in-memory. Restart-safe replay requires durable storage in front of
+the sidecar; a process restart or cache eviction loses the replay guarantee.
+
+`/v1/execute` results now separate what happened to the action from what happened to its
+evidence:
+
+| Field | Values | Meaning |
+|---|---|---|
+| `operationId` | intent hash | Identifies one attempt; preserved on cached replay. |
+| `outcome` | `completed`, `failed_before_execution`, `execution_uncertain` | Action status. |
+| `evidenceStatus` | `recorded`, `failed` | Whether the RESULT audit entry was written. |
+| `errorCode` | e.g. `AUDIT_WRITE_FAILED` | Sanitized machine-readable code. |
+
+A successful execution whose RESULT write fails returns HTTP `200` with
+`outcome: "completed"`, `evidenceStatus: "failed"` and `errorCode: "AUDIT_WRITE_FAILED"`.
+An INTENT write failure blocks execution and returns HTTP `500` with
+`outcome: "failed_before_execution"`. A custom executor that throws after it may have
+committed effects reports `outcome: "execution_uncertain"`.
 
 Both endpoints share the same path: principal verification (when a provider is configured),
 role-gated scopes, approval cache and budget consumption. `/v1/decide` is a preview — it
@@ -127,7 +150,8 @@ adapter processes on the same machine, pass a `FileBudgetStore` as `budgetStore`
 `BudgetStore` implementation with atomic `compareAndSet`. These adapter options are not in npm
 `2.1.0`.
 
-Python clients need no third-party packages — see [python/README.md](../python/README.md).
+Python clients need no third-party packages - see [python/README.md](../python/README.md).
+`Permiscope.execute(..., idempotency_key="...")` sends the `Idempotency-Key` header.
 Non-loopback binding is refused unless the sidecar is created programmatically with
 `allowRemote: true`, and should only be done behind TLS with a strong token.
 
