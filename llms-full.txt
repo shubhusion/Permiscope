@@ -3828,10 +3828,8 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/validation/trial
 
 # Trial brief
 
-This brief is for the five-developer trial described in [trial-plan.md](./trial-plan.md). It uses
-a locally packed **2.2.0 tarball**, not the npm registry, because npm `latest` is still 2.1.0
-until the go/no-go decision is made.
-
+This brief uses the published `permiscope@2.2.0` release so all five participants run
+the same version. See the [trial plan](./trial-plan.md) for recruitment and recording.
 ## Before you start
 
 Tell participants:
@@ -3842,28 +3840,23 @@ Tell participants:
 
 ## Install
 
-From a Permiscope checkout on `main`:
+Use a fresh project directory and Node.js 24 or newer:
 
 ```bash
-npm run trial:pack
+npm init -y
+npm install --save-exact permiscope@2.2.0
 ```
 
-The script builds the package, writes `dist/trial/permiscope-2.2.0.tgz`, installs it in a clean
-temporary directory, and runs the demo, `init`, `doctor --report` and the eval corpus. If it
-fails, stop the trial and report the failure.
+Claude Code users can also copy the [starter](../../examples/starter/README.md) as their
+test project. Keep the pinned version for the duration of the trial.
 
-Send each participant that tarball. They install it in a fresh project directory:
-
-```bash
-npm install /path/to/permiscope-2.2.0.tgz
-```
-
-Do not use `npm install permiscope@latest` for the trial; npm `latest` is still 2.1.0.
 
 ## Three tasks
 
 1. Run `npx permiscope --demo` and describe what was allowed and blocked.
-2. Run `permiscope init` for the host they use, review the diff and accept it.
+2. Run `npx --no-install permiscope init` for your host, review the diff and accept it.
+   Python or MCP participants can use their [integration path](../integrations.md)
+   for the same governed-action task.
 3. Govern one real but harmless action; if it is blocked, use `permiscope doctor --report` and
    [feedback.md](../feedback.md) to say what was unexpected.
 
@@ -3903,8 +3896,8 @@ host daily; at least one must use Python or MCP rather than TypeScript.
 
 ## Protocol
 
-1. Send the trial tarball from [trial-brief.md](./trial-brief.md) and the live site URL, and ask
-   them to install Permiscope in a small project of their choice.
+1. Share the [trial brief](./trial-brief.md) and the live site URL. Ask each participant
+   to install the pinned release in a small project of their choice.
 2. Observe silently for 20 minutes. Record where they hesitate, what they copy, and whether they
    open docs. Do not answer questions during the observation.
 3. After 20 minutes, answer questions and record them verbatim.
