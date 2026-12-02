@@ -1,5 +1,9 @@
 import { Server } from 'http';
 import { AddressInfo } from 'net';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { ApprovalCache } from '../../gateway/ApprovalCache';
 
 process.env.PERMISCOPE_DASHBOARD_TOKEN = 'dashboard-test-token';
 process.env.PERMISCOPE_AUDIT_SECRET = 'dashboard-test-key';
@@ -7,9 +11,12 @@ process.env.PERMISCOPE_AUDIT_SECRET = 'dashboard-test-key';
 describe('dashboard API authentication', () => {
   let server: Server;
   let baseUrl: string;
+  let dataDir: string;
   const headers = { Authorization: 'Bearer dashboard-test-token' };
 
   beforeAll(async () => {
+    dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-dashboard-'));
+    process.env.PERMISCOPE_DASHBOARD_DATA_DIR = dataDir;
     const { app } = await import('../../dashboard/server');
     const { AuditLogger } = await import('../../logging/AuditLogger');
     const logger = new AuditLogger('./logs', false, { secret: 'test-key', keyId: 'v1' });
@@ -33,6 +40,8 @@ describe('dashboard API authentication', () => {
   afterAll(() => {
     server.closeAllConnections?.();
     server.close();
+    fs.rmSync(dataDir, { recursive: true, force: true });
+    delete process.env.PERMISCOPE_DASHBOARD_DATA_DIR;
   });
 
   test('rejects unauthenticated reads', async () => {
@@ -65,5 +74,39 @@ describe('dashboard API authentication', () => {
       expect(entry.result.output).toBe('[redacted]');
       expect(JSON.stringify(logs)).not.toContain('hunter2');
     }
+  });
+
+  test('returns distinct outcomes for approval decisions', async () => {
+    const cache = new ApprovalCache(dataDir);
+    const id = await cache.requestApproval('alice', 'sensitive', { file: 'a.txt' });
+    const decide = (approvalId: string, status: string) =>
+      fetch(`${baseUrl}/api/approvals/${encodeURIComponent(approvalId)}`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+
+    const applied = await decide(id, 'APPROVED');
+    expect(applied.status).toBe(200);
+    expect((await applied.json()).outcome).toBe('applied');
+
+    const conflicting = await decide(id, 'REJECTED');
+    expect(conflicting.status).toBe(409);
+    expect((await conflicting.json()).outcome).toBe('already_decided');
+
+    const missing = await decide('no-such-approval', 'APPROVED');
+    expect(missing.status).toBe(404);
+    expect((await missing.json()).outcome).toBe('missing');
+
+    const expiredId = await cache.requestApproval('alice', 'sensitive', { file: 'b.txt' });
+    const file = path.join(dataDir, 'approvals.json');
+    const records = JSON.parse(fs.readFileSync(file, 'utf-8'));
+    const expired = records.find((item: any) => item.id === expiredId);
+    expired.expiresAt = new Date(Date.now() - 1000).toISOString();
+    fs.writeFileSync(file, JSON.stringify(records, null, 2));
+
+    const expiredResponse = await decide(expiredId, 'APPROVED');
+    expect(expiredResponse.status).toBe(410);
+    expect((await expiredResponse.json()).outcome).toBe('expired');
   });
 });

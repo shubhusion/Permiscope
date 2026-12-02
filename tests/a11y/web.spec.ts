@@ -21,8 +21,10 @@ for (const { name, path } of pages) {
 
 test('the skip link is the first keyboard stop on the landing page', async ({ page }) => {
   await page.goto('/');
+  const skipLink = page.getByRole('link', { name: /skip to main content/i });
+  await expect(skipLink).toBeAttached();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: /skip to main content/i })).toBeFocused();
+  await expect(skipLink).toBeFocused();
 });
 
 test('hero command buttons copy the install and demo commands', async ({ page, context }) => {

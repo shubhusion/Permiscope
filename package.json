@@ -25,6 +25,7 @@
     "docs:api": "typedoc",
     "docs:llms": "ts-node scripts/generate-llms.ts",
     "build:web": "vite build",
+    "build:web:live": "node scripts/build-live-web.mjs",
     "typecheck:web": "tsc -p web/tsconfig.json --noEmit",
     "fixture:web": "ts-node scripts/generate-demo-fixture.ts",
     "bench": "ts-node scripts/benchmark.ts",

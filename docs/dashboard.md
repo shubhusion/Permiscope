@@ -7,9 +7,16 @@ the built assets. See [hosting](./hosting.md) for local development and deployme
 ## Starting locally
 
 ```bash
-npm run dev:dashboard   # API and built UI at http://localhost:3000
+npm run dev:dashboard   # API and built UI at http://127.0.0.1:3000
 npm run dev:web         # Vite dev server with /api proxy (optional)
 ```
+
+The server binds `127.0.0.1` by default. Set `PERMISCOPE_DASHBOARD_HOST` to choose a
+different address. Any non-loopback address also requires
+`PERMISCOPE_DASHBOARD_ALLOW_REMOTE=true`; there is no implicit public bind. The
+authenticated console loads no third-party JavaScript, even when the public marketing
+site has an analytics endpoint configured. `PERMISCOPE_DASHBOARD_DATA_DIR` overrides the
+directory used for `approvals.json` (default `./data`).
 
 ## Authentication
 
@@ -37,10 +44,19 @@ is never written to local storage or bundled into the static demo.
 | `/api/logs` | GET | Audit entries, newest first. Parameter values are redacted unless `?raw=1`. |
 | `/api/approvals` | GET | Approval requests, pending first. |
 | `/api/chain` | GET | Chain validity, entry count and performed checks. |
-| `/api/approvals/:id` | POST | Approve or reject a pending request (`{ "status": "APPROVED" \| "REJECTED" }`). |
+| `/api/approvals/:id` | POST | Atomically approve or reject a pending request (`{ "status": "APPROVED" \| "REJECTED" }`). |
 
 All four require the bearer token. `/api/logs?raw=1` is intended for administrators
 who need the original parameters; treat its output as sensitive.
+
+Approval decisions return one distinct outcome per state:
+
+| Outcome | HTTP | Meaning |
+|---|---|---|
+| `applied` | `200` | The pending request was transitioned. |
+| `missing` | `404` | No request with that ID exists. |
+| `expired` | `410` | The request expired before the decision. |
+| `already_decided` | `409` | Another reviewer already decided it, or the grant was consumed. |
 
 ## Console views
 

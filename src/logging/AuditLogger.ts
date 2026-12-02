@@ -50,6 +50,8 @@ export interface AuditLoggerOptions {
   logDir?: string;
   maxSegmentEntries?: number;
   maxSegmentBytes?: number;
+  /** Verification/show mode: never create files or rewrite a manifest. */
+  readOnly?: boolean;
 }
 
 export interface SegmentHead {
@@ -131,6 +133,7 @@ export class AuditLogger {
   private manifestPath: string;
   private maxSegmentEntries: number;
   private maxSegmentBytes: number;
+  private readOnly: boolean;
 
   constructor(
     baseDir: string = './logs',
@@ -138,7 +141,8 @@ export class AuditLogger {
     options: AuditLoggerOptions = {},
   ) {
     const env = options.env ?? process.env;
-    if (!fs.existsSync(baseDir)) fs.mkdirSync(baseDir, { recursive: true });
+    this.readOnly = options.readOnly ?? false;
+    if (!this.readOnly && !fs.existsSync(baseDir)) fs.mkdirSync(baseDir, { recursive: true });
     this.logPath = options.logPath ?? path.join(baseDir, 'audit.log');
     this.headPath = `${this.logPath}.head`;
     this.strictMode = strictMode;
@@ -167,14 +171,16 @@ export class AuditLogger {
     }
 
     if (this.segmented) {
-      if (!fs.existsSync(this.segmentDir)) fs.mkdirSync(this.segmentDir, { recursive: true });
-      if (!fs.existsSync(this.manifestPath)) {
-        writeAtomic(this.manifestPath, this.newManifest(1, 0, GENESIS));
+      if (!this.readOnly) {
+        if (!fs.existsSync(this.segmentDir)) fs.mkdirSync(this.segmentDir, { recursive: true });
+        if (!fs.existsSync(this.manifestPath)) {
+          writeAtomic(this.manifestPath, this.newManifest(1, 0, GENESIS));
+        }
       }
-      const manifest = this.recoverSegmentedManifest(this.readManifest());
-      this.lastHash = manifest.lastHash;
+      // Recovery is explicit: constructing a logger must not rewrite evidence.
+      this.lastHash = fs.existsSync(this.manifestPath) ? this.readManifest().lastHash : GENESIS;
     } else {
-      if (!fs.existsSync(this.logPath)) fs.writeFileSync(this.logPath, '');
+      if (!this.readOnly && !fs.existsSync(this.logPath)) fs.writeFileSync(this.logPath, '');
       this.lastHash = this.recoverHead();
     }
   }
@@ -210,10 +216,10 @@ export class AuditLogger {
 
   /**
    * A crash between the head write and the manifest write leaves the log and
-   * head ahead of the manifest. Reconcile from the head when the entries are
-   * actually present; otherwise leave verification to report the inconsistency.
+   * head ahead of the manifest. Build the manifest the writer should have left
+   * behind, but do not write it until the whole candidate chain validates.
    */
-  private recoverSegmentedManifest(manifest: AuditManifest): AuditManifest {
+  private recoveredManifest(manifest: AuditManifest): AuditManifest {
     const paths = segmentPaths(this.segmentDir, manifest.activeSegment);
     if (!fs.existsSync(paths.head) || !fs.existsSync(paths.log)) return manifest;
 
@@ -234,15 +240,66 @@ export class AuditLogger {
 
     let lineCount = 0;
     try {
-      lineCount = this.forEachLine(paths.log, () => undefined);
+      lineCount = this.forEachLine(paths.log, (line) => {
+        JSON.parse(line);
+      });
     } catch {
       return manifest;
     }
     if (lineCount < head.lastSequence - head.firstSequence + 1) return manifest;
 
-    const recovered = this.newManifest(manifest.activeSegment, head.lastSequence, head.lastHash);
-    writeAtomic(this.manifestPath, recovered);
-    return recovered;
+    return this.newManifest(manifest.activeSegment, head.lastSequence, head.lastHash);
+  }
+
+  /**
+   * Explicit recovery: hold the writer lock, validate the current records, and
+   * repair only a manifest that lags a fully valid chain. Never called from the
+   * constructor, and never used to bless an invalid manifest signature.
+   */
+  async recover(): Promise<void> {
+    if (this.readOnly) throw new Error('Audit log is read-only');
+    let release: (() => Promise<void>) | undefined;
+    try {
+      release = await lockfile.lock(this.segmented ? this.manifestPath : this.logPath, {
+        retries: 5,
+      });
+      if (this.segmented) {
+        if (!fs.existsSync(this.manifestPath)) {
+          throw new Error('Segment manifest missing');
+        }
+        const manifest = this.readManifest();
+        const manifestErrors: string[] = [];
+        this.verifyRecord(
+          manifest as unknown as Record<string, unknown>,
+          'Segment manifest',
+          manifestErrors,
+        );
+        if (manifestErrors.length) {
+          throw new Error(`Audit recovery validation failed: ${manifestErrors.join('; ')}`);
+        }
+
+        const currentErrors: string[] = [];
+        this.verifySegmentedWith(manifest, currentErrors);
+        if (currentErrors.length) {
+          const candidate = this.recoveredManifest(manifest);
+          if (candidate === manifest) {
+            throw new Error(`Audit recovery validation failed: ${currentErrors.join('; ')}`);
+          }
+          const candidateErrors: string[] = [];
+          this.verifySegmentedWith(candidate, candidateErrors);
+          if (candidateErrors.length) {
+            throw new Error(`Audit recovery validation failed: ${candidateErrors.join('; ')}`);
+          }
+          writeAtomic(this.manifestPath, candidate);
+        }
+      }
+      const verified = this.verifyChain();
+      if (!verified.valid) {
+        throw new Error(`Audit recovery validation failed: ${verified.errors.join('; ')}`);
+      }
+    } finally {
+      if (release) await release();
+    }
   }
 
   private signHead(sequence: number, hash: string): string | undefined {
@@ -309,9 +366,15 @@ export class AuditLogger {
     return safe;
   }
 
-  async log(
+  /**
+   * Writes one entry and reports whether evidence was recorded. Best-effort
+   * mode returns false instead of silently swallowing the failure; strict mode
+   * still throws so INTENT failures block execution (ADR-0006).
+   */
+  async logWithStatus(
     entry: Omit<AuditLogEntry, 'previousHash' | 'signature' | 'sequence' | 'keyId'>,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    if (this.readOnly) throw new Error('Audit log is read-only');
     const safe = this.safeEntry(entry);
     let release: (() => Promise<void>) | undefined;
     try {
@@ -320,6 +383,7 @@ export class AuditLogger {
       });
       if (this.segmented) await this.logSegmented(safe);
       else await this.logLegacy(safe);
+      return true;
     } catch (error) {
       console.error('Failed to write audit log:', error);
       if (this.strictMode) {
@@ -329,9 +393,16 @@ export class AuditLogger {
             : 'The action ran, but its result could not be recorded.';
         throw new Error(`Audit log write failed: ${error}. ${suffix}`);
       }
+      return false;
     } finally {
       if (release) await release();
     }
+  }
+
+  async log(
+    entry: Omit<AuditLogEntry, 'previousHash' | 'signature' | 'sequence' | 'keyId'>,
+  ): Promise<void> {
+    await this.logWithStatus(entry);
   }
 
   private async logLegacy(safe: any): Promise<void> {
@@ -580,6 +651,10 @@ export class AuditLogger {
       errors.push(`Segment manifest unreadable: ${error}`);
       return;
     }
+    this.verifySegmentedWith(manifest, errors);
+  }
+
+  private verifySegmentedWith(manifest: AuditManifest, errors: string[]): void {
     this.verifyRecord(manifest as unknown as Record<string, unknown>, 'Segment manifest', errors);
 
     let expectedHash = GENESIS;

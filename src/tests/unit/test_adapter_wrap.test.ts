@@ -15,7 +15,7 @@ describe('PermiscopeAdapter.wrap', () => {
   let auditLog: jest.SpyInstance;
 
   beforeEach(() => {
-    auditLog = jest.spyOn(AuditLogger.prototype, 'log').mockResolvedValue(undefined);
+    auditLog = jest.spyOn(AuditLogger.prototype, 'logWithStatus').mockResolvedValue(true);
   });
 
   afterEach(() => {

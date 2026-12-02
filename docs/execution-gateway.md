@@ -80,6 +80,10 @@ throw to fail the action. See [custom executors](./custom-executors.md) for more
 interface GatewayResult {
   decision: 'ALLOW' | 'BLOCK' | 'REQUIRE_APPROVAL' | 'SHADOW_BLOCK';
   success: boolean;
+  operationId?: string; // INTENT hash; preserved on idempotency replay
+  outcome?: 'completed' | 'failed_before_execution' | 'execution_uncertain';
+  evidenceStatus?: 'recorded' | 'failed';
+  errorCode?: string;
   sideEffects?: 'none' | 'committed';
   output?: any;
   error?: string;
@@ -94,6 +98,14 @@ interface GatewayResult {
 
 `sideEffects: 'committed'` means the executor ran — even when a postcondition later failed.
 Postconditions detect violations; they do not roll back committed effects.
+
+`outcome` reports what happened to the action; `evidenceStatus` reports whether its RESULT
+record was written. They are deliberately independent: a completed side effect whose
+RESULT write fails returns `success: true`, `outcome: 'completed'` and
+`evidenceStatus: 'failed'` with `errorCode: 'AUDIT_WRITE_FAILED'`. An INTENT failure throws
+before execution and is reported as `failed_before_execution`. An executor that throws
+after it may have committed effects returns `outcome: 'execution_uncertain'`. Dry runs and
+shadow blocks omit `outcome` because no execution was attempted.
 
 ## Two-phase audit
 

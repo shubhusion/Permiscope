@@ -13,6 +13,15 @@ const port = Number(process.env.PERMISCOPE_DASHBOARD_PORT ?? 3000);
 const API_TOKEN = process.env.PERMISCOPE_DASHBOARD_TOKEN;
 const ALLOW_ANONYMOUS = process.env.PERMISCOPE_DASHBOARD_ALLOW_ANONYMOUS === 'true';
 const ALLOW_UNSIGNED_AUDIT = process.env.PERMISCOPE_ALLOW_UNSIGNED_AUDIT === 'true';
+const DASHBOARD_HOST = process.env.PERMISCOPE_DASHBOARD_HOST ?? '127.0.0.1';
+const ALLOW_REMOTE = process.env.PERMISCOPE_DASHBOARD_ALLOW_REMOTE === 'true';
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+
+if (!LOOPBACK.has(DASHBOARD_HOST) && !ALLOW_REMOTE) {
+  throw new Error(
+    `Refusing to bind dashboard to non-loopback host '${DASHBOARD_HOST}': set PERMISCOPE_DASHBOARD_ALLOW_REMOTE=true to opt in`,
+  );
+}
 
 if (!API_TOKEN && !ALLOW_ANONYMOUS) {
   console.warn(
@@ -36,7 +45,7 @@ const webDist = path.resolve(__dirname, '../../dist/web');
 const staticDir = fs.existsSync(webDist) ? webDist : path.join(__dirname, 'public');
 app.use(express.static(staticDir));
 
-const approvalCache = new ApprovalCache();
+const approvalCache = new ApprovalCache(process.env.PERMISCOPE_DASHBOARD_DATA_DIR ?? './data');
 const segmented = fs.existsSync(path.join('./logs', 'audit', 'manifest.json'));
 const auditLogger = new AuditLogger('./logs', true, {
   segmented,
@@ -171,15 +180,18 @@ app.post('/api/approvals/:id', async (req, res) => {
     return res.status(400).json({ error: 'Invalid status' });
   }
 
-  // Validate that the ID exists before updating
-  const all = await approvalCache.getAll();
-  const exists = all.some((item) => item.id === id);
-  if (!exists) {
-    return res.status(404).json({ error: 'Approval request not found' });
+  // One atomic transition, with distinct outcomes for every state.
+  const outcome = await approvalCache.decideApproval(id, status as 'APPROVED' | 'REJECTED');
+  switch (outcome) {
+    case 'applied':
+      return res.status(200).json({ success: true, outcome });
+    case 'missing':
+      return res.status(404).json({ error: 'Approval request not found', outcome });
+    case 'expired':
+      return res.status(410).json({ error: 'Approval request expired', outcome });
+    case 'already_decided':
+      return res.status(409).json({ error: 'Approval request already decided', outcome });
   }
-
-  await approvalCache.updateStatus(id, status as 'APPROVED' | 'REJECTED');
-  res.json({ success: true });
 });
 
 // SPA fallback for the built console. Hash routing means this is a convenience,
@@ -192,7 +204,7 @@ app.use((req, res, next) => {
 });
 
 if (require.main === module) {
-  app.listen(port, () => {
-    console.log(`Permiscope Dashboard running at http://localhost:${port}`);
+  app.listen(port, DASHBOARD_HOST, () => {
+    console.log(`Permiscope Dashboard running at http://${DASHBOARD_HOST}:${port}`);
   });
 }

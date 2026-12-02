@@ -47,6 +47,17 @@ class PermiscopeClientTests(unittest.TestCase):
             result = self.client.execute("run_command", {"command": "echo hello"})
         self.assertEqual(result, payload)
 
+    def test_execute_sends_idempotency_key(self):
+        payload = {"decision": "ALLOW", "success": True}
+        with patch("urllib.request.urlopen", return_value=FakeResponse(payload)) as mocked:
+            self.client.execute(
+                "run_command",
+                {"command": "echo hello"},
+                idempotency_key="operation-1",
+            )
+        request = mocked.call_args.args[0]
+        self.assertEqual(request.get_header("Idempotency-key"), "operation-1")
+
     def test_http_error_becomes_permiscope_error(self):
         error = urllib.error.HTTPError(
             "http://127.0.0.1:8787/v1/decide", 401, "Unauthorized", {}, io.BytesIO(b"nope")

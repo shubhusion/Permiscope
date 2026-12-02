@@ -34,8 +34,12 @@ decision = scope.decide("run_command", {"command": "echo hello"})
 if scope.allowed("read_file", {"path": "config.json"}):
     ...
 
-result = scope.execute("run_command", {"command": "echo governed"})
-print(result["decision"], result["success"])
+result = scope.execute(
+    "run_command",
+    {"command": "echo governed"},
+    idempotency_key="operation-1",
+)
+print(result["decision"], result["success"], result.get("outcome"))
 ```
 
 Run the complete example from a checkout with

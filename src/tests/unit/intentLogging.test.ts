@@ -79,7 +79,7 @@ describe('intent-before-execution logging', () => {
     expect(logger.verifyChain().valid).toBe(false);
   });
 
-  test('a result-write failure reports that the action already ran', async () => {
+  test('a result-write failure preserves the completed execution status', async () => {
     const logger = new AuditLogger(dir, true, { secret: 'k', keyId: 'v1' });
     // Remove the log directory after the INTENT write but before the RESULT
     // write, so the real logger's strict-mode error path is exercised.
@@ -88,9 +88,12 @@ describe('intent-before-execution logging', () => {
       return 'ok';
     });
 
-    await expect(gateway(logger, execute).run(action())).rejects.toThrow(
-      'its result could not be recorded',
-    );
+    const result = await gateway(logger, execute).run(action());
+    expect(result.success).toBe(true);
+    expect(result.outcome).toBe('completed');
+    expect(result.evidenceStatus).toBe('failed');
+    expect(result.errorCode).toBe('AUDIT_WRITE_FAILED');
+    expect(result.operationId).toBeDefined();
     expect(execute).toHaveBeenCalledTimes(1);
   });
 });

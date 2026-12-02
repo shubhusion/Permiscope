@@ -32,7 +32,7 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0019](./0019-default-command-allowlist.md) | Default command allowlist | Accepted |
 | [0020](./0020-fail-closed-host-defaults.md) | Fail-closed dashboard and sidecar defaults | Accepted |
 | [0021](./0021-native-claude-hook.md) | Native Claude Code hook decision adapter | Accepted |
-| [0022](./0022-single-use-approvals.md) | Single-use approvals with pending expiry | Accepted |
+| [0022](./0022-single-use-approvals.md) | Single-use approvals with pending expiry | Superseded by ADR-0037 |
 | [0023](./0023-shared-hook-evaluator.md) | Shared evaluator for native hook adapters | Accepted |
 | [0024](./0024-accessibility-gate.md) | Automated WCAG 2.2 AA gate | Accepted |
 | [0025](./0025-opencode-and-kilo-code.md) | OpenCode plugin and advisory Kilo Code setup | Accepted |
@@ -47,3 +47,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0034](./0034-python-sdk-distribution.md) | Python SDK distribution and runnable examples | Accepted |
 | [0035](./0035-redteam-gate.md) | Reproducible red-team gate | Accepted |
 | [0036](./0036-opt-in-telemetry.md) | Opt-in anonymous telemetry, no identity | Accepted |
+| [0037](./0037-approval-claims-and-execution-outcomes.md) | Approval claims, execution outcomes and request-bound idempotency | Accepted |
