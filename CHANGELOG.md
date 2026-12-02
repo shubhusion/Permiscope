@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.2]
+### Fixed
+
+- Declare the OpenCode plugin repository in the npm package so npm can verify its publishing provenance.
+
 ## [2.2.1]
 ### Documentation
 

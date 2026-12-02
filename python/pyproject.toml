@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "permiscope"
-version = "2.2.1"
+version = "2.2.2"
 description = "Dependency-free Python client for the Permiscope governance sidecar"
 readme = "README.md"
 requires-python = ">=3.10"

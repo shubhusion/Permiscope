@@ -1,6 +1,6 @@
 {
   "name": "permiscope-opencode-plugin",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "private": false,
   "type": "module",
   "description": "OpenCode plugin that applies Permiscope policy to tool permissions",

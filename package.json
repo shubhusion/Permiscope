@@ -1,6 +1,6 @@
 {
   "name": "permiscope",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Governed side effects for cooperative agents: policy, human approval and signed audit evidence.",
   "main": "dist/index.js",
   "bin": {
