@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "scopes": [
+    {
+      "id": "run_command:default",
+      "mode": "extend",
+      "allowedCommands": ["node --version"]
+    }
+  ]
+}

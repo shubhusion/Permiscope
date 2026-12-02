@@ -1,39 +1,37 @@
-# Permiscope Starter
+# Permiscope starter for Claude Code
 
-A ready-to-use starter project with [Permiscope](https://github.com/shubhusion/Permiscope) governed agent setup for Claude Code.
+Copy `examples/starter` into a new project directory, including the hidden `.claude`
+directory. Use Node.js 24+ and npm 10+. The starter pins the published Permiscope
+version and resolves the project's installed CLI in the Claude Code hook.
 
-## What's included
-
-- `package.json` — Permiscope as a dev dependency with demo/init/doctor scripts
-- `.claude/settings.json` — Native Claude Code PreToolUse hook wired to Permiscope
-- `.permiscope/policy.json` — Shared declarative policy file (one policy for all adapters)
-
-## Setup
+From your copy:
 
 ```bash
-# Install dependencies
 npm install
-
-# Run the demo (see Permiscope govern actions)
 npm run demo
-
-# Initialize Permiscope hooks in this project
-npm run init
-
-# Verify setup
+npm run smoke
+mkdir -p .permiscope
+cp policy.json .permiscope/policy.json
+npm run policy:validate
 npm run doctor
 ```
 
-## How it works
+The smoke check sends two harmless sample requests to the Claude hook in a temporary
+directory. It verifies that the sample policy permits `node --version` and that the
+default policy still blocks an unlisted command. Neither command runs during this check.
 
-1. Claude Code routes `Bash|PowerShell|Write|Edit|Read|WebFetch` calls through `permiscope hook`
-2. Permiscope evaluates each action against `.permiscope/policy.json`
-3. Safe commands (`echo`, `git status`, `npm test`, etc.) are allowed
-4. Sensitive actions (API calls, file writes outside workspace) require approval
-5. Every decision is recorded as a signed audit entry
+Review the hook and sample policy before opening Claude Code in your copy. The sample
+adds only `node --version` to the default command scope. For signed hook records,
+supply `PERMISCOPE_AUDIT_SECRET` through your environment and set
+`PERMISCOPE_HOOK_REQUIRE_SIGNATURE=true`. Keep secrets outside the project.
 
-## Next steps
+If the hook cannot find Permiscope, run `npm install` and start Claude Code from the
+project root. If the policy fails validation, check that the file is at
+`.permiscope/policy.json` and run `npm run policy:validate` again.
 
-- Read the [getting started guide](../docs/getting-started.md)
-- Customize `.permiscope/policy.json` for your project's needs
-- Explore other integrations: [HTTP sidecar](../docs/integrations.md), [Python SDK](../python/README.md), [MCP governor](../docs/integrations.md)
+Maintainers update the pinned dependency after a new npm release and rerun
+`npm install && npm run smoke`. The main CI workflow also checks the pinned package.
+
+- [Getting started](../../docs/getting-started.md)
+- [Policy files](../../docs/policy-files.md)
+- [Claude Code hooks](../../docs/hooks.md#claude-code)

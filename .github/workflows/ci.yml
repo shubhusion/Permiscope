@@ -62,3 +62,9 @@ jobs:
     - name: End-to-end process checks
       if: runner.os == 'Linux' && matrix.node-version == '24.x'
       run: npm run e2e
+    - name: Smoke-test the published package in the starter
+      if: runner.os == 'Linux' && matrix.node-version == '24.x'
+      working-directory: examples/starter
+      run: |
+        npm install --ignore-scripts --no-audit --package-lock=false
+        npm run smoke
