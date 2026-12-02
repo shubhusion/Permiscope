@@ -4,7 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 2.1.x | ✅ Current release line |
+| 2.2.x | ✅ Current release line |
+| 2.1.x | ⚠️ Best-effort, no published backports |
 | 2.0.x | ⚠️ Best-effort, no published backports |
 | 1.2.x | ⚠️ Best-effort, no published backports |
 | 1.1.x | ⚠️ Best-effort, no published backports |

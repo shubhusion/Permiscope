@@ -2681,7 +2681,11 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/migration.md
 
 # Migration guide
 
-## 2.1.x → 2.2.x (unreleased)
+## 2.1.x → 2.2.x
+
+The published packages are listed in the [release guide](./releases.md#v220-published-artifacts).
+The approval, replay, and audit recovery changes in [ADR-0037](./adr/0037-approval-claims-and-execution-outcomes.md)
+are tracked under **Unreleased** in the [changelog](../CHANGELOG.md).
 
 No breaking changes. New capabilities:
 
@@ -2705,6 +2709,21 @@ Version 2.0.0 contains breaking changes. Review them before upgrading from any 1
 | Dashboard and sidecar require a signed, strict audit log | Set `PERMISCOPE_AUDIT_SECRET`. For local-only development set `PERMISCOPE_ALLOW_UNSIGNED_AUDIT=true`. A caller-supplied `auditLogger` is still respected. |
 | Approvals are single-use and pending requests expire | A grant authorizes one governed action; request again for repeats. Stale pending entries are removed. See [ADR-0022](./adr/0022-single-use-approvals.md). |
 | The site root is a landing page | The governance console is now at `#/console/*`. Old `#/logs`-style hashes still open the console; update bookmarks and links. |
+
+### Upgrade an existing project
+
+1. Back up the policy, approval store, and audit evidence, including the head file or
+   complete segment directory. Preserve the signing keys and historical key ring in
+   protected storage. Verify the backup with the currently installed CLI.
+2. Follow the policy and host changes above and the additional 1.0.x notes below where
+   applicable. Configure signing and dashboard credentials before starting the hosts.
+3. Update the package and lockfile with `npm install --save-exact permiscope@2.2.0`.
+   Review any native hook installation before enabling it.
+4. Run `npx --no-install permiscope verify ./logs/audit.log` against the copied legacy
+   evidence, or pass the directory for a segmented log. Verify before directing new
+   actions at the evidence store. Preserve the original if verification fails.
+5. In a test workspace, run `npx --no-install permiscope --demo` and test a harmless
+   allowed action and a configured approval flow with your own project policy.
 
 ## 1.0.x → 1.1.x and later
 
@@ -2851,6 +2870,18 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/releases.md
 This follows [ADR-0018](./adr/0018-branching-and-release-model.md) and the
 [release workflow](../.github/workflows/release.yml). Only the latest minor is supported;
 see [SECURITY.md](../SECURITY.md).
+
+## v2.2.0 published artifacts
+
+| Artifact | Source recorded by the registry |
+|---|---|
+| [Core npm package](https://www.npmjs.com/package/permiscope/v/2.2.0) | [`3a4ca32`](https://github.com/shubhusion/Permiscope/commit/3a4ca323d1a3eaa9879b65f1d65bf2481354a2c8), recorded by npm metadata and the [provenance attestation](https://registry.npmjs.org/-/npm/v1/attestations/permiscope@2.2.0) |
+| [OpenCode plugin](https://www.npmjs.com/package/permiscope-opencode-plugin/v/2.2.0) | [`8ce9530`](https://github.com/shubhusion/Permiscope/commit/8ce95304443c29a9a92bd1ccc8475a67f7cddb52), recorded by npm metadata |
+| [Python SDK](https://pypi.org/project/permiscope/2.2.0/) | PyPI lists 2.2.0 wheel and source artifacts |
+
+The current Git tag resolves to `8ce9530`. Use the artifact-specific source above
+when investigating the published core. ADR-0018 requires future corrections to ship
+under a new version.
 
 ## Normal release
 
