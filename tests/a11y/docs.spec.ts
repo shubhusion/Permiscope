@@ -75,7 +75,7 @@ test('setup and footer guides resolve to the deployed docs', async ({ page, requ
     ['Claude Code', 'claude-code'],
     ['Cursor', 'cursor'],
     ['Codex', 'codex'],
-    ['OpenCode', 'opencode'],
+    ['OpenCode V2', 'opencode'],
   ]) {
     await page.getByRole('tab', { name: host }).click();
     await expect(setupGuide).toHaveAttribute('href', `/docs/hooks.html#${anchor}`);

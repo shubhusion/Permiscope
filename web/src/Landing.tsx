@@ -20,7 +20,7 @@ const HOST_TABS: readonly { id: HostKey; label: string }[] = [
   { id: 'claude', label: 'Claude Code' },
   { id: 'cursor', label: 'Cursor' },
   { id: 'codex', label: 'Codex' },
-  { id: 'opencode', label: 'OpenCode' },
+  { id: 'opencode', label: 'OpenCode V2' },
 ];
 
 const HOST_FILES: Record<HostKey, string> = {
@@ -348,6 +348,12 @@ export default function Landing() {
           <div className="setup-verification">
             <h3>Verify setup</h3>
             <p>{HOST_COVERAGE[host]}</p>
+            {host === 'opencode' && (
+              <p>
+                Run <code>opencode --version</code> first and confirm it reports 2.x. OpenCode 1.x
+                cannot load this plugin. A successful config check only confirms the entry exists.
+              </p>
+            )}
             <p>
               From the project root, run this command and look for “Permiscope entry found” next to{' '}
               <code>{HOST_FILES[host]}</code>.

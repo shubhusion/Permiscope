@@ -99,12 +99,13 @@ const PROMPT_INTRO =
   'the allowed and blocked actions. Ask before changing files outside the host ' +
   'config directory or package.json.';
 
+const OPENCODE_PREFLIGHT =
+  'Before editing any files, run opencode --version and confirm it reports 2.x. ' +
+  'If it reports 1.x, stop and ask the user to upgrade OpenCode.';
+
 const OPENCODE_NOTE =
   'Install permiscope@latest and permiscope-opencode-plugin@latest in this project. ' +
-  'The plugin is a separate npm package and imports only the public permiscope API, ' +
-  'so no repository checkout is needed. If it is not published yet, build it with ' +
-  '"npm run build:opencode" from a Permiscope checkout and copy plugins/opencode ' +
-  'into .opencode/plugins/permiscope. Then write this opencode.json:';
+  'Then write this opencode.json:';
 
 function prompt(config: object, heading: string, note?: string): string {
   return [
@@ -122,11 +123,14 @@ export const AGENT_PROMPTS: Record<HostKey, string> = {
   claude: prompt(CLAUDE_CONFIG, 'Claude Code (.claude/settings.json):'),
   cursor: prompt(CURSOR_CONFIG, 'Cursor (.cursor/hooks.json):'),
   codex: prompt(CODEX_CONFIG, 'Codex (.codex/hooks.json):'),
-  opencode: prompt(
-    OPENCODE_CONFIG,
-    'OpenCode (permiscope-opencode-plugin + opencode.json):',
-    OPENCODE_NOTE,
-  ),
+  opencode: [
+    OPENCODE_PREFLIGHT,
+    prompt(
+      OPENCODE_CONFIG,
+      'OpenCode V2 (permiscope-opencode-plugin + opencode.json):',
+      OPENCODE_NOTE,
+    ),
+  ].join('\n\n'),
 };
 
 export const TS_SNIPPET = `import { PermiscopeAdapter } from 'permiscope';

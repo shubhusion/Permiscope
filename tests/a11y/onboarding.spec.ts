@@ -27,7 +27,7 @@ test('agent host tabs are keyboard navigable and copy only the selected prompt',
   expect(copied).toContain('permiscope@latest hook codex');
   expect(copied).not.toContain('Claude Code (');
   expect(copied).not.toContain('Cursor (');
-  expect(copied).not.toContain('OpenCode (');
+  expect(copied).not.toContain('OpenCode V2 (');
 });
 
 test('quickstart language tabs switch to highlighted snippets', async ({ page }) => {
@@ -80,4 +80,18 @@ test('package manager choice persists across reloads', async ({ page }) => {
   await expect(page.locator('.quickstart .cmd-panel code')).toHaveText(
     'pnpm add permiscope@latest',
   );
+});
+
+test('OpenCode setup checks for V2 before editing configuration', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const verification = page.locator('.setup-verification');
+  await expect(verification.getByText('opencode --version', { exact: true })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'OpenCode V2' }).click();
+  await expect(verification.getByText('opencode --version', { exact: true })).toBeVisible();
+  await expect(verification).toContainText('OpenCode 1.x cannot load this plugin.');
+  await page.getByRole('button', { name: /Copy opencode agent setup prompt/i }).click();
+  const prompt = await page.evaluate(() => navigator.clipboard.readText());
+  expect(prompt).toContain('Before editing any files, run opencode --version');
+  expect(prompt).toContain('If it reports 1.x, stop');
 });
