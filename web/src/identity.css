@@ -12,8 +12,11 @@
   --ps-on-brand: #fff;
   --ps-brand-soft: #e9efff;
   --ps-allow: #067647;
+  --ps-allow-soft: #def7ea;
   --ps-review: #92400e;
+  --ps-review-soft: #fff0cc;
   --ps-block: #b42318;
+  --ps-block-soft: #ffeeec;
   --ps-ui-font: 'IBM Plex Sans', system-ui, sans-serif;
   --ps-code-font: 'IBM Plex Mono', Consolas, monospace;
 }
@@ -31,6 +34,9 @@
   --ps-on-brand: #111827;
   --ps-brand-soft: #25365f;
   --ps-allow: #74dfae;
+  --ps-allow-soft: #16382b;
   --ps-review: #ffd28d;
+  --ps-review-soft: #41321d;
   --ps-block: #ffa39c;
+  --ps-block-soft: #44232c;
 }
