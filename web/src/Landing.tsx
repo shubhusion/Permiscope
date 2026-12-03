@@ -16,12 +16,20 @@ const MANAGER_TABS: readonly { id: Manager; label: string }[] = (
   Object.keys(INSTALL) as Manager[]
 ).map((id) => ({ id, label: id }));
 
-const HOST_TABS: readonly { id: HostKey; label: string }[] = [
+const HOSTS: readonly { id: HostKey; label: string }[] = [
   { id: 'claude', label: 'Claude Code' },
   { id: 'cursor', label: 'Cursor' },
   { id: 'codex', label: 'Codex' },
   { id: 'opencode', label: 'OpenCode V2' },
 ];
+
+function BrandMark({ name }: { name: HostKey | 'github' }) {
+  return (
+    <img className="brand-mark" src={`${BASE}logos/${name}.svg`} width="16" height="16" alt="" />
+  );
+}
+
+const HOST_TABS = HOSTS.map((host) => ({ ...host, icon: <BrandMark name={host.id} /> }));
 
 const HOST_FILES: Record<HostKey, string> = {
   claude: '.claude/settings.json',
@@ -322,7 +330,7 @@ export default function Landing() {
               track('github_click');
             }}
           >
-            GitHub <ExternalIcon newTab />
+            <BrandMark name="github" /> GitHub <ExternalIcon newTab />
           </a>
         </nav>
         <button
@@ -404,10 +412,14 @@ export default function Landing() {
           <div className="setup-paths">
             <div>
               <h3>Coding agents</h3>
-              <p>
-                Connect Claude Code, Cursor, Codex, or OpenCode V2 using supported native
-                integrations.
-              </p>
+              <p>Connect your coding agent with its native integration.</p>
+              <ul className="setup-hosts" aria-label="Supported coding agents" role="list">
+                {HOSTS.map(({ id, label }) => (
+                  <li key={id}>
+                    <BrandMark name={id} /> {label}
+                  </li>
+                ))}
+              </ul>
               <a className="text-action" href={guide('hooks')}>
                 Read the coding-agent guide <ActionArrow />
               </a>
@@ -577,7 +589,9 @@ export default function Landing() {
             <h2>Project</h2>
             <ul>
               <li>
-                <a href={REPO}>GitHub</a>
+                <a className="footer-github" href={REPO}>
+                  <BrandMark name="github" /> GitHub
+                </a>
               </li>
               <li>
                 <a href={NPM}>npm package</a>

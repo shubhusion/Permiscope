@@ -226,3 +226,24 @@ test('a saved setup bookmark scrolls to the coding-agent setup on initial load',
   await expect(page.locator('.prompt-block')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
+
+test('GitHub and agent logos load with their text labels', async ({ page }) => {
+  await page.goto('/');
+  const hosts = page.getByRole('list', { name: 'Supported coding agents' });
+  await expect(hosts.getByRole('listitem')).toHaveCount(4);
+  const logos = page.locator('.nav-github img, .footer-github img, .setup-hosts img');
+  await expect(logos).toHaveCount(6);
+  await expect
+    .poll(() =>
+      logos.evaluateAll((images: HTMLImageElement[]) =>
+        images.every((image) => image.complete && image.naturalWidth > 0 && image.alt === ''),
+      ),
+    )
+    .toBe(true);
+
+  await page.locator('#agent').click();
+  const tabs = page.getByRole('tablist', { name: 'Agent host' });
+  for (const name of ['Claude Code', 'Cursor', 'Codex', 'OpenCode V2']) {
+    await expect(tabs.getByRole('tab', { name, exact: true }).locator('img')).toBeVisible();
+  }
+});

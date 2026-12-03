@@ -79,7 +79,24 @@
   text-underline-offset: 5px;
 }
 
-.landing-nav .nav-github { color: var(--brand); }
+.landing-nav .nav-github { display: inline-flex; align-items: center; gap: 6px; color: var(--brand); }
+.landing-footer .footer-github { gap: 6px; }
+
+.brand-mark { display: block; flex: none; }
+.landing[data-theme="dark"] .brand-mark { filter: invert(1); }
+
+.setup-hosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 0;
+  margin: 12px 0 4px;
+  list-style: none;
+}
+
+.setup-hosts li,
+.host-tabs .cmd-tabs button { display: inline-flex; align-items: center; gap: 6px; }
+.setup-hosts li { font-size: 14px; }
 
 .landing-theme-toggle {
   display: grid;
