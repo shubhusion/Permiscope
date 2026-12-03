@@ -14,6 +14,8 @@ For the current version, see [npm](https://www.npmjs.com/package/permiscope) or 
 | Inspect or verify signed evidence | [Audit logging](./audit-logging.md) |
 | Run the console or configure service probes | [Hosting the demo](./hosting.md) |
 
+Try the [approval-to-evidence starter](./approval-starter.md) for a guided run with the private console.
+
 ## Start here
 
 - [Getting started](./getting-started.md) — install, govern one action, choose an integration, troubleshoot
