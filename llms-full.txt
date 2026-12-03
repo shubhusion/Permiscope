@@ -82,6 +82,8 @@ For the current version, see [npm](https://www.npmjs.com/package/permiscope) or 
 - [Launch post](./launch-post.md) — announcement with positioning and links
 - [Worked examples](../examples/README.md) — copy-pasteable hook configs
 
+See [brand assets](./brand.md) for approved marks, avatars, and social previews.
+
 ---
 
 ## Getting started
@@ -2457,7 +2459,9 @@ The console has two data modes:
   Express dashboard (`http://localhost:3000/api`). A bearer token entered in the
   header is held in memory only and is required before decisions can be made. The live
   overview shows operational data. The Eval and Scenario views identify their bundled
-  sample data separately.
+  sample data separately. In the approval queue, the nearest known expiry appears
+  first. Expand **Request parameters** for the full request and read the decision
+  outcome on the same card, including expiry or a reviewer conflict.
 
 The landing page reads the same fixture for its eval and chain figures, so the public
 claims are generated from the code rather than maintained by hand.
@@ -3128,6 +3132,34 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0037](./0037-approval-claims-and-execution-outcomes.md) | Approval claims, execution outcomes and request-bound idempotency | Accepted |
 | [0038](./0038-searchable-documentation-site.md) | Searchable documentation site on GitHub Pages | Accepted |
 | [0039](./0039-light-first-web-identity.md) | Light-first web identity and decision-led landing page | Accepted |
+
+---
+
+## Permiscope brand assets
+Source: https://github.com/shubhusion/Permiscope/blob/main/docs/brand.md
+
+# Permiscope brand assets
+
+The decision-path mark shows an action reaching a policy checkpoint. Use the mark
+with the **Permiscope** wordmark on headers and banners, and on its own for small
+icons and avatars.
+
+- [Wordmark for light backgrounds](../web/public/brand/wordmark.svg) and [white wordmark](../web/public/brand/wordmark-white.svg)
+- [Monochrome wordmark](../web/public/brand/wordmark-mono.svg)
+- [Cobalt mark](../web/public/brand/mark.svg), [monochrome mark](../web/public/brand/mark-mono.svg), and [white mark](../web/public/brand/mark-white.svg)
+- [Square avatar](../web/public/brand/avatar.png), [favicon](../web/public/favicon.svg), and [social preview](../web/public/banner.png)
+
+Use the filled favicon at 16 px. Leave at least a quarter of the mark width clear
+around the lockup. Use the white artwork on dark backgrounds, and the cobalt
+artwork on white or light gray. Keep its proportions when scaling.
+
+The main brand colors are cobalt `#254FD0`, ink `#172033`, and canvas `#F7F8FA`.
+Use IBM Plex Sans for text and IBM Plex Mono for code. Use semantic colors and
+text labels for a decision state.
+
+Describe Permiscope in terms of policy checks, human approval, and signed
+evidence. The product governs actions routed through its gateway. See the
+[trust boundary](./limitations.md) for integration limits.
 
 ---
 

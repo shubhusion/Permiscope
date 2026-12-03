@@ -13,6 +13,7 @@ export default defineConfig({
   base,
   outDir: '../dist/web/docs',
   title: 'Permiscope Docs',
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}brand-mark.svg` }]],
   description: 'Policy, human approvals, and signed evidence for cooperative agents.',
   rewrites: { 'README.md': 'index.md' },
   // Use the canonical Pages prefix even when building locally under /docs/.
@@ -51,6 +52,7 @@ export default defineConfig({
     },
   },
   themeConfig: {
+    logo: '/brand-mark.svg',
     search: { provider: 'local' },
     nav: [
       { text: 'Permiscope', link: site },

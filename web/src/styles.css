@@ -411,3 +411,12 @@ button.log-row {
 .console .chip.demo { padding: 4px 10px; background: var(--ps-brand-soft); }
 .console .mark { background: var(--ps-brand-soft); }
 .console .nav-index { color: var(--ps-muted); }
+
+.approval h3 { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.approval-target { margin: 8px 0; overflow-wrap: anywhere; }
+.approval-meta { margin: 8px 0; color: var(--muted); overflow-wrap: anywhere; }
+.approval-details { margin-block: 10px; }
+.approval-details summary { cursor: pointer; width: fit-content; }
+.approval-details pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.approval-feedback { margin: 0; }
+.approval-feedback:not(:empty) { margin-top: 10px; }

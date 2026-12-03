@@ -72,3 +72,5 @@ For the current version, see [npm](https://www.npmjs.com/package/permiscope) or 
 
 - [Launch post](./launch-post.md) — announcement with positioning and links
 - [Worked examples](../examples/README.md) — copy-pasteable hook configs
+
+See [brand assets](./brand.md) for approved marks, avatars, and social previews.
