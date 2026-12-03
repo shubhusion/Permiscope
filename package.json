@@ -20,7 +20,7 @@
     "serve": "ts-node src/cli/index.ts serve",
     "eval": "ts-node src/cli/index.ts eval",
     "redteam": "ts-node scripts/redteam.ts",
-    "eval:fixture": "ts-node src/scenarios/rogue_agent.ts",
+    "eval:fixture": "ts-node scripts/fixtures/rogue-agent.ts",
     "dev:web": "vite",
     "docs:api": "typedoc",
     "docs:llms": "ts-node scripts/generate-llms.ts",

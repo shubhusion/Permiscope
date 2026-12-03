@@ -4,6 +4,10 @@ node_modules/
 # Build output
 dist/
 
+# Agent-generated planning and diagram artifacts
+.archify/
+.kilo/
+
 # Local hook decision logs and policy overrides
 .permiscope/
 

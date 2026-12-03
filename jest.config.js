@@ -19,7 +19,6 @@ module.exports = {
     'src/**/*.ts',
     '!src/**/*.test.ts',
     '!src/tests/**',
-    '!src/scenarios/**',
     '!src/dashboard/**',
     // CLI and package barrel are exercised via smoke tests, not unit tests.
     '!src/index.ts',
