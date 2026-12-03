@@ -398,7 +398,7 @@ button.log-row {
 }
 
 .console :is(.topbar, .panel) { background: var(--panel); }
-.console .panel { border-radius: 8px; }
+.console .panel { border-radius: 8px; animation: none; }
 .console :is(input, pre) { background: var(--panel-2); }
 .console :is(pre, .log-time) { font-family: var(--ps-code-font); }
 .console :is(.nav-item.active, .btn.active, .btn:hover:not(:disabled), .log-row:hover) {
