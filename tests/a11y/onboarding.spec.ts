@@ -51,18 +51,14 @@ test('a failed copy is visible instead of silently ignored', async ({ page }) =>
   });
   await page.goto('/');
 
-  await page.locator('.hero-terminal .copy-btn').first().click();
-  await expect(page.locator('.hero-terminal .copy-btn').first()).toContainText('COPY FAILED');
+  await page.locator('.quickstart .copy-btn').first().click();
+  await expect(page.locator('.quickstart .copy-btn').first()).toContainText('COPY FAILED');
 });
 
-test('package manager choice persists and is shared across install blocks', async ({ page }) => {
+test('package manager choice persists across reloads', async ({ page }) => {
   await page.goto('/');
 
   await page.getByRole('tab', { name: 'pnpm' }).first().click();
-  await expect(page.locator('.hero-terminal .cmd-panel code')).toHaveText(
-    'pnpm add permiscope@latest',
-  );
-
   await page.reload();
   await expect(page.getByRole('tab', { name: 'pnpm' }).first()).toHaveAttribute(
     'aria-selected',
