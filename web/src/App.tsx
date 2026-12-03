@@ -67,11 +67,9 @@ function Head({
 }) {
   return (
     <header className="topbar">
-      <div className="mark" aria-hidden="true">
-        P
-      </div>
+      <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
       <div>
-        <span className="brand-name">PERMISCOPE</span>
+        <span className="brand-name">Permiscope</span>
         <div className="brand-sub">GOVERNANCE CONSOLE / MEDIATED AGENCY</div>
       </div>
       <div className="spacer" />

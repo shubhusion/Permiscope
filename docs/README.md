@@ -62,3 +62,5 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 
 - [Launch post](./launch-post.md) — announcement with positioning and links
 - [Worked examples](../examples/README.md) — copy-pasteable hook configs
+
+See [brand assets](./brand.md) for approved marks, avatars, and social previews.
