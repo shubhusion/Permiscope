@@ -75,8 +75,6 @@ closed when the key is missing.
 
 ## Verify and inspect
 
-**v2.2.0 (unreleased):** these records and the `audit show` command are on `main` only.
-
 ```bash
 permiscope verify .permiscope/logs/hooks
 permiscope audit show .permiscope/logs/hooks --limit 20

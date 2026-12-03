@@ -2,6 +2,22 @@
 
 Permiscope is designed as a **framework-agnostic trust layer**. It does not create agents itself; instead, it provides a secure gateway to govern the actions of **any** autonomous system.
 
+## Choose a runtime
+
+The table describes the published 2.2.2 packages. Execution evidence refers to
+actions invoked through the gateway. Enable HMAC signing with an audit key.
+
+| Runtime | What it governs | Human approval | Evidence and verification |
+| --- | --- | --- | --- |
+| TypeScript adapter or gateway | Calls routed through `act()`, `wrap()` or `run()` | Configured approver, or the gateway's approval wait with a shared approval store | INTENT and RESULT. Run `permiscope verify` on the configured audit store. |
+| HTTP sidecar and Python SDK | Calls submitted to `/v1/execute`; `/v1/decide` previews policy | The stock `permiscope serve` runtime declines new requests that require interactive approval. An embedded sidecar can supply an approver. | INTENT and RESULT on the sidecar host. Verify on that host or use a copy of its evidence. |
+| MCP governor | MCP tools invoked through the wrapped client | Uses the gateway configured for the wrapper | INTENT and RESULT for mediated tool calls. Verify the gateway's audit store. |
+| Claude Code, Cursor and Codex hooks | Tool events mapped from the installed host hook | Host-specific prompt or denial. See the [hook decision table](./hooks.md#shared-rules). | Decision records, with no execution result. Verify `.permiscope/logs/hooks`. |
+| OpenCode plugin | Mapped OpenCode permission events | Deny by default on approval-required actions. Ask and passthrough delegate to host permissions. | Decision records. Verify `.permiscope/logs/hooks`. |
+| Kilo Code guidance | Advisory rules in the project | Host-managed | Permiscope writes no audit evidence for advisory rules. |
+
+See the [trust boundary](./limitations.md) and the [hook log signing guide](./hook-decisions.md#signing).
+
 ## Integration Philosophy
 
 1.  **Lightweight Interception**: Don't rewrite your agent. Simply wrap the point where it interacts with the real world (files, commands, APIs).
@@ -97,7 +113,7 @@ It requires a bearer token, binds to `127.0.0.1` by default, validates JSON bodi
 with zod, caps request size at 64 KB, and never waits for interactive approval.
 
 ```bash
-PERMISCOPE_SIDECAR_TOKEN=dev-token npx permiscope serve
+PERMISCOPE_SIDECAR_TOKEN=dev-token PERMISCOPE_AUDIT_SECRET=dev-signing-key npx permiscope@2.2.2 serve
 # optional: PERMISCOPE_SIDECAR_HOST / PERMISCOPE_SIDECAR_PORT
 ```
 
@@ -145,11 +161,10 @@ A decide call still records one budget attempt so policies cannot be probed for 
 but it does not consume an execution — only actions that actually run do.
 
 The TypeScript adapter exposes the same controls as `AdapterConfig`: `budget`,
-`budgetStore` and `budgetTracker` (**v2.2.0, unreleased**). To share budgets across sidecar or
+`budgetStore` and `budgetTracker`. To share budgets across sidecar or
 adapter processes on the same machine, pass a `FileBudgetStore` as `budgetStore` (and configure
 `gatewayOptions.budget` or the adapter's `budget`). Cross-host deployments can supply any
-`BudgetStore` implementation with atomic `compareAndSet`. These adapter options are not in npm
-`2.1.0`.
+`BudgetStore` implementation with atomic `compareAndSet`.
 
 Python clients need no third-party packages - see [python/README.md](../python/README.md).
 `Permiscope.execute(..., idempotency_key="...")` sends the `Idempotency-Key` header.
