@@ -18,6 +18,8 @@ for (const { name, width, height } of viewports) {
       const offenders = await page.evaluate(() => {
         const vw = window.innerWidth;
         const selectors = [
+          '.hero-copy',
+          '.scope-card',
           '.host-card',
           '.prompt-block',
           '.feature',
@@ -130,11 +132,13 @@ for (const { name, width, height } of viewports) {
       expect(style.background).not.toBe('rgba(0, 0, 0, 0)');
     });
 
-    test('new-tab links announce their behaviour and internal cards use an arrow', async ({ page }) => {
+    test('new-tab links announce their behaviour and internal cards use an arrow', async ({
+      page,
+    }) => {
       await page.goto('/');
 
       await expect(
-        page.getByRole('link', { name: /ADR-0001.*opens in a new tab/ }),
+        page.getByRole('link', { name: /Full integration guide.*opens in a new tab/i }),
       ).toBeVisible();
       expect(await page.locator('.path-card .external-icon').count()).toBe(0);
       expect(await page.locator('.path-card .path-arrow').count()).toBe(2);
@@ -144,9 +148,11 @@ for (const { name, width, height } of viewports) {
       await page.goto('/');
       await expect(page.locator('.feature').first()).toBeVisible();
 
-      const widths = await page.locator('.feature').evaluateAll((elements) =>
-        elements.map((element) => Math.round(element.getBoundingClientRect().width)),
-      );
+      const widths = await page
+        .locator('.feature')
+        .evaluateAll((elements) =>
+          elements.map((element) => Math.round(element.getBoundingClientRect().width)),
+        );
 
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
       expect(Math.max(...widths)).toBeLessThanOrEqual(430);
@@ -202,11 +208,22 @@ test.describe('console layout (mobile)', () => {
     await page.goto('/#/console/overview');
     await expect(page.locator('.page-head')).toBeVisible();
 
-    const eyebrow = await page.locator('.console .eyebrow').first().evaluate((element) => {
-      const computed = getComputedStyle(element);
-      return { size: computed.fontSize, marginBottom: computed.marginBottom };
-    });
+    const eyebrow = await page
+      .locator('.console .eyebrow')
+      .first()
+      .evaluate((element) => {
+        const computed = getComputedStyle(element);
+        return { size: computed.fontSize, marginBottom: computed.marginBottom };
+      });
     expect(eyebrow.size).toBe('12px');
     expect(eyebrow.marginBottom).toBe('0px');
   });
+});
+
+test('the landing demo section does not resize the desktop console badge', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/console/overview');
+  const badge = page.getByText('DEMO DATA', { exact: true });
+  await expect(badge).toBeVisible();
+  expect((await badge.boundingBox())?.height).toBeLessThan(40);
 });

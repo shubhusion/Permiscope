@@ -181,9 +181,24 @@ const HOSTS: Host[] = [
 ];
 
 const DECISIONS = [
-  { verb: 'run_command', detail: 'npm test', outcome: 'ALLOW', tone: 'allow' },
-  { verb: 'read_file', detail: '.env', outcome: 'REQUIRE_APPROVAL', tone: 'ask' },
-  { verb: 'write_file', detail: 'config/prod.env', outcome: 'BLOCK', tone: 'block' },
+  {
+    action: 'Run npm test',
+    status: 'Allowed',
+    tone: 'allow',
+    detail: 'The command is on the executable allowlist.',
+  },
+  {
+    action: 'Read .env',
+    status: 'Needs review',
+    tone: 'ask',
+    detail: 'Sensitive file access requires human approval.',
+  },
+  {
+    action: 'Write production config',
+    status: 'Blocked',
+    tone: 'block',
+    detail: 'The target is outside the permitted write scope.',
+  },
 ];
 
 function InstallTabs({ idPrefix, onCopy }: { idPrefix: string; onCopy?: () => void }) {
@@ -220,7 +235,7 @@ export default function Landing() {
       <header className="landing-nav">
         <a className="landing-brand" href="#/" onClick={closeMenu}>
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
-          <span className="brand-name">PERMISCOPE</span>
+          <span className="brand-name">Permiscope</span>
         </a>
         <button
           type="button"
@@ -229,7 +244,7 @@ export default function Landing() {
           aria-controls="landing-nav-links"
           onClick={() => setMenuOpen((open) => !open)}
         >
-          {menuOpen ? 'CLOSE' : 'MENU'}
+          {menuOpen ? 'Close' : 'Menu'}
         </button>
         <nav
           id="landing-nav-links"
@@ -239,23 +254,14 @@ export default function Landing() {
             if (event.key === 'Escape') closeMenu();
           }}
         >
-          <a href="#how" onClick={closeMenu}>
+          <a href="#workflow" onClick={closeMenu}>
             How it works
           </a>
           <a href="#hosts" onClick={closeMenu}>
             Hooks
           </a>
-          <a href="#agent" onClick={closeMenu}>
-            Agent setup
-          </a>
-          <a href="#start" onClick={closeMenu}>
-            Quick start
-          </a>
-          <a href="#evidence" onClick={closeMenu}>
-            Evidence
-          </a>
-          <a href={CONSOLE} onClick={closeMenu}>
-            Console
+          <a href={DOCS} onClick={closeMenu}>
+            Docs
           </a>
           <a
             className="nav-github"
@@ -273,93 +279,71 @@ export default function Landing() {
       </header>
 
       <main id="main" tabIndex={-1}>
-        <section className="hero">
+        <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="eyebrow">POLICY · APPROVAL · SIGNED EVIDENCE</p>
-            <h1>
-              Governed <em>side effects</em>
-              <br />
-              for cooperative agents.
-            </h1>
+            <h1 id="hero-title">Decide what your AI agent can do.</h1>
             <p className="hero-lede">
-              Permiscope is the gate between your agent and the real world. Every command, file
-              write and API call is checked against policy, paused for a human when it matters, and
-              recorded with signed evidence.
+              Check actions against policy, ask for approval when needed, and record signed
+              evidence.
             </p>
-            <div className="hero-terminal" aria-label="Quick start commands">
-              <InstallTabs idPrefix="hero-install" onCopy={() => track('install_copy')} />
-              <div className="hero-terminal-line">
-                <code>
-                  <span aria-hidden="true">$ </span>
-                  {DEMO_COMMAND}
-                </code>
-                <CopyButton
-                  text={DEMO_COMMAND}
-                  label="Copy demo command"
-                  onCopy={() => track('demo_copy')}
-                />
-              </div>
-            </div>
             <div className="hero-actions">
-              <a className="btn-primary" href="#agent">
-                SET UP MY AGENT
-              </a>
-              <a className="btn-ghost" href={CONSOLE} onClick={() => track('console_open')}>
-                OPEN THE DEMO CONSOLE
-              </a>
-            </div>
-            <p className="hero-guide">
-              <a href={START}>
-                60-second setup guide <ExternalIcon />
-              </a>
-            </p>
-            <p className="hero-note">
-              Cooperative governance, not a sandbox: it governs actions routed through its gateway
-              and cannot stop direct <code>fs</code> calls or spawned processes.{' '}
               <a
-                href={`${REPO}/blob/main/docs/adr/0001-cooperative-governance-boundary.md`}
-                target="_blank"
-                rel="noreferrer"
+                className="btn-primary"
+                href="#/console/scenario"
+                onClick={() => track('console_open')}
               >
-                See ADR-0001 <ExternalIcon newTab />
+                Try the demo <span aria-hidden="true">→</span>
               </a>
+              <a className="btn-ghost" href="#agent">
+                Set up your agent
+              </a>
+            </div>
+          </div>
+          <section className="hero-visual scope-card" aria-labelledby="example-title">
+            <header className="example-header">
+              <h2 id="example-title">Example run</h2>
+              <span>Sample data</span>
+            </header>
+            {DECISIONS.map(({ action, status, tone, detail }) => (
+              <details key={action} className="example-decision" open={tone === 'ask'}>
+                <summary>
+                  <span className="example-action">{action}</span>
+                  <span className={`example-status example-status-${tone}`}>{status}</span>
+                </summary>
+                <p>{detail}</p>
+              </details>
+            ))}
+            <p className="example-footer">
+              <a href="#/console/chain">Inspect the sample audit chain</a>
             </p>
-          </div>
-
-          <div
-            className="hero-visual"
-            role="img"
-            aria-label="Example policy decisions: npm test is allowed, reading .env requires approval, and writing to config/prod.env is blocked"
-          >
-            <div className="scope-card">
-              <div className="scope-head">
-                <span>POLICY EVALUATION</span>
-                <span className="scope-id">policy: default</span>
-              </div>
-              {DECISIONS.map((row, index) => (
-                <div className={`decision-row reveal-${index + 1}`} key={row.detail}>
-                  <span className="decision-verb">{row.verb}</span>
-                  <code className="decision-detail">{row.detail}</code>
-                  <span className={`decision-outcome ${row.tone}`}>{row.outcome}</span>
-                </div>
-              ))}
-              <div className="scope-foot">
-                <span className="pulse" aria-hidden="true" />
-                <span>{stats ? `${stats.passed}/${stats.total} eval cases` : 'loading eval…'}</span>
-                <span className="scope-divider" />
-                <span>
-                  {stats ? (stats.chainValid ? 'chain verified' : 'chain invalid') : 'verifying…'}
-                </span>
-              </div>
-              <span className="scanline" aria-hidden="true" />
-            </div>
-            <div className="scope-stamp" aria-hidden="true">
-              CHAIN VERIFIED
-            </div>
-          </div>
+          </section>
         </section>
 
-        <section className="demo" id="demo" aria-labelledby="demo-heading">
+        <section className="landing-workflow" id="workflow" aria-labelledby="workflow-title">
+          <h2 id="workflow-title">From request to evidence</h2>
+          <ol>
+            <li>
+              <h3>Policy check</h3>
+              <p>Check the requested action against your rules.</p>
+            </li>
+            <li>
+              <h3>Human review</h3>
+              <p>Pause for approval when policy requires it.</p>
+            </li>
+            <li>
+              <h3>Signed record</h3>
+              <p>Record what happened with a signing key configured.</p>
+            </li>
+          </ol>
+          <p className="hero-note">
+            Permiscope governs actions routed through its gateway.{' '}
+            <a href={`${REPO}/blob/main/docs/adr/0001-cooperative-governance-boundary.md`}>
+              Read the trust boundary
+            </a>
+          </p>
+        </section>
+
+        <section className="landing-demo" id="demo" aria-labelledby="demo-heading">
           <div className="section-head">
             <h2 id="demo-heading">Explore a governed run</h2>
             <p>Inspect sample decisions, a verified audit chain, and the scenario timeline.</p>
@@ -384,24 +368,6 @@ export default function Landing() {
             </span>
           ))}
         </div>
-
-        <section className="flow" aria-label="How a governed action flows">
-          <div className="flow-nodes">
-            <span className="flow-node">AGENT</span>
-            <span className="flow-arrow" aria-hidden="true">
-              →
-            </span>
-            <span className="flow-node flow-core">
-              PERMISCOPE
-              <small>policy · approval · evidence</small>
-            </span>
-            <span className="flow-arrow" aria-hidden="true">
-              →
-            </span>
-            <span className="flow-node">TOOLS</span>
-          </div>
-          <p>Actions routed through the gate are checked, paused when sensitive, and recorded.</p>
-        </section>
 
         <section className="paths" id="paths" aria-label="Choose your integration path">
           <a className="path-card" href="#hosts">
@@ -551,6 +517,14 @@ export default function Landing() {
               default policy deny everything that is not explicitly safe.
             </p>
             <InstallTabs idPrefix="quick-install" onCopy={() => track('install_copy')} />
+            <div className="setup-demo-command">
+              <code>{DEMO_COMMAND}</code>
+              <CopyButton
+                text={DEMO_COMMAND}
+                label="Copy demo command"
+                onCopy={() => track('demo_copy')}
+              />
+            </div>
             <p className="quickstart-note">
               Python and HTTP use the loopback sidecar; MCP wraps an MCP client.
             </p>
@@ -628,7 +602,7 @@ export default function Landing() {
             npm
           </a>
           {' · '}
-          <a href={DOCS}>Docs</a>
+          <a href={DOCS}>Documentation</a>
           {' · '}
           <a href={API} target="_blank" rel="noreferrer">
             API

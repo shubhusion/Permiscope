@@ -5,7 +5,7 @@ import bash from 'shiki/langs/bash.mjs';
 import json from 'shiki/langs/json.mjs';
 import python from 'shiki/langs/python.mjs';
 import typescript from 'shiki/langs/typescript.mjs';
-import githubDark from 'shiki/themes/github-dark-default.mjs';
+import githubLight from 'shiki/themes/github-light-default.mjs';
 import { SNIPPETS, SNIPPET_LANGS, type SnippetKey } from './web/src/snippets';
 
 /**
@@ -25,7 +25,7 @@ function highlightSnippets(): Plugin {
       if (id !== resolvedId) return null;
 
       const highlighter = await createHighlighterCore({
-        themes: [githubDark],
+        themes: [githubLight],
         langs: [typescript, python, bash, json],
         engine: createJavaScriptRegexEngine(),
       });
@@ -37,7 +37,7 @@ function highlightSnippets(): Plugin {
             raw: SNIPPETS[key],
             html: highlighter.codeToHtml(SNIPPETS[key], {
               lang: SNIPPET_LANGS[key],
-              theme: 'github-dark-default',
+              theme: 'github-light-default',
             }),
           },
         ]),
