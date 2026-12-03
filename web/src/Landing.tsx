@@ -81,6 +81,26 @@ function ExternalIcon({ newTab = false }: { newTab?: boolean }) {
   );
 }
 
+function ActionArrow({ down = false }: { down?: boolean }) {
+  return (
+    <svg
+      className={down ? 'action-arrow action-arrow-down' : 'action-arrow'}
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3 8h10m-4-4 4 4-4 4" />
+    </svg>
+  );
+}
+
 const HOST_ANCHORS: Record<HostKey, string> = {
   claude: 'claude-code',
   cursor: 'cursor',
@@ -146,22 +166,30 @@ function ApprovalExample() {
             <dt>Outcome</dt>
             <dd>{approved ? 'completed' : 'failed_before_execution'}</dd>
           </dl>
-          <button className="btn-ghost" type="button" onClick={() => review(null)}>
-            Reset simulation
-          </button>
-          <a href={guide('approval-starter', 'verify-the-evidence')}>Verify a real audit record</a>
+          <div className="example-result-actions">
+            <button className="btn-ghost" type="button" onClick={() => review(null)}>
+              Reset simulation
+            </button>
+            <a className="text-action" href={guide('approval-starter', 'verify-the-evidence')}>
+              Verify a real audit record <ActionArrow />
+            </a>
+          </div>
         </div>
       ) : (
         <div className="example-actions">
           <button
             ref={approve}
-            className="btn-primary"
+            className="btn-ghost example-approve"
             type="button"
             onClick={() => review('approved')}
           >
             Approve sample
           </button>
-          <button className="btn-ghost" type="button" onClick={() => review('rejected')}>
+          <button
+            className="btn-ghost example-reject"
+            type="button"
+            onClick={() => review('rejected')}
+          >
             Reject sample
           </button>
         </div>
@@ -196,8 +224,19 @@ function InstallTabs({ idPrefix, onCopy }: { idPrefix: string; onCopy?: () => vo
   );
 }
 
+const LANDING_THEME_KEY = 'permiscope:landing-theme';
+
+function readLandingDarkMode(): boolean {
+  try {
+    return window.localStorage.getItem(LANDING_THEME_KEY) === 'dark';
+  } catch {
+    return false;
+  }
+}
+
 export default function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(readLandingDarkMode);
   const [host, setHost] = useState<HostKey>('claude');
   const [language, setLanguage] = useState<LanguageKey>('ts');
 
@@ -211,8 +250,18 @@ export default function Landing() {
 
   const closeMenu = (): void => setMenuOpen(false);
 
+  const toggleDarkMode = (): void => {
+    const next = !darkMode;
+    setDarkMode(next);
+    try {
+      window.localStorage.setItem(LANDING_THEME_KEY, next ? 'dark' : 'light');
+    } catch {
+      // The theme still works for this visit when storage is unavailable.
+    }
+  };
+
   return (
-    <div className="landing">
+    <div className="landing" data-theme={darkMode ? 'dark' : 'light'}>
       <header
         className="landing-nav"
         onKeyDown={(event) => {
@@ -263,6 +312,34 @@ export default function Landing() {
             GitHub <ExternalIcon newTab />
           </a>
         </nav>
+        <button
+          className="landing-theme-toggle"
+          type="button"
+          aria-label="Dark mode"
+          aria-pressed={darkMode}
+          title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={toggleDarkMode}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            aria-hidden="true"
+            focusable="false"
+          >
+            {darkMode ? (
+              <>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2" />
+              </>
+            ) : (
+              <path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z" />
+            )}
+          </svg>
+        </button>
       </header>
 
       <main id="main" tabIndex={-1}>
@@ -275,17 +352,17 @@ export default function Landing() {
             </p>
             <div className="hero-actions">
               <a className="btn-primary" href="#sample-approval">
-                Try a sample approval <span aria-hidden="true">→</span>
+                Try a sample approval <ActionArrow />
               </a>
-              <a className="btn-ghost" href="#paths">
-                Choose your setup
+              <a className="text-action" href="#paths">
+                Choose your setup <ActionArrow down />
               </a>
             </div>
           </div>
           <ApprovalExample />
         </section>
 
-        <section className="landing-demo" id="demo" aria-labelledby="demo-heading">
+        <section className="landing-demo" id="demo" tabIndex={-1} aria-labelledby="demo-heading">
           <div className="section-head">
             <h2 id="demo-heading">Run the demo locally</h2>
             <p>Use Node.js 24+ to see an allowed command and a policy block.</p>
@@ -301,14 +378,14 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="paths" id="paths" aria-labelledby="setup-title">
+        <section className="paths" id="paths" tabIndex={-1} aria-labelledby="setup-title">
           <h2 id="setup-title">Choose your setup</h2>
           <nav aria-label="Setup paths">
             <a className="btn-ghost" href="#hosts">
-              Coding-agent hooks <span aria-hidden="true">↓</span>
+              Coding-agent hooks <ActionArrow down />
             </a>
             <a className="btn-ghost" href="#start">
-              Custom-agent SDK and API <span aria-hidden="true">↓</span>
+              Custom-agent SDK and API <ActionArrow down />
             </a>
           </nav>
         </section>

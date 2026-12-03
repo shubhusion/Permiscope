@@ -93,3 +93,40 @@ test('sample approval shows both audit outcomes and can reset', async ({ page })
   await expect(page).toHaveURL(/#\/console\/scenario$/);
   await expect(page.getByRole('heading', { name: 'Rogue agent' })).toBeVisible();
 });
+
+test('landing dark mode is keyboard accessible, persistent, and readable on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/');
+  const landing = page.locator('.landing');
+  const toggle = page.getByRole('button', { name: 'Dark mode', exact: true });
+  await expect(landing).toHaveAttribute('data-theme', 'light');
+
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(landing).toHaveCSS('background-color', 'rgb(17, 24, 39)');
+  await page.reload();
+  await expect(landing).toHaveAttribute('data-theme', 'dark');
+  await expect(toggle).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await page.getByText('Preview prompt', { exact: true }).click();
+  await expect(landing.locator('.prompt-preview pre.shiki')).toBeVisible();
+  const colors = await landing.locator('.code-panel .shiki .line span').first().evaluate((token) => {
+    const style = getComputedStyle(token);
+    return { rendered: style.color, dark: style.getPropertyValue('--shiki-dark').trim() };
+  });
+  expect(colors.dark).toMatch(/^#[\da-f]{6}$/i);
+  const rgb = colors.dark.slice(1).match(/../g)!.map((channel) => parseInt(channel, 16));
+  expect(colors.rendered).toBe(`rgb(${rgb.join(', ')})`);
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+
+  await toggle.click();
+  await expect(landing).toHaveAttribute('data-theme', 'light');
+});
