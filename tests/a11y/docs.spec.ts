@@ -67,3 +67,38 @@ test('docs use the shared palette in both appearances', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test('setup and footer guides resolve to the deployed docs', async ({ page, request }) => {
+  await page.goto('/');
+  const setupGuide = page.getByRole('link', { name: 'Read setup guide' });
+  for (const [host, anchor] of [
+    ['Claude Code', 'claude-code'],
+    ['Cursor', 'cursor'],
+    ['Codex', 'codex'],
+    ['OpenCode', 'opencode'],
+  ]) {
+    await page.getByRole('tab', { name: host }).click();
+    await expect(setupGuide).toHaveAttribute('href', `/docs/hooks.html#${anchor}`);
+    const response = await request.get('/docs/hooks.html');
+    expect(await response.text()).toContain(`id="${anchor}"`);
+  }
+
+  const links = [
+    page.getByRole('link', { name: 'Full integration guide' }),
+    page.getByRole('link', { name: 'Try the human approval walkthrough' }),
+    page.getByRole('link', { name: 'Trust boundary' }),
+    page.getByRole('contentinfo').getByRole('link', { name: 'Getting started' }),
+    page.getByRole('contentinfo').getByRole('link', { name: 'Architecture decisions' }),
+    page.getByRole('contentinfo').getByRole('link', { name: 'Share feedback' }),
+    page.getByRole('contentinfo').getByRole('link', { name: 'Security model' }),
+    page.getByRole('contentinfo').getByRole('link', { name: 'Telemetry' }),
+  ];
+  for (const link of links) {
+    const href = (await link.getAttribute('href'))!;
+    expect(href).toMatch(/^\/docs\/.+\.html$/);
+    expect(await link.getAttribute('target')).toBeNull();
+    const response = await request.get(href);
+    expect(response.ok(), href).toBe(true);
+    expect(await response.text()).toContain('id="VPContent"');
+  }
+});

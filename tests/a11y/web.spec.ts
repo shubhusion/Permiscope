@@ -42,7 +42,7 @@ test('quick start command buttons copy the install and demo commands', async ({
     'npm install permiscope@latest',
   );
 
-  await page.getByRole('button', { name: /Copy demo command/i }).click();
+  await page.locator('#demo').getByRole('button', { name: /Copy demo command/i }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     'npx permiscope@latest --demo',
   );
@@ -82,7 +82,7 @@ test('landing sample explains individual decisions and the primary action opens 
   await page.keyboard.press('Enter');
   await expect(sample.getByText('The command is on the executable allowlist.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Try the demo', exact: true }).click();
+  await page.getByRole('link', { name: 'Explore sample decisions', exact: true }).click();
   await expect(page).toHaveURL(/#\/console\/scenario$/);
   await expect(page.getByRole('heading', { name: 'Rogue agent' })).toBeVisible();
 });

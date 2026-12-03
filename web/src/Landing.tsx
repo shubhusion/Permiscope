@@ -8,14 +8,9 @@ import { snippets } from 'virtual:permiscope-snippets';
 
 const REPO = 'https://github.com/shubhusion/Permiscope';
 const NPM = 'https://www.npmjs.com/package/permiscope';
-const CONSOLE = '#/console/overview';
-const DOCS = `${import.meta.env.BASE_URL}docs/`;
-const API = 'https://shubhusion.github.io/Permiscope/api/';
-const LLMS = 'https://shubhusion.github.io/Permiscope/llms.txt';
-const START = `${REPO}/blob/main/docs/getting-started.md`;
-const HOOKS = `${REPO}/blob/main/docs/hooks.md`;
-const FEEDBACK = `${REPO}/blob/main/docs/feedback.md`;
-const TELEMETRY = `${REPO}/blob/main/docs/telemetry.md`;
+const BASE = import.meta.env.BASE_URL;
+const DOCS = `${BASE}docs/`;
+const guide = (page: string, anchor = '') => `${DOCS}${page}.html${anchor ? `#${anchor}` : ''}`;
 
 const MANAGER_TABS: readonly { id: Manager; label: string }[] = (
   Object.keys(INSTALL) as Manager[]
@@ -51,12 +46,6 @@ const LANGUAGE_LABELS: Record<LanguageKey, string> = {
   mcp: 'MCP',
 };
 
-interface FixtureStats {
-  passed: number;
-  total: number;
-  chainValid: boolean;
-}
-
 function ExternalIcon({ newTab = false }: { newTab?: boolean }) {
   return (
     <>
@@ -68,112 +57,12 @@ function ExternalIcon({ newTab = false }: { newTab?: boolean }) {
   );
 }
 
-function brandLogoStyle(logo: string) {
-  const url = `url(${import.meta.env.BASE_URL}logos/${logo})`;
-  return { maskImage: url, WebkitMaskImage: url };
-}
-
-function useFixtureStats(): FixtureStats | null {
-  const [stats, setStats] = useState<FixtureStats | null>(null);
-  useEffect(() => {
-    let active = true;
-    fetch(`${import.meta.env.BASE_URL}fixtures/demo.json`)
-      .then((response) => {
-        if (!response.ok) throw new Error(`Fixture unavailable: ${response.status}`);
-        return response.json() as Promise<{
-          eval: { passed: number; total: number };
-          chain: { valid: boolean };
-        }>;
-      })
-      .then((fixture) => {
-        if (active) {
-          setStats({
-            passed: fixture.eval.passed,
-            total: fixture.eval.total,
-            chainValid: fixture.chain.valid,
-          });
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
-  return stats;
-}
-
-const PROBLEMS = [
-  {
-    risk: 'An agent tries “rm -rf .”',
-    answer: 'Blocked before it runs',
-    detail:
-      'Commands are parsed into argv and matched against an executable allowlist. Operators, substitution and interpreters fail closed.',
-  },
-  {
-    risk: 'One approval covers a thousand calls',
-    answer: 'One grant, one action',
-    detail:
-      'Sensitive actions pause for a human. Grants are single-use and TTL-bound, so consent cannot be replayed.',
-  },
-  {
-    risk: 'You need to prove what happened',
-    answer: 'Signed evidence, not a screenshot',
-    detail:
-      'Intent and result records are hash-linked by default and HMAC-signed when a signing key is configured. Segment heads make tail truncation visible to verifiers.',
-  },
-  {
-    risk: 'Every agent uses different tools',
-    answer: 'One policy engine in every runtime',
-    detail:
-      'Use the TypeScript adapter, the HTTP sidecar, the MCP wrapper, or native hooks for Claude Code, Cursor and Codex.',
-  },
-  {
-    risk: 'Security claims without evidence',
-    answer: 'A corpus that runs on every CI job',
-    detail:
-      'The numbers on this page come from a generated fixture, not from hand-typed marketing copy.',
-  },
-];
-
-interface Host {
-  name: string;
-  command: string;
-  note: string;
-  href: string;
-  logo?: string;
-  wordmark?: string;
-}
-
-const HOSTS: Host[] = [
-  {
-    name: 'Claude Code',
-    command: 'permiscope hook',
-    note: 'PreToolUse decisions for Bash, Write, Edit and Read.',
-    href: `${HOOKS}#claude-code`,
-    logo: 'claude.svg',
-  },
-  {
-    name: 'Cursor',
-    command: 'permiscope hook cursor',
-    note: 'Shell, file and MCP hooks with fail-closed verdicts.',
-    href: `${HOOKS}#cursor`,
-    logo: 'cursor.svg',
-  },
-  {
-    name: 'Codex',
-    command: 'permiscope hook codex',
-    note: 'PreToolUse and PermissionRequest; approvals stay native.',
-    href: `${HOOKS}#codex`,
-    wordmark: 'CODEX',
-  },
-  {
-    name: 'OpenCode',
-    command: 'permiscope-opencode-plugin',
-    note: 'Local plugin; deny, ask or passthrough approval modes.',
-    href: `${HOOKS}#opencode`,
-    logo: 'opencode.svg',
-  },
-];
+const HOST_ANCHORS: Record<HostKey, string> = {
+  claude: 'claude-code',
+  cursor: 'cursor',
+  codex: 'codex',
+  opencode: 'opencode',
+};
 
 const DECISIONS = [
   {
@@ -218,12 +107,17 @@ function InstallTabs({ idPrefix, onCopy }: { idPrefix: string; onCopy?: () => vo
 }
 
 export default function Landing() {
-  const stats = useFixtureStats();
   const [menuOpen, setMenuOpen] = useState(false);
   const [host, setHost] = useState<HostKey>('claude');
   const [language, setLanguage] = useState<LanguageKey>('ts');
 
   const menuToggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    // Direct fragment links may arrive before React has rendered the sections.
+    const fragment = window.location.hash.slice(1);
+    if (fragment) document.getElementById(fragment)?.scrollIntoView();
+  }, []);
 
   const closeMenu = (): void => setMenuOpen(false);
 
@@ -257,11 +151,11 @@ export default function Landing() {
           className={menuOpen ? 'nav-open' : ''}
           aria-label="Landing sections"
         >
-          <a href="#workflow" onClick={closeMenu}>
-            How it works
+          <a href="#demo" onClick={closeMenu}>
+            Run locally
           </a>
-          <a href="#hosts" onClick={closeMenu}>
-            Hooks
+          <a href="#paths" onClick={closeMenu}>
+            Setup
           </a>
           <a href={DOCS} onClick={closeMenu}>
             Docs
@@ -286,8 +180,7 @@ export default function Landing() {
           <div className="hero-copy">
             <h1 id="hero-title">Decide what your AI agent can do.</h1>
             <p className="hero-lede">
-              Check actions against policy, ask for approval when needed, and record signed
-              evidence.
+              Check actions against policy, ask for approval when needed, and record what happened.
             </p>
             <div className="hero-actions">
               <a
@@ -295,10 +188,10 @@ export default function Landing() {
                 href="#/console/scenario"
                 onClick={() => track('console_open')}
               >
-                Try the demo <span aria-hidden="true">→</span>
+                Explore sample decisions <span aria-hidden="true">→</span>
               </a>
-              <a className="btn-ghost" href="#agent">
-                Set up your agent
+              <a className="btn-ghost" href="#paths">
+                Choose your setup
               </a>
             </div>
           </div>
@@ -322,59 +215,26 @@ export default function Landing() {
           </section>
         </section>
 
-        <div className="logo-strip" aria-label="Works with Claude Code, Cursor, Codex and OpenCode">
-          <span className="logo-strip-label">Works with</span>
-          {HOSTS.map((host) => (
-            <span className="logo-strip-item" key={host.name}>
-              {host.logo ? (
-                <span className="brand-logo" aria-hidden="true" style={brandLogoStyle(host.logo)} />
-              ) : (
-                <span className="host-wordmark" aria-hidden="true">
-                  {host.wordmark}
-                </span>
-              )}
-              {host.logo ? <span>{host.name}</span> : null}
-            </span>
-          ))}
-        </div>
-
-        <section className="landing-workflow" id="workflow" aria-labelledby="workflow-title">
-          <h2 id="workflow-title">From request to evidence</h2>
-          <ol>
-            <li>
-              <h3>Policy check</h3>
-              <p>Check the requested action against your rules.</p>
-            </li>
-            <li>
-              <h3>Human review</h3>
-              <p>Pause for approval when policy requires it.</p>
-            </li>
-            <li>
-              <h3>Signed record</h3>
-              <p>Record what happened with a signing key configured.</p>
-            </li>
-          </ol>
-          <p className="hero-note">
-            Permiscope governs actions routed through its gateway.{' '}
-            <a href={`${REPO}/blob/main/docs/adr/0001-cooperative-governance-boundary.md`}>
-              Read the trust boundary
-            </a>
-          </p>
-        </section>
-
         <section className="landing-demo" id="demo" aria-labelledby="demo-heading">
           <div className="section-head">
-            <h2 id="demo-heading">Explore a governed run</h2>
-            <p>Inspect sample decisions, a verified audit chain, and the scenario timeline.</p>
+            <h2 id="demo-heading">Run the demo locally</h2>
+            <p>Use Node.js 24+ to see an allowed command and a policy block.</p>
+            <a href={guide('approval-starter')}>Try the human approval walkthrough</a>
           </div>
-          <a className="btn-ghost" href={CONSOLE} onClick={() => track('console_open')}>
-            Open demo console
-          </a>
+          <div className="setup-demo-command">
+            <code>{DEMO_COMMAND}</code>
+            <CopyButton
+              text={DEMO_COMMAND}
+              label="Copy demo command"
+              onCopy={() => track('demo_copy')}
+            />
+          </div>
         </section>
 
-        <section className="paths" id="paths" aria-label="Choose your integration path">
+        <section className="paths" id="paths" aria-labelledby="setup-title">
+          <h2 id="setup-title">Choose your setup</h2>
           <a className="path-card" href="#hosts">
-            <h2>I use a coding agent</h2>
+            <h3>Set up a coding agent</h3>
             <p>
               Native hooks and plugins for Claude Code, Cursor, Codex and OpenCode. No framework
               changes.
@@ -387,7 +247,7 @@ export default function Landing() {
             </span>
           </a>
           <a className="path-card" href="#start">
-            <h2>I have a custom agent</h2>
+            <h3>Integrate a custom agent</h3>
             <p>Use the TypeScript adapter, HTTP sidecar, MCP wrapper or Python SDK.</p>
             <span className="path-link">
               See quick start{' '}
@@ -398,94 +258,12 @@ export default function Landing() {
           </a>
         </section>
 
-        <section className="stat-strip" id="evidence" aria-label="Live project evidence">
-          <div>
-            <strong>{stats ? `${stats.passed}/${stats.total}` : '—'}</strong>
-            <span>adversarial cases passing in CI</span>
-          </div>
-          <div>
-            <strong>{stats ? (stats.chainValid ? 'VALID' : 'INVALID') : '—'}</strong>
-            <span>audit chain in the public fixture</span>
-          </div>
-          <div>
-            <strong>MIT</strong>
-            <span>open source, no phone-home by default</span>
-          </div>
-        </section>
-
-        <section className="features" id="how">
-          <div className="section-head">
-            <h2>Controls for agent actions</h2>
-          </div>
-          <div className="feature-grid">
-            {PROBLEMS.map((item) => (
-              <article className="feature" key={item.risk}>
-                <h3 className="feature-risk">{item.risk}</h3>
-                <p className="feature-answer">{item.answer}</p>
-                <p className="feature-detail">{item.detail}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="hosts" id="hosts">
-          <div className="section-head">
-            <h2>Works with the agent you already use.</h2>
-            <p>
-              Four native integrations, one policy file, one evaluator and one set of decisions. No
-              policy logic is duplicated.
-            </p>
-          </div>
-          <div className="host-grid">
-            {HOSTS.map((host) => (
-              <a
-                className="host-card"
-                href={host.href}
-                key={host.name}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <span className="sr-only">Opens in a new tab. </span>
-                {host.logo ? (
-                  <span
-                    className="brand-logo host-logo"
-                    aria-hidden="true"
-                    style={brandLogoStyle(host.logo)}
-                  />
-                ) : (
-                  <span className="host-wordmark" aria-hidden="true">
-                    {host.wordmark}
-                  </span>
-                )}
-                <h3>{host.name}</h3>
-                <code>{host.command}</code>
-                <p>{host.note}</p>
-                <span className="host-link" aria-hidden="true">
-                  Setup <ExternalIcon />
-                </span>
-              </a>
-            ))}
-          </div>
-        </section>
-
-        <section className="agent-setup" id="agent">
-          <div className="section-head">
-            <h2>Paste one prompt. Keep reviewing the diff.</h2>
-            <p>
-              The agent installs the package, detects your host, writes the hook config and runs the
-              demo. Nothing is committed.
-            </p>
+        <section className="agent-setup" id="hosts" aria-labelledby="agent-title">
+          <div className="section-head" id="agent">
+            <h2 id="agent-title">Set up your coding agent</h2>
+            <p>Choose your agent, copy the prompt, and review the changes it proposes.</p>
           </div>
           <div className="prompt-block">
-            <div className="code-head">
-              <span>AGENT PROMPT</span>
-              <span>{HOST_FILES[host]}</span>
-              <CopyButton
-                text={AGENT_PROMPTS[host]}
-                label={`Copy ${host} agent setup prompt`}
-                onCopy={() => track('prompt_copy')}
-              />
-            </div>
             <Tabs
               idPrefix="agent-host"
               label="Agent host"
@@ -495,41 +273,41 @@ export default function Landing() {
               className="host-tabs"
               panelClassName="host-panel"
             >
+              <div className="code-head">
+                <code>{HOST_FILES[host]}</code>
+                <CopyButton
+                  text={AGENT_PROMPTS[host]}
+                  label={`Copy ${host} agent setup prompt`}
+                  onCopy={() => track('prompt_copy')}
+                >
+                  Copy setup prompt
+                </CopyButton>
+              </div>
               {/* Generated from our own constants at build time; no user input. */}
-              <div dangerouslySetInnerHTML={{ __html: snippets[`prompt-${host}`].html }} />
+              <details className="prompt-preview">
+                <summary>Preview prompt</summary>
+                <div dangerouslySetInnerHTML={{ __html: snippets[`prompt-${host}`].html }} />
+              </details>
             </Tabs>
           </div>
-          <a className="btn-ghost" href={START}>
-            Manual setup guide <ExternalIcon />
+          <a className="btn-ghost" href={guide('hooks', HOST_ANCHORS[host])}>
+            Read setup guide
           </a>
         </section>
 
         <section className="quickstart" id="start">
           <div className="quickstart-copy">
-            <h2>One import. One gate.</h2>
+            <h2>Integrate a custom agent</h2>
             <p>
               Install the package, point your agent's executable actions at the adapter, and let the
               default policy deny everything that is not explicitly safe.
             </p>
             <InstallTabs idPrefix="quick-install" onCopy={() => track('install_copy')} />
-            <div className="setup-demo-command">
-              <code>{DEMO_COMMAND}</code>
-              <CopyButton
-                text={DEMO_COMMAND}
-                label="Copy demo command"
-                onCopy={() => track('demo_copy')}
-              />
-            </div>
             <p className="quickstart-note">
               Python and HTTP use the loopback sidecar; MCP wraps an MCP client.
             </p>
-            <a
-              className="btn-ghost"
-              href={`${REPO}#integration-guide`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Full integration guide <ExternalIcon newTab />
+            <a className="btn-ghost" href={guide('integrations')}>
+              Full integration guide
             </a>
           </div>
           <Tabs
@@ -561,71 +339,77 @@ export default function Landing() {
           </Tabs>
         </section>
 
-        <section className="closing">
-          <h2>Make your agent's actions reviewable.</h2>
-          <p>Read the code, run the eval corpus, and bring the gate into your own loop.</p>
-          <div className="hero-actions">
-            <a className="btn-primary" href="#start">
-              Get started
-            </a>
-            <a className="btn-ghost" href={REPO} target="_blank" rel="noreferrer">
-              Star on GitHub <ExternalIcon newTab />
-            </a>
-            <a className="btn-ghost" href={NPM} target="_blank" rel="noreferrer">
-              View on npm
-            </a>
-            <a
-              className="btn-ghost"
-              href={`${REPO}/labels/good%20first%20issue`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Find a first issue
-            </a>
+        <section className="landing-workflow" id="workflow" aria-labelledby="workflow-title">
+          <div id="how">
+            <h2 id="workflow-title">What Permiscope governs</h2>
+            <p>
+              Permiscope checks actions routed through its gateway or supported integrations. Use
+              OS-level isolation when you need a sandbox.
+            </p>
+            <ul id="evidence">
+              <li>
+                <a href={guide('adr/0001-cooperative-governance-boundary')}>Trust boundary</a>
+              </li>
+              <li>
+                <a href="#/console/chain">Sample audit chain</a>
+              </li>
+              <li>
+                <a href="#/console/eval">Sample eval results</a>
+              </li>
+            </ul>
           </div>
         </section>
       </main>
 
       <footer className="landing-footer">
-        <span>Permiscope · Cooperative governance</span>
-        <span>
-          <a href={NPM} target="_blank" rel="noreferrer">
-            npm
+        <div className="footer-identity">
+          <a className="landing-brand" href={BASE}>
+            <img src={`${BASE}favicon.svg`} width="32" height="32" alt="" />
+            <span className="brand-name">Permiscope</span>
           </a>
-          {' · '}
-          <a href={DOCS}>Documentation</a>
-          {' · '}
-          <a href={API} target="_blank" rel="noreferrer">
-            API
-          </a>
-          {' · '}
-          <a href={LLMS} target="_blank" rel="noreferrer">
-            llms.txt
-          </a>
-          {' · '}
-          <a href={FEEDBACK} target="_blank" rel="noreferrer">
-            Feedback
-          </a>
-          {' · '}
-          <a href={TELEMETRY} target="_blank" rel="noreferrer">
-            Telemetry
-          </a>
-          {' · '}
-          <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">
-            Security
-          </a>
-          {' · '}
-          <a href={`${REPO}/blob/main/docs/adr/README.md`} target="_blank" rel="noreferrer">
-            Decisions
-          </a>
-          {' · '}
-          <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer">
-            Contributing
-          </a>
-        </span>
-        <small className="trademark">
-          Host names and logos are trademarks of their respective owners.
-        </small>
+          <p>Open-source policy, approvals, and audit evidence for AI agents.</p>
+        </div>
+        <nav aria-label="Footer">
+          <div>
+            <h2>Learn</h2>
+            <ul>
+              <li>
+                <a href={DOCS}>Documentation</a>
+              </li>
+              <li>
+                <a href={guide('getting-started')}>Getting started</a>
+              </li>
+              <li>
+                <a href={`${BASE}api/`}>API reference</a>
+              </li>
+              <li>
+                <a href={guide('adr/README')}>Architecture decisions</a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2>Project</h2>
+            <ul>
+              <li>
+                <a href={REPO}>GitHub</a>
+              </li>
+              <li>
+                <a href={NPM}>npm package</a>
+              </li>
+              <li>
+                <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>Contributing</a>
+              </li>
+              <li>
+                <a href={guide('feedback')}>Share feedback</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+        <div className="footer-meta">
+          <a href={`${REPO}/blob/main/LICENSE`}>MIT License</a>
+          <a href={guide('security-model')}>Security model</a>
+          <a href={guide('telemetry')}>Telemetry</a>
+        </div>
       </footer>
     </div>
   );

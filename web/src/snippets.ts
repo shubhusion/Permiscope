@@ -114,7 +114,7 @@ function prompt(config: object, heading: string, note?: string): string {
     ...(note ? [note, ''] : []),
     JSON.stringify(config, null, 2),
     '',
-    'See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md for details.',
+    'See https://shubhusion.github.io/Permiscope/docs/hooks.html for details.',
   ].join('\n');
 }
 

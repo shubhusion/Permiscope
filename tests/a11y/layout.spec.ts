@@ -21,10 +21,9 @@ for (const { name, width, height } of viewports) {
         const selectors = [
           '.hero-copy',
           '.scope-card',
-          '.host-card',
           '.prompt-block',
-          '.feature',
-          '.hosts .section-head',
+          '.footer-identity',
+          '.landing-footer nav',
           '.agent-setup .section-head',
         ];
         return selectors
@@ -55,9 +54,7 @@ for (const { name, width, height } of viewports) {
             '.hero-copy',
             '.landing-workflow h2',
             '.path-card',
-            '.features .section-head',
-            '.host-card',
-            '.prompt-block',
+              '.prompt-block',
             '.quickstart-copy',
           ].map(left),
           overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -68,7 +65,7 @@ for (const { name, width, height } of viewports) {
       expect(positions.overflow).toBeLessThanOrEqual(0);
     });
 
-    test('hosts and agent sections have top padding', async ({ page }) => {
+    test('demo and agent sections have top padding', async ({ page }) => {
       await page.goto('/');
       await expect(page.locator('h1')).toBeVisible();
 
@@ -79,12 +76,12 @@ for (const { name, width, height } of viewports) {
           return Math.round(inner.top - outer.top);
         };
         return {
-          hosts: gap('.hosts', '.hosts .section-head'),
+          demo: gap('.landing-demo', '.landing-demo .section-head'),
           agent: gap('.agent-setup', '.agent-setup .section-head'),
         };
       });
 
-      expect(gaps.hosts).toBeGreaterThan(32);
+      expect(gaps.demo).toBeGreaterThan(32);
       expect(gaps.agent).toBeGreaterThan(32);
     });
 
@@ -97,7 +94,7 @@ for (const { name, width, height } of viewports) {
           const computed = getComputedStyle(document.querySelector(selector)!);
           return { size: parseFloat(computed.fontSize), family: computed.fontFamily };
         };
-        return { lede: style('.hero-lede'), card: style('.feature p') };
+        return { lede: style('.hero-lede'), card: style('.path-card p') };
       });
 
       expect(type.lede.size).toBeGreaterThanOrEqual(16);
@@ -106,83 +103,19 @@ for (const { name, width, height } of viewports) {
     });
 
     if (name === 'desktop') {
-      test('hero shows the proof and host logos above the fold', async ({ page }) => {
+      test('the example and local demo are easy to reach', async ({ page }) => {
         await page.goto('/');
-        await expect(page.locator('.hero-visual')).toBeVisible();
-
-        const metrics = await page.evaluate(() => ({
-          heroHeight: Math.round(document.querySelector('.hero')!.getBoundingClientRect().height),
-          cardTop: Math.round(document.querySelector('.scope-card')!.getBoundingClientRect().top),
-          actions: document.querySelectorAll('.hero .hero-actions > *').length,
-          hostLogos: document.querySelectorAll('.host-card .brand-logo.host-logo').length,
-          stripItems: document.querySelectorAll('.logo-strip-item').length,
-        }));
-
-        expect(metrics.heroHeight).toBeLessThanOrEqual(900);
-        expect(metrics.cardTop).toBeLessThan(900);
-        expect(metrics.actions).toBe(2);
-        expect(metrics.hostLogos).toBe(3);
-        expect(metrics.stripItems).toBe(4);
+        await expect(page.locator('.scope-card')).toBeInViewport();
+        await expect(page.locator('#demo h2')).toBeInViewport();
       });
     }
 
-    test('host cards fill every row without an orphan', async ({ page }) => {
+    test('footer groups stay readable within the viewport', async ({ page }) => {
       await page.goto('/');
-      await expect(page.locator('.host-card').first()).toBeVisible();
-
-      const tops = await page
-        .locator('.host-card')
-        .evaluateAll((elements) =>
-          elements.map((element) => Math.round(element.getBoundingClientRect().top)),
-        );
-      const rows: number[][] = [];
-      for (const top of [...tops].sort((a, b) => a - b)) {
-        const last = rows[rows.length - 1];
-        if (last && Math.abs(last[0] - top) <= 8) last.push(top);
-        else rows.push([top]);
-      }
-
-      const columns = width >= 1200 ? 4 : width > 600 ? 2 : 1;
-      expect(rows.map((row) => row.length)).toEqual(Array(Math.ceil(4 / columns)).fill(columns));
-    });
-
-    test('brand marks are masked and tinted', async ({ page }) => {
-      await page.goto('/');
-      const mark = page.locator('.brand-logo').first();
-      await expect(mark).toBeVisible();
-
-      const style = await mark.evaluate((element) => {
-        const computed = getComputedStyle(element);
-        return { mask: computed.maskImage, background: computed.backgroundColor };
-      });
-      expect(style.mask).toContain('/logos/');
-      expect(style.background).not.toBe('rgba(0, 0, 0, 0)');
-    });
-
-    test('new-tab links announce their behaviour and internal cards use an arrow', async ({
-      page,
-    }) => {
-      await page.goto('/');
-
-      await expect(
-        page.getByRole('link', { name: /Full integration guide.*opens in a new tab/i }),
-      ).toBeVisible();
-      expect(await page.locator('.path-card .external-icon').count()).toBe(0);
-      expect(await page.locator('.path-card .path-arrow').count()).toBe(2);
-    });
-
-    test('feature cards stay equal width with a bounded measure', async ({ page }) => {
-      await page.goto('/');
-      await expect(page.locator('.feature').first()).toBeVisible();
-
-      const widths = await page
-        .locator('.feature')
-        .evaluateAll((elements) =>
-          elements.map((element) => Math.round(element.getBoundingClientRect().width)),
-        );
-
-      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
-      expect(Math.max(...widths)).toBeLessThanOrEqual(430);
+      const footer = page.getByRole('contentinfo');
+      await expect(footer.getByRole('heading', { name: 'Learn' })).toBeVisible();
+      await expect(footer.getByRole('heading', { name: 'Project' })).toBeVisible();
+      await expect(footer.getByRole('link', { name: 'Contributing' })).toBeVisible();
     });
   });
 }
@@ -203,20 +136,20 @@ test.describe('mobile navigation', () => {
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const hooks = page.getByRole('link', { name: 'Hooks', exact: true });
-    await expect(hooks).toBeVisible();
-    await hooks.focus();
+    const setup = page.getByRole('link', { name: 'Setup', exact: true });
+    await expect(setup).toBeVisible();
+    await setup.focus();
     await page.keyboard.press('Escape');
     await expect(toggle).toBeFocused();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
     await toggle.click();
-    await hooks.click();
+    await setup.click();
     await page.waitForTimeout(400);
 
     const positions = await page.evaluate(() => ({
       navBottom: document.querySelector('.landing-nav')!.getBoundingClientRect().bottom,
-      headingTop: document.querySelector('#hosts .section-head')!.getBoundingClientRect().top,
+      headingTop: document.querySelector('#paths h2')!.getBoundingClientRect().top,
     }));
     expect(positions.headingTop).toBeGreaterThanOrEqual(positions.navBottom - 2);
     await expect(page.locator('.landing-nav nav')).not.toHaveClass(/nav-open/);
@@ -268,4 +201,10 @@ test('the branded favicon resolves relative to the landing page', async ({ page,
   expect(response.ok()).toBe(true);
   expect(response.headers()['content-type']).toContain('image/svg+xml');
   expect(await response.text()).toContain('<title>Permiscope</title>');
+});
+
+test('a saved setup bookmark scrolls to the coding-agent setup on initial load', async ({ page }) => {
+  await page.goto('/#agent');
+  await expect(page.getByRole('heading', { name: 'Set up your coding agent' })).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });

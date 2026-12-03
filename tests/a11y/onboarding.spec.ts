@@ -14,6 +14,9 @@ test('agent host tabs are keyboard navigable and copy only the selected prompt',
 
   await page.getByRole('tab', { name: 'Codex' }).click();
   await expect(page.locator('.prompt-block .code-head')).toContainText('.codex/hooks.json');
+  await expect(page.locator('.prompt-preview pre')).toBeHidden();
+  await page.getByText('Preview prompt', { exact: true }).click();
+  await expect(page.locator('.prompt-preview pre')).toBeVisible();
   await page.getByRole('button', { name: /Copy codex agent setup prompt/ }).click();
 
   const copied = await page.evaluate(() => navigator.clipboard.readText());
