@@ -46,6 +46,30 @@ const LANGUAGE_LABELS: Record<LanguageKey, string> = {
   mcp: 'MCP',
 };
 
+const INTEGRATION_SETUP: Record<LanguageKey, { prerequisite: string; anchor: string }> = {
+  ts: {
+    prerequisite: 'Use Node.js 24+ and install the TypeScript SDK in your project.',
+    anchor: '',
+  },
+  python: {
+    prerequisite:
+      'Use Python 3.10+ and install the Python SDK. Start the sidecar locally with Node.js 24+ and use the same token in your Python client.',
+    anchor: 'language-agnostic-sidecar',
+  },
+  http: {
+    prerequisite:
+      'Start the sidecar locally with Node.js 24+. Set its bearer token and audit signing secret before running the curl example.',
+    anchor: 'language-agnostic-sidecar',
+  },
+  mcp: {
+    prerequisite:
+      'Use Node.js 24+, install the package, and supply an initialized MCP client to the wrapper.',
+    anchor: 'mcp-tool-calls',
+  },
+};
+
+const PYTHON_INSTALL = 'python -m pip install permiscope';
+
 function ExternalIcon({ newTab = false }: { newTab?: boolean }) {
   return (
     <>
@@ -125,6 +149,7 @@ function ApprovalExample() {
           <button className="btn-ghost" type="button" onClick={() => review(null)}>
             Reset simulation
           </button>
+          <a href={guide('approval-starter', 'verify-the-evidence')}>Verify a real audit record</a>
         </div>
       ) : (
         <div className="example-actions">
@@ -245,7 +270,8 @@ export default function Landing() {
           <div className="hero-copy">
             <h1 id="hero-title">Decide what your AI agent can do.</h1>
             <p className="hero-lede">
-              Check actions against policy, ask for approval when needed, and record what happened.
+              Let your agent run routine tasks, require approval before sensitive actions, and keep
+              a record your team can review.
             </p>
             <div className="hero-actions">
               <a className="btn-primary" href="#sample-approval">
@@ -347,17 +373,6 @@ export default function Landing() {
         <section className="quickstart" id="start">
           <div className="quickstart-copy">
             <h2>Integrate a custom agent</h2>
-            <p>
-              Install the package, point your agent's executable actions at the adapter, and let the
-              default policy deny everything that is not explicitly safe.
-            </p>
-            <InstallTabs idPrefix="quick-install" onCopy={() => track('install_copy')} />
-            <p className="quickstart-note">
-              Python and HTTP use the loopback sidecar; MCP wraps an MCP client.
-            </p>
-            <a className="btn-ghost" href={guide('integrations')}>
-              Full integration guide
-            </a>
           </div>
           <Tabs
             idPrefix="quick-language"
@@ -368,6 +383,31 @@ export default function Landing() {
             className="code-tabs-block"
             panelClassName="code-tab-panel"
           >
+            <div className="integration-prerequisites">
+              <h3>Before you run this example</h3>
+              <p>{INTEGRATION_SETUP[language].prerequisite}</p>
+              {(language === 'ts' || language === 'mcp') && (
+                <InstallTabs idPrefix="quick-install" onCopy={() => track('install_copy')} />
+              )}
+              {language === 'python' && (
+                <div className="setup-demo-command">
+                  <code>{PYTHON_INSTALL}</code>
+                  <CopyButton
+                    text={PYTHON_INSTALL}
+                    label="Copy Python install command"
+                    onCopy={() => track('install_copy')}
+                  />
+                </div>
+              )}
+              <a
+                className="btn-ghost"
+                href={guide('integrations', INTEGRATION_SETUP[language].anchor)}
+              >
+                {language === 'python' || language === 'http'
+                  ? 'Configure the sidecar'
+                  : 'Full integration guide'}
+              </a>
+            </div>
             <div className="code-panel">
               <div className="code-head">
                 <span>{LANGUAGE_LABELS[language].toUpperCase()}</span>

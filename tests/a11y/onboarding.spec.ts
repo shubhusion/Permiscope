@@ -36,12 +36,19 @@ test('quickstart language tabs switch to highlighted snippets', async ({ page })
   await page.getByRole('tab', { name: 'Python' }).click();
   await expect(page.locator('.code-tab-panel pre.shiki')).toBeVisible();
   await expect(page.locator('.code-tab-panel')).toContainText('from permiscope import Permiscope');
+  await expect(page.getByText('python -m pip install permiscope', { exact: true })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Package manager' })).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'HTTP' }).click();
   await expect(page.locator('.code-tab-panel')).toContainText('/v1/execute');
+  await expect(page.getByRole('tablist', { name: 'Package manager' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Configure the sidecar' })).toHaveAttribute(
+    'href', '/docs/integrations.html#language-agnostic-sidecar',
+  );
 
   await page.getByRole('tab', { name: 'MCP' }).click();
   await expect(page.locator('.code-tab-panel')).toContainText('McpGovernor');
+  await expect(page.getByRole('tablist', { name: 'Package manager' })).toBeVisible();
 });
 
 test('a failed copy is visible instead of silently ignored', async ({ page }) => {

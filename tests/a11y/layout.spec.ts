@@ -110,6 +110,20 @@ for (const { name, width, height } of viewports) {
       });
     }
 
+    test('coding-agent setup and verification adapt to the viewport', async ({ page }) => {
+      await page.goto('/');
+      const prompt = (await page.locator('.prompt-block').boundingBox())!;
+      const verification = (await page.locator('.setup-verification').boundingBox())!;
+
+      if (width > 900) {
+        expect(verification.x).toBeGreaterThan(prompt.x + prompt.width);
+        expect(verification.y).toBeCloseTo(prompt.y, 0);
+      } else {
+        expect(verification.x).toBeCloseTo(prompt.x, 0);
+        expect(verification.y).toBeGreaterThan(prompt.y + prompt.height);
+      }
+    });
+
     test('footer groups stay readable within the viewport', async ({ page }) => {
       await page.goto('/');
       const footer = page.getByRole('contentinfo');

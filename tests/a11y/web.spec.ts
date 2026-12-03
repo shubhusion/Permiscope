@@ -81,6 +81,9 @@ test('sample approval shows both audit outcomes and can reset', async ({ page })
   const result = sample.getByText('The simulated export completed.', { exact: false });
   await expect(result).toBeFocused();
   await expect(sample.getByText('completed', { exact: true })).toBeVisible();
+  await expect(sample.getByRole('link', { name: 'Verify a real audit record' })).toHaveAttribute(
+    'href', '/docs/approval-starter.html#verify-the-evidence',
+  );
   await sample.getByRole('button', { name: 'Reset simulation' }).click();
   await expect(approve).toBeFocused();
   await sample.getByRole('button', { name: 'Reject sample' }).click();

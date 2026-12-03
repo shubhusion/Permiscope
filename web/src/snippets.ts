@@ -138,7 +138,7 @@ const content = await gate.act('run_command', {
 });
 // -> "hello"`;
 
-export const PYTHON_SNIPPET = `# Start first: PERMISCOPE_SIDECAR_TOKEN=dev-token npx permiscope serve
+export const PYTHON_SNIPPET = `# Start the local sidecar using the integration guide. Replace dev-token if needed.
 from permiscope import Permiscope
 
 scope = Permiscope(token="dev-token")
@@ -147,7 +147,7 @@ decision = scope.decide("run_command", {"command": "echo hello"})
 result = scope.execute("run_command", {"command": "echo governed"})
 print(decision, result["success"])`;
 
-export const HTTP_SNIPPET = `# Start first: PERMISCOPE_SIDECAR_TOKEN=dev-token npx permiscope serve
+export const HTTP_SNIPPET = `# Start the local sidecar using the integration guide. Replace dev-token if needed.
 curl -sS http://127.0.0.1:8787/v1/execute \\
   -H 'Authorization: Bearer dev-token' \\
   -H 'Content-Type: application/json' \\
