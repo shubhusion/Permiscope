@@ -16,12 +16,20 @@ const MANAGER_TABS: readonly { id: Manager; label: string }[] = (
   Object.keys(INSTALL) as Manager[]
 ).map((id) => ({ id, label: id }));
 
-const HOST_TABS: readonly { id: HostKey; label: string }[] = [
+const HOSTS: readonly { id: HostKey; label: string }[] = [
   { id: 'claude', label: 'Claude Code' },
   { id: 'cursor', label: 'Cursor' },
   { id: 'codex', label: 'Codex' },
   { id: 'opencode', label: 'OpenCode V2' },
 ];
+
+function BrandMark({ name }: { name: HostKey | 'github' }) {
+  return (
+    <img className="brand-mark" src={`${BASE}logos/${name}.svg`} width="16" height="16" alt="" />
+  );
+}
+
+const HOST_TABS = HOSTS.map((host) => ({ ...host, icon: <BrandMark name={host.id} /> }));
 
 const HOST_FILES: Record<HostKey, string> = {
   claude: '.claude/settings.json',
@@ -146,8 +154,8 @@ function ApprovalExample() {
         <span>Simulation</span>
       </header>
       <p className="example-target">
-        The agent wants to save a fictional operations report. Policy requires your approval. These
-        controls only change the example shown here.
+        The agent requests an operations report export. Policy requires a human decision before the
+        export can run.
       </p>
       {decision ? (
         <div className="example-result">
@@ -156,11 +164,14 @@ function ApprovalExample() {
             {' · '}
             {approved ? 'The simulated export completed.' : 'The simulated export was blocked.'}
           </p>
+          <h3>Sample audit record</h3>
           <dl aria-label="Sample audit record">
             <dt>Action</dt>
             <dd>
               <code>export_report</code>
             </dd>
+            <dt>Policy</dt>
+            <dd>Approval required</dd>
             <dt>Review</dt>
             <dd>{approved ? 'APPROVED' : 'REJECTED'}</dd>
             <dt>Outcome</dt>
@@ -194,7 +205,7 @@ function ApprovalExample() {
           </button>
         </div>
       )}
-      <p className="example-footer">
+      <p className="example-footer" id="evidence">
         <a href="#/console/scenario" onClick={() => track('console_open')}>
           Explore sample decisions
         </a>
@@ -244,8 +255,18 @@ export default function Landing() {
 
   useEffect(() => {
     // Direct fragment links may arrive before React has rendered the sections.
-    const fragment = window.location.hash.slice(1);
-    if (fragment) document.getElementById(fragment)?.scrollIntoView();
+    const revealSetup = (initial = false) => {
+      const fragment = window.location.hash.slice(1);
+      const target = document.getElementById(fragment);
+      const disclosure = target?.closest('details');
+      if (disclosure) disclosure.open = true;
+      if (initial || disclosure) target?.scrollIntoView();
+    };
+
+    revealSetup(true);
+    const onHashChange = () => revealSetup();
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   const closeMenu = (): void => setMenuOpen(false);
@@ -309,7 +330,7 @@ export default function Landing() {
               track('github_click');
             }}
           >
-            GitHub <ExternalIcon newTab />
+            <BrandMark name="github" /> GitHub <ExternalIcon newTab />
           </a>
         </nav>
         <button
@@ -347,8 +368,8 @@ export default function Landing() {
           <div className="hero-copy">
             <h1 id="hero-title">Decide what your AI agent can do.</h1>
             <p className="hero-lede">
-              Let your agent run routine tasks, require approval before sensitive actions, and keep
-              a record your team can review.
+              Set rules for your agent’s actions, require human approval for sensitive requests, and
+              verify the audit record afterward.
             </p>
             <div className="hero-actions">
               <a className="btn-primary" href="#sample-approval">
@@ -360,6 +381,14 @@ export default function Landing() {
             </div>
           </div>
           <ApprovalExample />
+          <aside className="landing-boundary" id="workflow" aria-label="Governance scope">
+            <p id="how">
+              Permiscope checks actions routed through its gateway or supported integrations. Use
+              OS-level isolation for sandboxing.{' '}
+              <a href={guide('security-model')}>Read the security model</a>
+            </p>
+            <a href="#/console/chain">View a sample audit chain</a>
+          </aside>
         </section>
 
         <section className="landing-demo" id="demo" tabIndex={-1} aria-labelledby="demo-heading">
@@ -380,157 +409,154 @@ export default function Landing() {
 
         <section className="paths" id="paths" tabIndex={-1} aria-labelledby="setup-title">
           <h2 id="setup-title">Choose your setup</h2>
-          <nav aria-label="Setup paths">
-            <a className="btn-ghost" href="#hosts">
-              Coding-agent hooks <ActionArrow down />
-            </a>
-            <a className="btn-ghost" href="#start">
-              Custom-agent SDK and API <ActionArrow down />
-            </a>
-          </nav>
-        </section>
-
-        <section className="agent-setup" id="hosts" aria-labelledby="agent-title">
-          <div className="section-head" id="agent">
-            <h2 id="agent-title">Set up your coding agent</h2>
-            <p>Choose your agent, copy the prompt, and review the changes it proposes.</p>
-          </div>
-          <div className="prompt-block">
-            <Tabs
-              idPrefix="agent-host"
-              label="Agent host"
-              items={HOST_TABS}
-              value={host}
-              onChange={setHost}
-              className="host-tabs"
-              panelClassName="host-panel"
-            >
-              <div className="code-head">
-                <code>{HOST_FILES[host]}</code>
-                <CopyButton
-                  text={AGENT_PROMPTS[host]}
-                  label={`Copy ${host} agent setup prompt`}
-                  onCopy={() => track('prompt_copy')}
-                >
-                  Copy setup prompt
-                </CopyButton>
-              </div>
-              {/* Generated from our own constants at build time; no user input. */}
-              <details className="prompt-preview">
-                <summary>Preview prompt</summary>
-                <div dangerouslySetInnerHTML={{ __html: snippets[`prompt-${host}`].html }} />
-              </details>
-            </Tabs>
-          </div>
-          <div className="setup-verification">
-            <h3>Verify setup</h3>
-            <p>{HOST_COVERAGE[host]}</p>
-            {host === 'opencode' && (
-              <p>
-                Run <code>opencode --version</code> first and confirm it reports 2.x. OpenCode 1.x
-                cannot load this plugin. A successful config check only confirms the entry exists.
-              </p>
-            )}
-            <p>
-              From the project root, run this command and look for “Permiscope entry found” next to{' '}
-              <code>{HOST_FILES[host]}</code>.
-            </p>
-            <div className="setup-demo-command">
-              <code>{`npx permiscope@latest doctor --host=${host}`}</code>
-              <CopyButton
-                text={`npx permiscope@latest doctor --host=${host}`}
-                label="Copy verification command"
-              />
-            </div>
-            <p>
-              Doctor checks the config. To confirm actions reach the integration, try a covered tool
-              and check the decision log using the host guide.
-            </p>
-            <a className="btn-ghost" href={guide('hooks', HOST_ANCHORS[host])}>
-              Read setup guide
-            </a>
-            <a href={guide('getting-started', 'troubleshooting')}>Troubleshoot setup</a>
-          </div>
-        </section>
-
-        <section className="quickstart" id="start">
-          <div className="quickstart-copy">
-            <h2>Integrate a custom agent</h2>
-          </div>
-          <Tabs
-            idPrefix="quick-language"
-            label="Integration language"
-            items={LANGUAGE_TABS}
-            value={language}
-            onChange={setLanguage}
-            className="code-tabs-block"
-            panelClassName="code-tab-panel"
-          >
-            <div className="integration-prerequisites">
-              <h3>Before you run this example</h3>
-              <p>{INTEGRATION_SETUP[language].prerequisite}</p>
-              {(language === 'ts' || language === 'mcp') && (
-                <InstallTabs idPrefix="quick-install" onCopy={() => track('install_copy')} />
-              )}
-              {language === 'python' && (
-                <div className="setup-demo-command">
-                  <code>{PYTHON_INSTALL}</code>
-                  <CopyButton
-                    text={PYTHON_INSTALL}
-                    label="Copy Python install command"
-                    onCopy={() => track('install_copy')}
-                  />
-                </div>
-              )}
-              <a
-                className="btn-ghost"
-                href={guide('integrations', INTEGRATION_SETUP[language].anchor)}
-              >
-                {language === 'python' || language === 'http'
-                  ? 'Configure the sidecar'
-                  : 'Full integration guide'}
+          <div className="setup-paths">
+            <div>
+              <h3>Coding agents</h3>
+              <p>Connect your coding agent with its native integration.</p>
+              <ul className="setup-hosts" aria-label="Supported coding agents" role="list">
+                {HOSTS.map(({ id, label }) => (
+                  <li key={id}>
+                    <BrandMark name={id} /> {label}
+                  </li>
+                ))}
+              </ul>
+              <a className="text-action" href={guide('hooks')}>
+                Read the coding-agent guide <ActionArrow />
               </a>
             </div>
-            <div className="code-panel">
-              <div className="code-head">
-                <span>{LANGUAGE_LABELS[language].toUpperCase()}</span>
-                <span>
-                  {language === 'python' || language === 'http'
-                    ? 'sidecar'
-                    : language === 'mcp'
-                      ? 'mcp client'
-                      : 'node 24+'}
-                </span>
-              </div>
-              {/* Generated from our own constants at build time; no user input. */}
-              <div dangerouslySetInnerHTML={{ __html: snippets[language].html }} />
-              <div className="code-actions">
-                <CopyButton text={snippets[language].raw} label={`Copy ${language} example`} />
-              </div>
+            <div>
+              <h3>Custom agents</h3>
+              <p>Integrate through TypeScript, Python, HTTP, or MCP.</p>
+              <a className="text-action" href={guide('integrations')}>
+                Read the integration guide <ActionArrow />
+              </a>
             </div>
-          </Tabs>
-        </section>
-
-        <section className="landing-workflow" id="workflow" aria-labelledby="workflow-title">
-          <div id="how">
-            <h2 id="workflow-title">What Permiscope governs</h2>
-            <p>
-              Permiscope checks actions routed through its gateway or supported integrations. Use
-              OS-level isolation when you need a sandbox.
-            </p>
-            <ul id="evidence">
-              <li>
-                <a href={guide('adr/0001-cooperative-governance-boundary')}>Trust boundary</a>
-              </li>
-              <li>
-                <a href="#/console/chain">Sample audit chain</a>
-              </li>
-              <li>
-                <a href="#/console/eval">Sample eval results</a>
-              </li>
-            </ul>
           </div>
         </section>
+
+        <details className="setup-disclosure" id="hosts">
+          <summary id="agent">Set up your coding agent</summary>
+          <section className="agent-setup" aria-labelledby="agent-title">
+            <div className="section-head">
+              <h2 id="agent-title">Host configuration</h2>
+              <p>Choose your agent, copy the prompt, and review the changes it proposes.</p>
+            </div>
+            <div className="prompt-block">
+              <Tabs
+                idPrefix="agent-host"
+                label="Agent host"
+                items={HOST_TABS}
+                value={host}
+                onChange={setHost}
+                className="host-tabs"
+                panelClassName="host-panel"
+              >
+                <div className="code-head">
+                  <code>{HOST_FILES[host]}</code>
+                  <CopyButton
+                    text={AGENT_PROMPTS[host]}
+                    label={`Copy ${host} agent setup prompt`}
+                    onCopy={() => track('prompt_copy')}
+                  >
+                    Copy setup prompt
+                  </CopyButton>
+                </div>
+                {/* Generated from our own constants at build time; no user input. */}
+                <details className="prompt-preview">
+                  <summary>Preview prompt</summary>
+                  <div dangerouslySetInnerHTML={{ __html: snippets[`prompt-${host}`].html }} />
+                </details>
+              </Tabs>
+            </div>
+            <div className="setup-verification">
+              <h3>Verify setup</h3>
+              <p>{HOST_COVERAGE[host]}</p>
+              {host === 'opencode' && (
+                <p>
+                  Run <code>opencode --version</code> first and confirm it reports 2.x. OpenCode 1.x
+                  cannot load this plugin. A successful config check only confirms the entry exists.
+                </p>
+              )}
+              <p>
+                From the project root, run this command and look for “Permiscope entry found” next
+                to <code>{HOST_FILES[host]}</code>.
+              </p>
+              <div className="setup-demo-command">
+                <code>{`npx permiscope@latest doctor --host=${host}`}</code>
+                <CopyButton
+                  text={`npx permiscope@latest doctor --host=${host}`}
+                  label="Copy verification command"
+                />
+              </div>
+              <p>
+                Doctor checks the config. To confirm actions reach the integration, try a covered
+                tool and check the decision log using the host guide.
+              </p>
+              <a className="btn-ghost" href={guide('hooks', HOST_ANCHORS[host])}>
+                Read setup guide
+              </a>
+              <a href={guide('getting-started', 'troubleshooting')}>Troubleshoot setup</a>
+            </div>
+          </section>
+        </details>
+
+        <details className="setup-disclosure" id="start">
+          <summary>Integrate a custom agent</summary>
+          <section className="quickstart" aria-label="Custom-agent examples">
+            <Tabs
+              idPrefix="quick-language"
+              label="Integration language"
+              items={LANGUAGE_TABS}
+              value={language}
+              onChange={setLanguage}
+              className="code-tabs-block"
+              panelClassName="code-tab-panel"
+            >
+              <div className="integration-prerequisites">
+                <h3>Before you run this example</h3>
+                <p>{INTEGRATION_SETUP[language].prerequisite}</p>
+                {(language === 'ts' || language === 'mcp') && (
+                  <InstallTabs idPrefix="quick-install" onCopy={() => track('install_copy')} />
+                )}
+                {language === 'python' && (
+                  <div className="setup-demo-command">
+                    <code>{PYTHON_INSTALL}</code>
+                    <CopyButton
+                      text={PYTHON_INSTALL}
+                      label="Copy Python install command"
+                      onCopy={() => track('install_copy')}
+                    />
+                  </div>
+                )}
+                <a
+                  className="btn-ghost"
+                  href={guide('integrations', INTEGRATION_SETUP[language].anchor)}
+                >
+                  {language === 'python' || language === 'http'
+                    ? 'Configure the sidecar'
+                    : 'Full integration guide'}
+                </a>
+              </div>
+              <div className="code-panel">
+                <div className="code-head">
+                  <span>{LANGUAGE_LABELS[language].toUpperCase()}</span>
+                  <span>
+                    {language === 'python' || language === 'http'
+                      ? 'sidecar'
+                      : language === 'mcp'
+                        ? 'mcp client'
+                        : 'node 24+'}
+                  </span>
+                </div>
+                {/* Generated from our own constants at build time; no user input. */}
+                <div dangerouslySetInnerHTML={{ __html: snippets[language].html }} />
+                <div className="code-actions">
+                  <CopyButton text={snippets[language].raw} label={`Copy ${language} example`} />
+                </div>
+              </div>
+            </Tabs>
+          </section>
+        </details>
       </main>
 
       <footer className="landing-footer">
@@ -543,7 +569,7 @@ export default function Landing() {
         </div>
         <nav aria-label="Footer">
           <div>
-            <h2>Learn</h2>
+            <h2>Docs</h2>
             <ul>
               <li>
                 <a href={DOCS}>Documentation</a>
@@ -563,7 +589,9 @@ export default function Landing() {
             <h2>Project</h2>
             <ul>
               <li>
-                <a href={REPO}>GitHub</a>
+                <a className="footer-github" href={REPO}>
+                  <BrandMark name="github" /> GitHub
+                </a>
               </li>
               <li>
                 <a href={NPM}>npm package</a>
@@ -576,11 +604,20 @@ export default function Landing() {
               </li>
             </ul>
           </div>
+          <div>
+            <h2>Security</h2>
+            <ul>
+              <li>
+                <a href={guide('security-model')}>Security model</a>
+              </li>
+              <li>
+                <a href={guide('telemetry')}>Telemetry</a>
+              </li>
+            </ul>
+          </div>
         </nav>
         <div className="footer-meta">
           <a href={`${REPO}/blob/main/LICENSE`}>MIT License</a>
-          <a href={guide('security-model')}>Security model</a>
-          <a href={guide('telemetry')}>Telemetry</a>
         </div>
       </footer>
     </div>
