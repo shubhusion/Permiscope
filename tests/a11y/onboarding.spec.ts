@@ -65,7 +65,7 @@ test('a failed copy is visible instead of silently ignored', async ({ page }) =>
   await page.goto('/');
 
   await page.locator('.quickstart .copy-btn').first().click();
-  await expect(page.locator('.quickstart .copy-btn').first()).toContainText('COPY FAILED');
+  await expect(page.locator('.quickstart .copy-btn').first()).toContainText('Copy failed');
 });
 
 test('package manager choice persists across reloads', async ({ page }) => {

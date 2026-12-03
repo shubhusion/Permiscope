@@ -81,6 +81,26 @@ function ExternalIcon({ newTab = false }: { newTab?: boolean }) {
   );
 }
 
+function ActionArrow({ down = false }: { down?: boolean }) {
+  return (
+    <svg
+      className={down ? 'action-arrow action-arrow-down' : 'action-arrow'}
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3 8h10m-4-4 4 4-4 4" />
+    </svg>
+  );
+}
+
 const HOST_ANCHORS: Record<HostKey, string> = {
   claude: 'claude-code',
   cursor: 'cursor',
@@ -146,22 +166,30 @@ function ApprovalExample() {
             <dt>Outcome</dt>
             <dd>{approved ? 'completed' : 'failed_before_execution'}</dd>
           </dl>
-          <button className="btn-ghost" type="button" onClick={() => review(null)}>
-            Reset simulation
-          </button>
-          <a href={guide('approval-starter', 'verify-the-evidence')}>Verify a real audit record</a>
+          <div className="example-result-actions">
+            <button className="btn-ghost" type="button" onClick={() => review(null)}>
+              Reset simulation
+            </button>
+            <a className="text-action" href={guide('approval-starter', 'verify-the-evidence')}>
+              Verify a real audit record <ActionArrow />
+            </a>
+          </div>
         </div>
       ) : (
         <div className="example-actions">
           <button
             ref={approve}
-            className="btn-primary"
+            className="btn-ghost example-approve"
             type="button"
             onClick={() => review('approved')}
           >
             Approve sample
           </button>
-          <button className="btn-ghost" type="button" onClick={() => review('rejected')}>
+          <button
+            className="btn-ghost example-reject"
+            type="button"
+            onClick={() => review('rejected')}
+          >
             Reject sample
           </button>
         </div>
@@ -324,17 +352,17 @@ export default function Landing() {
             </p>
             <div className="hero-actions">
               <a className="btn-primary" href="#sample-approval">
-                Try a sample approval <span aria-hidden="true">→</span>
+                Try a sample approval <ActionArrow />
               </a>
-              <a className="btn-ghost" href="#paths">
-                Choose your setup
+              <a className="text-action" href="#paths">
+                Choose your setup <ActionArrow down />
               </a>
             </div>
           </div>
           <ApprovalExample />
         </section>
 
-        <section className="landing-demo" id="demo" aria-labelledby="demo-heading">
+        <section className="landing-demo" id="demo" tabIndex={-1} aria-labelledby="demo-heading">
           <div className="section-head">
             <h2 id="demo-heading">Run the demo locally</h2>
             <p>Use Node.js 24+ to see an allowed command and a policy block.</p>
@@ -350,14 +378,14 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="paths" id="paths" aria-labelledby="setup-title">
+        <section className="paths" id="paths" tabIndex={-1} aria-labelledby="setup-title">
           <h2 id="setup-title">Choose your setup</h2>
           <nav aria-label="Setup paths">
             <a className="btn-ghost" href="#hosts">
-              Coding-agent hooks <span aria-hidden="true">↓</span>
+              Coding-agent hooks <ActionArrow down />
             </a>
             <a className="btn-ghost" href="#start">
-              Custom-agent SDK and API <span aria-hidden="true">↓</span>
+              Custom-agent SDK and API <ActionArrow down />
             </a>
           </nav>
         </section>

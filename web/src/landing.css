@@ -98,9 +98,8 @@
   border: 1px solid var(--line-bright);
   background: transparent;
   color: var(--brand);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  border-radius: 8px;
+  font: 600 14px / 1.2 var(--font-body);
 }
 
 .nav-toggle:hover { border-color: var(--brand); }
@@ -143,48 +142,46 @@
   margin-top: var(--space-6);
 }
 
-.btn-primary,
-.btn-ghost {
-  background: transparent;
+.landing :is(.btn-primary, .btn-ghost, .text-action) {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 6px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 600 15px / 1.25 var(--font-body);
   text-decoration: none;
-  transition: transform 160ms ease, background 160ms ease, color 160ms ease;
 }
-
-.btn-primary {
-  background: var(--brand);
-  border: 1px solid var(--brand);
-  color: var(--ps-on-brand);
-  font-weight: 600;
-}
-
-/* Override the inherited link color on filled buttons. */
-.landing .btn-primary { color: var(--ps-on-brand); }
-.landing .btn-ghost:hover { color: var(--brand); }
-
-.btn-primary:hover { transform: translateY(-2px); background: var(--ps-brand-hover); }
-
-.btn-ghost {
-  background: transparent;
-  border: 1px solid var(--line-bright);
-  color: var(--text);
-}
-
-.btn-ghost:hover { transform: translateY(-2px); border-color: var(--brand); color: var(--brand); }
 
 .landing :is(.btn-primary, .btn-ghost) {
-  min-height: 44px;
-  border-radius: 6px;
-  letter-spacing: 0;
-  text-transform: none;
-  font-size: 15px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
+
+.landing .btn-primary {
+  background: var(--brand);
+  color: var(--ps-on-brand);
+}
+.landing .btn-primary:hover { background: var(--ps-brand-hover); }
+
+.landing .btn-ghost {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line-bright);
+}
+.landing .btn-ghost:hover { background: var(--panel-2); border-color: var(--brand); }
+
+.landing .text-action { color: var(--brand); }
+.landing .text-action:hover { text-decoration: underline; text-underline-offset: 4px; }
+.action-arrow { flex: none; }
+.action-arrow-down { transform: rotate(90deg); }
+
+.landing .example-approve { background: var(--ps-allow-soft); color: var(--ps-allow); }
+.landing .example-reject { color: var(--ps-block); }
+.landing .example-approve:hover { border-color: var(--ps-allow); }
+.landing .example-reject:hover { border-color: var(--ps-block); background: var(--ps-block-soft); }
+
 .landing :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 
 .scope-card {
@@ -201,9 +198,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-}
-
-.example-header {
   border-bottom: 1px solid var(--line);
   padding: 4px 8px 14px;
 }
@@ -211,7 +205,8 @@
 .example-header span, .example-footer { color: var(--muted); font-size: 14px; }
 
 .example-target { margin: 16px 8px; color: var(--muted); }
-.example-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 8px; }
+.example-actions, .example-result-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.example-actions { padding-inline: 8px; }
 .example-result {
   margin: 12px 0;
   padding: 14px;
@@ -331,20 +326,25 @@
 .setup-verification p { color: var(--muted); margin: 8px 0 12px; }
 .setup-verification > a + a { display: inline-block; margin: 8px 12px; color: var(--brand); }
 .setup-verification .setup-demo-command code { min-width: 0; }
-.prompt-block .code-head .copy-btn { padding: 4px 8px; }
+
 
 .cmd-block { width: min(100%, 420px); text-align: left; }
-.cmd-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.cmd-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .cmd-tabs button {
   padding: 7px 12px;
+  min-height: 40px;
   border: 1px solid var(--line-bright);
-  background: transparent;
+  border-radius: 8px;
+  background: var(--panel);
   color: var(--muted);
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font: 600 14px / 1.2 var(--font-body);
 }
-.cmd-tabs button[aria-selected='true'] { background: var(--brand); color: var(--ps-on-brand); border-color: var(--brand); font-weight: 600; }
+.cmd-tabs button:hover { color: var(--text); border-color: var(--brand); }
+.cmd-tabs button[aria-selected='true'] {
+  background: var(--ps-brand-soft);
+  color: var(--brand);
+  border-color: var(--brand);
+}
 .cmd-panel {
   display: flex;
   align-items: center;
@@ -353,21 +353,31 @@
   margin-top: 8px;
   padding: 12px 14px;
   border: 1px solid var(--line-bright);
-  background: var(--bg);
+  border-radius: 10px;
+  background: var(--panel);
 }
 .cmd-panel code { color: var(--brand); font-size: 12px; }
 
 .copy-btn {
-  padding: 7px 12px;
-  border: 1px solid var(--brand);
-  background: transparent;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-inline-size: 110px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-bright);
+  border-radius: 8px;
+  background: var(--panel);
   color: var(--brand);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 13px / 1.2 var(--font-body);
   white-space: nowrap;
 }
-.copy-btn:hover { background: var(--panel-2); }
+.copy-btn svg { flex: none; }
+.copy-btn:hover { background: var(--panel-2); border-color: var(--brand); }
+.copy-btn[data-status="copied"] { color: var(--ps-allow); background: var(--ps-allow-soft); }
+.copy-btn[data-status="error"] { color: var(--ps-block); background: var(--ps-block-soft); }
 
 .sr-only {
   position: absolute;
@@ -441,7 +451,7 @@
 .integration-prerequisites h3 { margin: 12px 0 0; }
 .integration-prerequisites > p { margin: 6px 0 12px; }
 .integration-prerequisites .btn-ghost { margin-top: 12px; }
-.example-result > a { display: inline-block; margin: 8px 12px; color: var(--brand); }
+
 
 .quickstart .code-panel { width: min(100%, 760px); text-align: left; }
 
@@ -503,7 +513,8 @@
   .landing-nav nav.nav-open { display: flex; }
   .landing-nav nav a { padding: 12px 4px; }
   .setup-demo-command code { min-width: 0; }
-  .cmd-panel { flex-direction: column; align-items: flex-start; }
+  .cmd-panel, .setup-demo-command { flex-wrap: wrap; }
+  :is(.cmd-panel, .setup-demo-command) .copy-btn { margin-left: auto; }
   .landing .hero h1 { font-size: clamp(2.2rem, 9.3vw, 3.25rem); }
   .prompt-block .host-tabs .cmd-tabs { padding-inline: 12px; }
   .prompt-block pre, .code-panel pre { padding-inline: 12px; }

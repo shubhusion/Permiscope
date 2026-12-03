@@ -158,14 +158,13 @@ test.describe('mobile navigation', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
     await toggle.click();
-    await setup.click();
-    await page.waitForTimeout(400);
-
-    const positions = await page.evaluate(() => ({
-      navBottom: document.querySelector('.landing-nav')!.getBoundingClientRect().bottom,
-      headingTop: document.querySelector('#paths h2')!.getBoundingClientRect().top,
-    }));
-    expect(positions.headingTop).toBeGreaterThanOrEqual(positions.navBottom - 2);
+    await setup.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#paths')).toBeFocused();
+    await expect.poll(() => page.evaluate(() =>
+      document.querySelector('#paths h2')!.getBoundingClientRect().top -
+      document.querySelector('.landing-nav')!.getBoundingClientRect().bottom,
+    )).toBeGreaterThanOrEqual(-2);
     await expect(page.locator('.landing-nav nav')).not.toHaveClass(/nav-open/);
   });
 });
