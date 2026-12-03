@@ -1,7 +1,7 @@
 # Five-developer trial plan
 
 Purpose: decide whether to keep building Permiscope as a product. Run this against the
-published `permiscope@2.2.0` release.
+published `permiscope@2.2.2` release.
 
 ## Participants
 

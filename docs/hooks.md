@@ -15,12 +15,12 @@ payloads and verdicts.
 
 ## One-command setup
 
-Run `permiscope init` in the project root (**v2.2.0, unreleased**). It detects Claude Code,
+Run `npx --no-install permiscope init` in a project with Permiscope 2.2.2 installed. It detects Claude Code,
 Cursor, Codex or OpenCode, prints the config it proposes and writes it only after confirmation.
 Pass `--host=<name>` when more than one host marker exists, and `--yes` for automation. Existing
 hooks are preserved. Follow with `permiscope doctor` to check Node, policy, signing and host
 wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. These
-commands are not in npm `2.1.0`. See [ADR-0032](./adr/0032-cli-host-detection.md) and
+commands are available in the published package. See [ADR-0032](./adr/0032-cli-host-detection.md) and
 [feedback](./feedback.md).
 
 ## Claude Code
@@ -190,8 +190,7 @@ Malformed input, unmapped tools and policy errors deny. Other events return no v
 
 OpenCode V2 plugins can register `ctx.permission.hook("evaluate")`. The plugin is packaged as
 the npm package `permiscope-opencode-plugin` and imports only the public `permiscope` API, so
-no Permiscope source checkout is needed. **Publishing is v2.2.0 work and is not available yet.**
-Once published:
+the published package can be installed directly:
 
 ```bash
 npm install permiscope@latest permiscope-opencode-plugin@latest
@@ -265,10 +264,10 @@ security boundary. See [ADR-0025](./adr/0025-opencode-and-kilo-code.md).
 
 ## Shared rules
 
-On `main` (**v2.2.0, unreleased**), all hosts and the OpenCode plugin read
+The Claude Code, Cursor and Codex hooks and the OpenCode plugin read
 `.permiscope/policy.json` when it exists (or the file named by `PERMISCOPE_POLICY_FILE`), so one
 checked-in policy can govern every adapter. An invalid file fails closed with
-`POLICY_FILE_INVALID`. This is not in npm `2.1.0`. See [policy files](./policy-files.md).
+`POLICY_FILE_INVALID`. See [policy files](./policy-files.md).
 
 The default policy allows only `echo`, `pwd`, `git status`, `git diff`, `git log`,
 `git show`, `git rev-parse` and `npm test`, and confines file actions to the workspace
@@ -286,12 +285,11 @@ and temp directories. Other commands are denied or require approval.
 `codex` to select another adapter. The CLI never auto-detects the host: an unrecognized
 payload shape must not become an implicit allow.
 
-On `main` (**v2.2.0, unreleased**), every hook verdict writes a
-[signed decision record](./hook-decisions.md) to `.permiscope/logs/hooks`. Inspect it with
+By default, evaluated hook decisions write a
+[decision record](./hook-decisions.md) to `.permiscope/logs/hooks`. Inspect it with
 `permiscope audit show .permiscope/logs/hooks` and verify it with
 `permiscope verify .permiscope/logs/hooks`. Set `PERMISCOPE_AUDIT_SECRET` for HMAC signatures,
 `PERMISCOPE_HOOK_LOG_DIR` to move the log, or `PERMISCOPE_HOOK_LOG=off` to disable recording.
-These commands and variables are not in npm `2.1.0`.
 
 ## Limitations
 

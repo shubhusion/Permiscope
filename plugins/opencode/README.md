@@ -4,10 +4,6 @@ OpenCode V2 plugin that applies [Permiscope](https://github.com/shubhusion/Permi
 to tool permissions. It uses the shared evaluator and never upgrades an approval request to
 an allow.
 
-> This package is prepared for the unreleased v2.2.0 line. Publishing requires explicit
-> approval; until then, build it with `npm run build:opencode` from the repository and copy
-> this directory into `.opencode/plugins/permiscope` in your project.
-
 ## Install
 
 ```bash

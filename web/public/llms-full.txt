@@ -1362,8 +1362,6 @@ const policy = definePolicy()
 
 ## CLI
 
-**v2.2.0 (unreleased):** these commands are on `main` only and are not in npm `2.1.0`.
-
 ```bash
 permiscope policy show       # effective source, scopes and warnings
 permiscope policy validate   # exits 1 on an invalid file
@@ -1402,12 +1400,12 @@ payloads and verdicts.
 
 ## One-command setup
 
-Run `permiscope init` in the project root (**v2.2.0, unreleased**). It detects Claude Code,
+Run `npx --no-install permiscope init` in a project with Permiscope 2.2.2 installed. It detects Claude Code,
 Cursor, Codex or OpenCode, prints the config it proposes and writes it only after confirmation.
 Pass `--host=<name>` when more than one host marker exists, and `--yes` for automation. Existing
 hooks are preserved. Follow with `permiscope doctor` to check Node, policy, signing and host
 wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. These
-commands are not in npm `2.1.0`. See [ADR-0032](./adr/0032-cli-host-detection.md) and
+commands are available in the published package. See [ADR-0032](./adr/0032-cli-host-detection.md) and
 [feedback](./feedback.md).
 
 ## Claude Code
@@ -1577,8 +1575,7 @@ Malformed input, unmapped tools and policy errors deny. Other events return no v
 
 OpenCode V2 plugins can register `ctx.permission.hook("evaluate")`. The plugin is packaged as
 the npm package `permiscope-opencode-plugin` and imports only the public `permiscope` API, so
-no Permiscope source checkout is needed. **Publishing is v2.2.0 work and is not available yet.**
-Once published:
+the published package can be installed directly:
 
 ```bash
 npm install permiscope@latest permiscope-opencode-plugin@latest
@@ -1652,10 +1649,10 @@ security boundary. See [ADR-0025](./adr/0025-opencode-and-kilo-code.md).
 
 ## Shared rules
 
-On `main` (**v2.2.0, unreleased**), all hosts and the OpenCode plugin read
+The Claude Code, Cursor and Codex hooks and the OpenCode plugin read
 `.permiscope/policy.json` when it exists (or the file named by `PERMISCOPE_POLICY_FILE`), so one
 checked-in policy can govern every adapter. An invalid file fails closed with
-`POLICY_FILE_INVALID`. This is not in npm `2.1.0`. See [policy files](./policy-files.md).
+`POLICY_FILE_INVALID`. See [policy files](./policy-files.md).
 
 The default policy allows only `echo`, `pwd`, `git status`, `git diff`, `git log`,
 `git show`, `git rev-parse` and `npm test`, and confines file actions to the workspace
@@ -1673,12 +1670,11 @@ and temp directories. Other commands are denied or require approval.
 `codex` to select another adapter. The CLI never auto-detects the host: an unrecognized
 payload shape must not become an implicit allow.
 
-On `main` (**v2.2.0, unreleased**), every hook verdict writes a
-[signed decision record](./hook-decisions.md) to `.permiscope/logs/hooks`. Inspect it with
+By default, evaluated hook decisions write a
+[decision record](./hook-decisions.md) to `.permiscope/logs/hooks`. Inspect it with
 `permiscope audit show .permiscope/logs/hooks` and verify it with
 `permiscope verify .permiscope/logs/hooks`. Set `PERMISCOPE_AUDIT_SECRET` for HMAC signatures,
 `PERMISCOPE_HOOK_LOG_DIR` to move the log, or `PERMISCOPE_HOOK_LOG=off` to disable recording.
-These commands and variables are not in npm `2.1.0`.
 
 ## Limitations
 
@@ -1769,8 +1765,6 @@ detect accidental edits, not an attacker who can rewrite the file. Set
 closed when the key is missing.
 
 ## Verify and inspect
-
-**v2.2.0 (unreleased):** these records and the `audit show` command are on `main` only.
 
 ```bash
 permiscope verify .permiscope/logs/hooks
@@ -1929,6 +1923,22 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/integrations.md
 
 Permiscope is designed as a **framework-agnostic trust layer**. It does not create agents itself; instead, it provides a secure gateway to govern the actions of **any** autonomous system.
 
+## Choose a runtime
+
+The table describes the published 2.2.2 packages. Execution evidence refers to
+actions invoked through the gateway. Enable HMAC signing with an audit key.
+
+| Runtime | What it governs | Human approval | Evidence and verification |
+| --- | --- | --- | --- |
+| TypeScript adapter or gateway | Calls routed through `act()`, `wrap()` or `run()` | Configured approver, or the gateway's approval wait with a shared approval store | INTENT and RESULT. Run `permiscope verify` on the configured audit store. |
+| HTTP sidecar and Python SDK | Calls submitted to `/v1/execute`; `/v1/decide` previews policy | The stock `permiscope serve` runtime declines new requests that require interactive approval. An embedded sidecar can supply an approver. | INTENT and RESULT on the sidecar host. Verify on that host or use a copy of its evidence. |
+| MCP governor | MCP tools invoked through the wrapped client | Uses the gateway configured for the wrapper | INTENT and RESULT for mediated tool calls. Verify the gateway's audit store. |
+| Claude Code, Cursor and Codex hooks | Tool events mapped from the installed host hook | Host-specific prompt or denial. See the [hook decision table](./hooks.md#shared-rules). | Decision records, with no execution result. Verify `.permiscope/logs/hooks`. |
+| OpenCode plugin | Mapped OpenCode permission events | Deny by default on approval-required actions. Ask and passthrough delegate to host permissions. | Decision records. Verify `.permiscope/logs/hooks`. |
+| Kilo Code guidance | Advisory rules in the project | Host-managed | Permiscope writes no audit evidence for advisory rules. |
+
+See the [trust boundary](./limitations.md) and the [hook log signing guide](./hook-decisions.md#signing).
+
 ## Integration Philosophy
 
 1.  **Lightweight Interception**: Don't rewrite your agent. Simply wrap the point where it interacts with the real world (files, commands, APIs).
@@ -2024,7 +2034,7 @@ It requires a bearer token, binds to `127.0.0.1` by default, validates JSON bodi
 with zod, caps request size at 64 KB, and never waits for interactive approval.
 
 ```bash
-PERMISCOPE_SIDECAR_TOKEN=dev-token npx permiscope serve
+PERMISCOPE_SIDECAR_TOKEN=dev-token PERMISCOPE_AUDIT_SECRET=dev-signing-key npx permiscope@2.2.2 serve
 # optional: PERMISCOPE_SIDECAR_HOST / PERMISCOPE_SIDECAR_PORT
 ```
 
@@ -2072,11 +2082,10 @@ A decide call still records one budget attempt so policies cannot be probed for 
 but it does not consume an execution — only actions that actually run do.
 
 The TypeScript adapter exposes the same controls as `AdapterConfig`: `budget`,
-`budgetStore` and `budgetTracker` (**v2.2.0, unreleased**). To share budgets across sidecar or
+`budgetStore` and `budgetTracker`. To share budgets across sidecar or
 adapter processes on the same machine, pass a `FileBudgetStore` as `budgetStore` (and configure
 `gatewayOptions.budget` or the adapter's `budget`). Cross-host deployments can supply any
-`BudgetStore` implementation with atomic `compareAndSet`. These adapter options are not in npm
-`2.1.0`.
+`BudgetStore` implementation with atomic `compareAndSet`.
 
 Python clients need no third-party packages - see [python/README.md](../python/README.md).
 `Permiscope.execute(..., idempotency_key="...")` sends the `Idempotency-Key` header.
@@ -4011,7 +4020,7 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/validation/trial
 
 # Trial brief
 
-This brief uses the published `permiscope@2.2.0` release so all five participants run
+This brief uses the published `permiscope@2.2.2` release so all five participants run
 the same version. See the [trial plan](./trial-plan.md) for recruitment and recording.
 ## Before you start
 
@@ -4027,7 +4036,7 @@ Use a fresh project directory and Node.js 24 or newer:
 
 ```bash
 npm init -y
-npm install --save-exact permiscope@2.2.0
+npm install --save-exact permiscope@2.2.2
 ```
 
 Claude Code users can also copy the [starter](../../examples/starter/README.md) as their
@@ -4038,6 +4047,9 @@ test project. Keep the pinned version for the duration of the trial.
 
 1. Run `npx permiscope --demo` and describe what was allowed and blocked.
 2. Run `npx --no-install permiscope init` for your host, review the diff and accept it.
+   If the generated hook command uses `permiscope@latest`, change it to
+   `permiscope@2.2.2` for the trial. For OpenCode, install
+   `permiscope-opencode-plugin@2.2.2` alongside the pinned core.
    Python or MCP participants can use their [integration path](../integrations.md)
    for the same governed-action task.
 3. Govern one real but harmless action; if it is blocked, use `permiscope doctor --report` and
@@ -4070,7 +4082,7 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/validation/trial
 # Five-developer trial plan
 
 Purpose: decide whether to keep building Permiscope as a product. Run this against the
-published `permiscope@2.2.0` release.
+published `permiscope@2.2.2` release.
 
 ## Participants
 
