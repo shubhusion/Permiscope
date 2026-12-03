@@ -31,3 +31,58 @@ test('the live overview excludes sample evaluations and distinguishes unavailabl
   await page.getByRole('button', { name: 'EVAL' }).click();
   await expect(page.getByText(/Fixture data, not live dashboard state/)).toBeVisible();
 });
+
+test('approval outcomes stay with the request when the server refreshes the queue', async ({
+  page,
+}) => {
+  const ids = ['applied', 'declined', 'expired', 'conflict'];
+  const remaining = new Set(ids);
+  const submissions: string[] = [];
+  let releaseFirst!: () => void;
+  const firstResponse = new Promise<void>((resolve) => {
+    releaseFirst = resolve;
+  });
+
+  await page.route('**/api/approvals', (route) =>
+    route.fulfill({
+      json: [...remaining].reverse().map((id) => ({
+        id,
+        agentId: 'review-test',
+        actionName: 'read_file',
+        params: { path: `${id}.txt` },
+        status: 'PENDING',
+        timestamp: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + (ids.indexOf(id) + 1) * 60000).toISOString(),
+      })),
+    }),
+  );
+  await page.route('**/api/approvals/*', async (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1)!;
+    submissions.push(id);
+    if (id === 'applied') await firstResponse;
+    remaining.delete(id);
+    await route.fulfill({
+      status: id === 'expired' ? 410 : id === 'conflict' ? 409 : 200,
+      json: {},
+    });
+  });
+
+  await page.goto(liveBaseURL + '/#/console/approvals');
+  await page.getByLabel('Dashboard bearer token').fill('browser-test-token');
+  const card = (id: string) => page.locator('article.approval').filter({ hasText: `${id}.txt` });
+  await expect(page.locator('article.approval').first()).toContainText('applied.txt');
+  await expect(card('applied').locator('pre')).toBeHidden();
+
+  await card('applied').getByRole('button', { name: 'Approve' }).click();
+  await expect(card('applied').getByText('Submitting decision…')).toBeVisible();
+  await expect(card('applied').getByRole('button', { name: 'Reject' })).toBeDisabled();
+  releaseFirst();
+  await expect(card('applied').getByRole('status')).toHaveText('Approved');
+  await card('declined').getByRole('button', { name: 'Reject' }).click();
+  await expect(card('declined').getByRole('status')).toHaveText('Rejected');
+  await card('expired').getByRole('button', { name: 'Approve' }).click();
+  await expect(card('expired').getByRole('status')).toContainText('expired before');
+  await card('conflict').getByRole('button', { name: 'Approve' }).click();
+  await expect(card('conflict').getByRole('status')).toContainText('already reviewed');
+  expect(submissions).toEqual(ids);
+});
