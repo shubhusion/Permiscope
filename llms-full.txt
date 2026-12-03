@@ -2449,7 +2449,9 @@ The console has two data modes:
   Express dashboard (`http://localhost:3000/api`). A bearer token entered in the
   header is held in memory only and is required before decisions can be made. The live
   overview shows operational data. The Eval and Scenario views identify their bundled
-  sample data separately.
+  sample data separately. In the approval queue, the nearest known expiry appears
+  first. Expand **Request parameters** for the full request and read the decision
+  outcome on the same card, including expiry or a reviewer conflict.
 
 The landing page reads the same fixture for its eval and chain figures, so the public
 claims are generated from the code rather than maintained by hand.
