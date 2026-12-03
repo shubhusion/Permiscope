@@ -20,6 +20,8 @@
   line-height: var(--leading-body);
 }
 
+.landing[data-theme="dark"] { color-scheme: dark; }
+
 .landing code,
 .landing pre { font-family: var(--font-mono); }
 
@@ -55,6 +57,7 @@
 }
 
 .landing-nav nav {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: clamp(14px, 2.5vw, 34px);
@@ -73,6 +76,21 @@
 .landing-nav nav a:focus-visible { color: var(--brand); }
 
 .landing-nav .nav-github { color: var(--brand); }
+
+.landing-theme-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-bright);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.landing-theme-toggle:hover { background: var(--panel-2); border-color: var(--brand); }
 
 .nav-toggle {
   display: none;
@@ -127,6 +145,7 @@
 
 .btn-primary,
 .btn-ghost {
+  background: transparent;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -152,6 +171,7 @@
 .btn-primary:hover { transform: translateY(-2px); background: var(--ps-brand-hover); }
 
 .btn-ghost {
+  background: transparent;
   border: 1px solid var(--line-bright);
   color: var(--text);
 }
@@ -383,6 +403,9 @@
 .prompt-block pre.shiki,
 .code-panel pre.shiki { background: transparent !important; }
 
+.landing[data-theme="dark"] .shiki,
+.landing[data-theme="dark"] .shiki span { color: var(--shiki-dark) !important; }
+
 .code-tab-panel {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -458,7 +481,9 @@
     padding: 9px var(--gutter);
     gap: 12px;
   }
-  .nav-toggle { display: block; margin-left: auto; }
+  .landing-brand { gap: 8px; }
+  .landing .brand-name { font-size: 18px; }
+  .nav-toggle { display: block; margin-left: auto; padding-inline: 8px; }
   .landing .hero .hero-actions a { width: 100%; justify-content: center; }
   .landing-nav nav {
     display: none;

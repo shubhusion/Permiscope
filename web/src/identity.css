@@ -21,7 +21,8 @@
   --ps-code-font: 'IBM Plex Mono', Consolas, monospace;
 }
 
-:root.dark {
+:root.dark,
+.landing[data-theme="dark"] {
   --ps-canvas: #111827;
   --ps-surface: #192338;
   --ps-subtle: #202c43;
