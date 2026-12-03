@@ -11,7 +11,17 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/README.md
 
 Start with the [README](../README.md) for the pitch, quick start and security configuration. This index groups the detailed guides by what you are trying to do.
 
-> **Release status:** npm `latest` is 2.2.0. See [CHANGELOG.md](../CHANGELOG.md) for what changed.
+For the current version, see [npm](https://www.npmjs.com/package/permiscope) or the
+[release notes](../CHANGELOG.md).
+
+## Most-used guides
+
+| If you want to | Start here |
+| --- | --- |
+| Install Permiscope and govern a first action | [Getting started](./getting-started.md) |
+| Configure human review | [Approvals workflow](./approvals-workflow.md) |
+| Inspect or verify signed evidence | [Audit logging](./audit-logging.md) |
+| Run the console or configure service probes | [Hosting the demo](./hosting.md) |
 
 ## Start here
 

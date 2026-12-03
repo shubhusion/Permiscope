@@ -36,3 +36,34 @@ test('all eight guide sections have direct routes and a canonical sitemap', asyn
     '<loc>https://shubhusion.github.io/Permiscope/docs/getting-started.html</loc>',
   );
 });
+
+test('docs use the shared palette in both appearances', async ({ page }) => {
+  await page.goto('/docs/');
+  await expect(page.getByRole('heading', { name: 'Most-used guides' })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Getting started', exact: true }).first(),
+  ).toBeVisible();
+
+  const appearance = page.getByRole('switch', { name: 'Appearance' }).first();
+  await expect(appearance).toBeVisible();
+  if (await page.locator('html').evaluate((node) => node.classList.contains('dark'))) {
+    await appearance.click();
+  }
+  const styles = () =>
+    page.locator('body').evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { background: style.backgroundColor, color: style.color, font: style.fontFamily };
+    });
+  await expect
+    .poll(styles)
+    .toMatchObject({ background: 'rgb(247, 248, 250)', color: 'rgb(23, 32, 51)' });
+  await expect.poll(async () => (await styles()).font).toContain('IBM Plex Sans');
+  await appearance.focus();
+  await page.keyboard.press('Space');
+  await expect
+    .poll(styles)
+    .toMatchObject({ background: 'rgb(17, 24, 39)', color: 'rgb(239, 243, 249)' });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

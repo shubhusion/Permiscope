@@ -1,0 +1,42 @@
+/* Semantic palette shared by the console and documentation. */
+:root {
+  --ps-canvas: #f7f8fa;
+  --ps-surface: #fff;
+  --ps-subtle: #eef2f9;
+  --ps-text: #172033;
+  --ps-muted: #46556a;
+  --ps-line: #d9e0eb;
+  --ps-control-border: #65758c;
+  --ps-brand: #254fd0;
+  --ps-brand-hover: #1d40ad;
+  --ps-on-brand: #fff;
+  --ps-brand-soft: #e9efff;
+  --ps-allow: #067647;
+  --ps-allow-soft: #def7ea;
+  --ps-review: #92400e;
+  --ps-review-soft: #fff0cc;
+  --ps-block: #b42318;
+  --ps-block-soft: #ffeeec;
+  --ps-ui-font: 'IBM Plex Sans', system-ui, sans-serif;
+  --ps-code-font: 'IBM Plex Mono', Consolas, monospace;
+}
+
+:root.dark {
+  --ps-canvas: #111827;
+  --ps-surface: #192338;
+  --ps-subtle: #202c43;
+  --ps-text: #eff3f9;
+  --ps-muted: #bcc8da;
+  --ps-line: #36455e;
+  --ps-control-border: #8091ab;
+  --ps-brand: #a1b7ff;
+  --ps-brand-hover: #c3d0ff;
+  --ps-on-brand: #111827;
+  --ps-brand-soft: #25365f;
+  --ps-allow: #74dfae;
+  --ps-allow-soft: #16382b;
+  --ps-review: #ffd28d;
+  --ps-review-soft: #41321d;
+  --ps-block: #ffa39c;
+  --ps-block-soft: #44232c;
+}

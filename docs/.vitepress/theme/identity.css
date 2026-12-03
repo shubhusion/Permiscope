@@ -1,0 +1,29 @@
+:root,
+:root.dark {
+  --vp-font-family-base: var(--ps-ui-font);
+  --vp-font-family-mono: var(--ps-code-font);
+  --vp-c-bg: var(--ps-canvas);
+  --vp-c-bg-alt: var(--ps-subtle);
+  --vp-c-bg-elv: var(--ps-surface);
+  --vp-c-bg-soft: var(--ps-subtle);
+  --vp-c-text-1: var(--ps-text);
+  --vp-c-text-2: var(--ps-muted);
+  --vp-c-text-3: var(--ps-muted);
+  --vp-c-border: var(--ps-control-border);
+  --vp-c-divider: var(--ps-line);
+  --vp-c-gutter: var(--ps-line);
+  --vp-c-brand-1: var(--ps-brand);
+  --vp-c-brand-2: var(--ps-brand-hover);
+  --vp-c-brand-3: var(--ps-brand);
+  --vp-c-brand-soft: var(--ps-brand-soft);
+  --vp-c-tip-1: var(--ps-allow);
+  --vp-c-warning-1: var(--ps-review);
+  --vp-c-danger-1: var(--ps-block);
+  --vp-button-brand-text: var(--ps-on-brand);
+  --vp-code-color: var(--ps-brand);
+}
+
+:where(a, button, input):focus-visible {
+  outline: 2px solid var(--ps-brand);
+  outline-offset: 3px;
+}

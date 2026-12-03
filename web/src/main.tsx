@@ -7,6 +7,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Landing from './Landing';
 import './tokens.css';
+import './identity.css';
 import './styles.css';
 import './landing.css';
 

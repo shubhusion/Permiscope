@@ -376,6 +376,42 @@ button.log-row {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* Console adopts the light palette. The landing theme can migrate independently. */
+.console {
+  --bg: var(--ps-canvas);
+  --panel: var(--ps-surface);
+  --panel-2: var(--ps-subtle);
+  --line: var(--ps-line);
+  --line-bright: var(--ps-control-border);
+  --text: var(--ps-text);
+  --muted: var(--ps-muted);
+  --amber: var(--ps-brand);
+  --green: var(--ps-allow);
+  --red: var(--ps-block);
+  --cyan: var(--ps-brand);
+  --display: var(--ps-ui-font);
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ps-ui-font);
+  font-size: 14px;
+}
+
+.console :is(.topbar, .panel) { background: var(--panel); }
+.console .panel { border-radius: 8px; animation: none; }
+.console :is(input, pre) { background: var(--panel-2); }
+.console :is(pre, .log-time) { font-family: var(--ps-code-font); }
+.console :is(.nav-item.active, .btn.active, .btn:hover:not(:disabled), .log-row:hover) {
+  background: var(--ps-brand-soft);
+  border-color: var(--ps-control-border);
+}
+.console .approval { border-left-color: var(--ps-review); background: var(--panel); }
+.console .status-REQUIRE_APPROVAL { color: var(--ps-review); }
+.console :is(.chip.ok, .chip.demo, .btn.approve, .btn.reject) { border-color: currentColor; }
+.console .chip.demo { padding: 4px 10px; background: var(--ps-brand-soft); }
+.console .mark { background: var(--ps-brand-soft); }
+.console .nav-index { color: var(--ps-muted); }
+
 .approval h3 { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .approval-target { margin: 8px 0; overflow-wrap: anywhere; }
 .approval-meta { margin: 8px 0; color: var(--muted); overflow-wrap: anywhere; }
