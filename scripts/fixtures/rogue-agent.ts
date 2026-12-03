@@ -1,11 +1,11 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { ExecutionGateway, GatewayResult } from '../gateway/ExecutionGateway';
-import { PolicyEngine } from '../engine/PolicyEngine';
-import { ApprovalCache } from '../gateway/ApprovalCache';
-import { AuditLogger } from '../logging/AuditLogger';
-import { Action, AuditLogEntry, PermissionDecision, Policy } from '../core/types';
+import { ExecutionGateway, GatewayResult } from '../../src/gateway/ExecutionGateway';
+import { PolicyEngine } from '../../src/engine/PolicyEngine';
+import { ApprovalCache } from '../../src/gateway/ApprovalCache';
+import { AuditLogger } from '../../src/logging/AuditLogger';
+import { Action, AuditLogEntry, PermissionDecision, Policy } from '../../src/core/types';
 
 const FIXED_TIME = '2026-11-27T00:00:00.000Z';
 const DEMO_SECRET = 'permiscope-demo-fixture-secret';
