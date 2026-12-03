@@ -88,8 +88,6 @@ test('setup and footer guides resolve to the deployed docs', async ({ page, requ
     page.getByRole('link', { name: 'Try the human approval walkthrough' }),
     page.getByRole('link', { name: 'Trust boundary' }),
     page.getByRole('contentinfo').getByRole('link', { name: 'Getting started' }),
-    page.getByRole('contentinfo').getByRole('link', { name: 'Architecture decisions' }),
-    page.getByRole('contentinfo').getByRole('link', { name: 'Share feedback' }),
     page.getByRole('contentinfo').getByRole('link', { name: 'Security model' }),
     page.getByRole('contentinfo').getByRole('link', { name: 'Telemetry' }),
   ];
@@ -101,4 +99,15 @@ test('setup and footer guides resolve to the deployed docs', async ({ page, requ
     expect(response.ok(), href).toBe(true);
     expect(await response.text()).toContain('id="VPContent"');
   }
+});
+
+test('footer points to troubleshooting and the issue chooser', async ({ page }) => {
+  await page.goto('/');
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByRole('link', { name: 'Troubleshooting' })).toHaveAttribute(
+    'href', '/docs/getting-started.html#troubleshooting',
+  );
+  await expect(footer.getByRole('link', { name: 'Report an issue' })).toHaveAttribute(
+    'href', 'https://github.com/shubhusion/Permiscope/issues/new/choose',
+  );
 });

@@ -19,6 +19,9 @@ test('agent host tabs are keyboard navigable and copy only the selected prompt',
   await expect(page.locator('.prompt-preview pre')).toBeVisible();
   await page.getByRole('button', { name: /Copy codex agent setup prompt/ }).click();
 
+  const verify = page.locator('.setup-verification');
+  await expect(verify).toContainText('doctor --host=codex');
+  await expect(verify).toContainText('Permiscope entry found');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain('Codex (.codex/hooks.json):');
   expect(copied).toContain('permiscope@latest hook codex');

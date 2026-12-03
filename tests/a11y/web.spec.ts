@@ -70,19 +70,23 @@ test('install tabs and copy buttons work with the keyboard', async ({ page, cont
   expect(copied).toContain('yarn add permiscope@latest');
 });
 
-test('landing sample explains individual decisions and the primary action opens the scenario', async ({
-  page,
-}) => {
+test('sample approval shows both audit outcomes and can reset', async ({ page }) => {
   await page.goto('/');
-  const sample = page.getByRole('region', { name: 'Example run' });
-  await expect(sample.getByText('Sample data')).toBeVisible();
-  await expect(sample.getByText('Sensitive file access requires human approval.')).toBeVisible();
-  const allowed = sample.locator('summary').filter({ hasText: 'Run npm test' });
-  await allowed.focus();
+  await page.getByRole('link', { name: 'Try a sample approval' }).click();
+  const sample = page.getByRole('region', { name: 'Review a report export' });
+  await expect(sample.getByText('Simulation', { exact: true })).toBeVisible();
+  const approve = sample.getByRole('button', { name: 'Approve sample' });
+  await approve.focus();
   await page.keyboard.press('Enter');
-  await expect(sample.getByText('The command is on the executable allowlist.')).toBeVisible();
+  const result = sample.getByText('The simulated export completed.', { exact: false });
+  await expect(result).toBeFocused();
+  await expect(sample.getByText('completed', { exact: true })).toBeVisible();
+  await sample.getByRole('button', { name: 'Reset simulation' }).click();
+  await expect(approve).toBeFocused();
+  await sample.getByRole('button', { name: 'Reject sample' }).click();
+  await expect(sample.getByText('failed_before_execution', { exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Explore sample decisions', exact: true }).click();
+  await sample.getByRole('link', { name: 'Explore sample decisions' }).click();
   await expect(page).toHaveURL(/#\/console\/scenario$/);
   await expect(page.getByRole('heading', { name: 'Rogue agent' })).toBeVisible();
 });

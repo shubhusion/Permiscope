@@ -64,26 +64,91 @@ const HOST_ANCHORS: Record<HostKey, string> = {
   opencode: 'opencode',
 };
 
-const DECISIONS = [
-  {
-    action: 'Run npm test',
-    status: 'Allowed',
-    tone: 'allow',
-    detail: 'The command is on the executable allowlist.',
-  },
-  {
-    action: 'Read .env',
-    status: 'Needs review',
-    tone: 'ask',
-    detail: 'Sensitive file access requires human approval.',
-  },
-  {
-    action: 'Write production config',
-    status: 'Blocked',
-    tone: 'block',
-    detail: 'The target is outside the permitted write scope.',
-  },
-];
+const HOST_COVERAGE: Record<HostKey, string> = {
+  claude: 'PreToolUse checks configured shell, file, and WebFetch tools.',
+  cursor: 'Configured shell, file, and MCP hooks report policy decisions to Cursor.',
+  codex: 'PreToolUse checks tool calls. Codex handles native permission prompts.',
+  opencode:
+    'The plugin checks supported tools. Its approval mode controls how review requests are handled.',
+};
+
+function ApprovalExample() {
+  const [decision, setDecision] = useState<'approved' | 'rejected' | null>(null);
+  const approve = useRef<HTMLButtonElement>(null);
+  const result = useRef<HTMLParagraphElement>(null);
+  const interacted = useRef(false);
+  const approved = decision === 'approved';
+
+  useEffect(() => {
+    if (interacted.current) {
+      (decision ? result.current : approve.current)?.focus({ preventScroll: true });
+    }
+  }, [decision]);
+
+  const review = (next: typeof decision) => {
+    interacted.current = true;
+    setDecision(next);
+  };
+
+  return (
+    <section
+      className="hero-visual scope-card"
+      id="sample-approval"
+      tabIndex={-1}
+      aria-labelledby="example-title"
+    >
+      <header className="example-header">
+        <h2 id="example-title">Review a report export</h2>
+        <span>Simulation</span>
+      </header>
+      <p className="example-target">
+        The agent wants to save a fictional operations report. Policy requires your approval. These
+        controls only change the example shown here.
+      </p>
+      {decision ? (
+        <div className="example-result">
+          <p ref={result} tabIndex={-1}>
+            <strong>{approved ? 'Approved' : 'Rejected'}</strong>
+            {' · '}
+            {approved ? 'The simulated export completed.' : 'The simulated export was blocked.'}
+          </p>
+          <dl aria-label="Sample audit record">
+            <dt>Action</dt>
+            <dd>
+              <code>export_report</code>
+            </dd>
+            <dt>Review</dt>
+            <dd>{approved ? 'APPROVED' : 'REJECTED'}</dd>
+            <dt>Outcome</dt>
+            <dd>{approved ? 'completed' : 'failed_before_execution'}</dd>
+          </dl>
+          <button className="btn-ghost" type="button" onClick={() => review(null)}>
+            Reset simulation
+          </button>
+        </div>
+      ) : (
+        <div className="example-actions">
+          <button
+            ref={approve}
+            className="btn-primary"
+            type="button"
+            onClick={() => review('approved')}
+          >
+            Approve sample
+          </button>
+          <button className="btn-ghost" type="button" onClick={() => review('rejected')}>
+            Reject sample
+          </button>
+        </div>
+      )}
+      <p className="example-footer">
+        <a href="#/console/scenario" onClick={() => track('console_open')}>
+          Explore sample decisions
+        </a>
+      </p>
+    </section>
+  );
+}
 
 function InstallTabs({ idPrefix, onCopy }: { idPrefix: string; onCopy?: () => void }) {
   const [manager, setManager] = usePackageManager();
@@ -183,36 +248,15 @@ export default function Landing() {
               Check actions against policy, ask for approval when needed, and record what happened.
             </p>
             <div className="hero-actions">
-              <a
-                className="btn-primary"
-                href="#/console/scenario"
-                onClick={() => track('console_open')}
-              >
-                Explore sample decisions <span aria-hidden="true">→</span>
+              <a className="btn-primary" href="#sample-approval">
+                Try a sample approval <span aria-hidden="true">→</span>
               </a>
               <a className="btn-ghost" href="#paths">
                 Choose your setup
               </a>
             </div>
           </div>
-          <section className="hero-visual scope-card" aria-labelledby="example-title">
-            <header className="example-header">
-              <h2 id="example-title">Example run</h2>
-              <span>Sample data</span>
-            </header>
-            {DECISIONS.map(({ action, status, tone, detail }) => (
-              <details key={action} className="example-decision" open={tone === 'ask'}>
-                <summary>
-                  <span className="example-action">{action}</span>
-                  <span className={`example-status example-status-${tone}`}>{status}</span>
-                </summary>
-                <p>{detail}</p>
-              </details>
-            ))}
-            <p className="example-footer">
-              <a href="#/console/chain">Inspect the sample audit chain</a>
-            </p>
-          </section>
+          <ApprovalExample />
         </section>
 
         <section className="landing-demo" id="demo" aria-labelledby="demo-heading">
@@ -233,29 +277,14 @@ export default function Landing() {
 
         <section className="paths" id="paths" aria-labelledby="setup-title">
           <h2 id="setup-title">Choose your setup</h2>
-          <a className="path-card" href="#hosts">
-            <h3>Set up a coding agent</h3>
-            <p>
-              Native hooks and plugins for Claude Code, Cursor, Codex and OpenCode. No framework
-              changes.
-            </p>
-            <span className="path-link">
-              See hook setup{' '}
-              <span className="path-arrow" aria-hidden="true">
-                →
-              </span>
-            </span>
-          </a>
-          <a className="path-card" href="#start">
-            <h3>Integrate a custom agent</h3>
-            <p>Use the TypeScript adapter, HTTP sidecar, MCP wrapper or Python SDK.</p>
-            <span className="path-link">
-              See quick start{' '}
-              <span className="path-arrow" aria-hidden="true">
-                →
-              </span>
-            </span>
-          </a>
+          <nav aria-label="Setup paths">
+            <a className="btn-ghost" href="#hosts">
+              Coding-agent hooks <span aria-hidden="true">↓</span>
+            </a>
+            <a className="btn-ghost" href="#start">
+              Custom-agent SDK and API <span aria-hidden="true">↓</span>
+            </a>
+          </nav>
         </section>
 
         <section className="agent-setup" id="hosts" aria-labelledby="agent-title">
@@ -290,9 +319,29 @@ export default function Landing() {
               </details>
             </Tabs>
           </div>
-          <a className="btn-ghost" href={guide('hooks', HOST_ANCHORS[host])}>
-            Read setup guide
-          </a>
+          <div className="setup-verification">
+            <h3>Verify setup</h3>
+            <p>{HOST_COVERAGE[host]}</p>
+            <p>
+              From the project root, run this command and look for “Permiscope entry found” next to{' '}
+              <code>{HOST_FILES[host]}</code>.
+            </p>
+            <div className="setup-demo-command">
+              <code>{`npx permiscope@latest doctor --host=${host}`}</code>
+              <CopyButton
+                text={`npx permiscope@latest doctor --host=${host}`}
+                label="Copy verification command"
+              />
+            </div>
+            <p>
+              Doctor checks the config. To confirm actions reach the integration, try a covered tool
+              and check the decision log using the host guide.
+            </p>
+            <a className="btn-ghost" href={guide('hooks', HOST_ANCHORS[host])}>
+              Read setup guide
+            </a>
+            <a href={guide('getting-started', 'troubleshooting')}>Troubleshoot setup</a>
+          </div>
         </section>
 
         <section className="quickstart" id="start">
@@ -383,7 +432,7 @@ export default function Landing() {
                 <a href={`${BASE}api/`}>API reference</a>
               </li>
               <li>
-                <a href={guide('adr/README')}>Architecture decisions</a>
+                <a href={guide('getting-started', 'troubleshooting')}>Troubleshooting</a>
               </li>
             </ul>
           </div>
@@ -400,7 +449,7 @@ export default function Landing() {
                 <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>Contributing</a>
               </li>
               <li>
-                <a href={guide('feedback')}>Share feedback</a>
+                <a href={`${REPO}/issues/new/choose`}>Report an issue</a>
               </li>
             </ul>
           </div>

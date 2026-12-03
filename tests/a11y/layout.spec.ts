@@ -53,7 +53,7 @@ for (const { name, width, height } of viewports) {
             '.landing-brand',
             '.hero-copy',
             '.landing-workflow h2',
-            '.path-card',
+            '.paths h2',
               '.prompt-block',
             '.quickstart-copy',
           ].map(left),
@@ -94,7 +94,7 @@ for (const { name, width, height } of viewports) {
           const computed = getComputedStyle(document.querySelector(selector)!);
           return { size: parseFloat(computed.fontSize), family: computed.fontFamily };
         };
-        return { lede: style('.hero-lede'), card: style('.path-card p') };
+        return { lede: style('.hero-lede'), card: style('.example-target') };
       });
 
       expect(type.lede.size).toBeGreaterThanOrEqual(16);
