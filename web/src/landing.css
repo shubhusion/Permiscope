@@ -73,7 +73,11 @@
 }
 
 .landing-nav nav a:hover,
-.landing-nav nav a:focus-visible { color: var(--brand); }
+.landing-nav nav a:focus-visible {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
 
 .landing-nav .nav-github { color: var(--brand); }
 
@@ -90,7 +94,14 @@
   cursor: pointer;
 }
 
-.landing-theme-toggle:hover { background: var(--panel-2); border-color: var(--brand); }
+.landing :is(.landing-theme-toggle, .nav-toggle, .cmd-tabs button, .copy-btn) {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.landing :is(.landing-theme-toggle, .nav-toggle, .cmd-tabs button:not([aria-selected='true']), .copy-btn[data-status='idle']):is(:hover, :focus-visible) {
+  background: var(--ps-brand-soft);
+  border-color: var(--brand);
+}
 
 .nav-toggle {
   display: none;
@@ -101,8 +112,6 @@
   border-radius: 8px;
   font: 600 14px / 1.2 var(--font-body);
 }
-
-.nav-toggle:hover { border-color: var(--brand); }
 
 .landing .brand-name { font-size: 20px; letter-spacing: -0.03em; }
 
@@ -163,7 +172,7 @@
   background: var(--brand);
   color: var(--ps-on-brand);
 }
-.landing .btn-primary:hover { background: var(--ps-brand-hover); }
+.landing .btn-primary:is(:hover, :focus-visible) { background: var(--ps-brand-hover); }
 
 .landing .btn-ghost {
   background: var(--panel);
@@ -173,9 +182,15 @@
 .landing .btn-ghost:hover { background: var(--panel-2); border-color: var(--brand); }
 
 .landing .text-action { color: var(--brand); }
-.landing .text-action:hover { text-decoration: underline; text-underline-offset: 4px; }
+.landing .text-action:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
 .action-arrow { flex: none; }
 .action-arrow-down { transform: rotate(90deg); }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .landing .action-arrow { transition: translate 160ms ease; }
+  .landing a:hover .action-arrow { translate: 3px 0; }
+  .landing a:hover .action-arrow-down { translate: 0 3px; }
+}
 
 .landing .example-approve { background: var(--ps-allow-soft); color: var(--ps-allow); }
 .landing .example-reject { color: var(--ps-block); }
@@ -375,7 +390,6 @@
   white-space: nowrap;
 }
 .copy-btn svg { flex: none; }
-.copy-btn:hover { background: var(--panel-2); border-color: var(--brand); }
 .copy-btn[data-status="copied"] { color: var(--ps-allow); background: var(--ps-allow-soft); }
 .copy-btn[data-status="error"] { color: var(--ps-block); background: var(--ps-block-soft); }
 
