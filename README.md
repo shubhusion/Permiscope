@@ -40,7 +40,7 @@ To try human approval and verify the resulting audit records, use the
 | Your setup | Start here |
 | --- | --- |
 | Claude Code, Cursor, Codex, or OpenCode | [Hooks and plugins](./docs/hooks.md) |
-| Node.js or TypeScript agent | [TypeScript adapter](./docs/getting-started.md) |
+| Node.js or TypeScript agent | [TypeScript adapter](./docs/getting-started.md) · [Structured outcomes](./docs/integrations.md#read-structured-typescript-execution-outcomes) |
 | Python, HTTP, or MCP | [Integration guide](./docs/integrations.md) |
 
 ## Trust boundary
