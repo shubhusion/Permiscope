@@ -99,12 +99,13 @@ const PROMPT_INTRO =
   'the allowed and blocked actions. Ask before changing files outside the host ' +
   'config directory or package.json.';
 
+const OPENCODE_PREFLIGHT =
+  'Before editing any files, run opencode --version and confirm it reports 2.x. ' +
+  'If it reports 1.x, stop and ask the user to upgrade OpenCode.';
+
 const OPENCODE_NOTE =
   'Install permiscope@latest and permiscope-opencode-plugin@latest in this project. ' +
-  'The plugin is a separate npm package and imports only the public permiscope API, ' +
-  'so no repository checkout is needed. If it is not published yet, build it with ' +
-  '"npm run build:opencode" from a Permiscope checkout and copy plugins/opencode ' +
-  'into .opencode/plugins/permiscope. Then write this opencode.json:';
+  'Then write this opencode.json:';
 
 function prompt(config: object, heading: string, note?: string): string {
   return [
@@ -114,7 +115,7 @@ function prompt(config: object, heading: string, note?: string): string {
     ...(note ? [note, ''] : []),
     JSON.stringify(config, null, 2),
     '',
-    'See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md for details.',
+    'See https://shubhusion.github.io/Permiscope/docs/hooks.html for details.',
   ].join('\n');
 }
 
@@ -122,11 +123,14 @@ export const AGENT_PROMPTS: Record<HostKey, string> = {
   claude: prompt(CLAUDE_CONFIG, 'Claude Code (.claude/settings.json):'),
   cursor: prompt(CURSOR_CONFIG, 'Cursor (.cursor/hooks.json):'),
   codex: prompt(CODEX_CONFIG, 'Codex (.codex/hooks.json):'),
-  opencode: prompt(
-    OPENCODE_CONFIG,
-    'OpenCode (permiscope-opencode-plugin + opencode.json):',
-    OPENCODE_NOTE,
-  ),
+  opencode: [
+    OPENCODE_PREFLIGHT,
+    prompt(
+      OPENCODE_CONFIG,
+      'OpenCode V2 (permiscope-opencode-plugin + opencode.json):',
+      OPENCODE_NOTE,
+    ),
+  ].join('\n\n'),
 };
 
 export const TS_SNIPPET = `import { PermiscopeAdapter } from 'permiscope';
@@ -138,7 +142,7 @@ const content = await gate.act('run_command', {
 });
 // -> "hello"`;
 
-export const PYTHON_SNIPPET = `# Start first: PERMISCOPE_SIDECAR_TOKEN=dev-token npx permiscope serve
+export const PYTHON_SNIPPET = `# Start the local sidecar using the integration guide. Replace dev-token if needed.
 from permiscope import Permiscope
 
 scope = Permiscope(token="dev-token")
@@ -147,7 +151,7 @@ decision = scope.decide("run_command", {"command": "echo hello"})
 result = scope.execute("run_command", {"command": "echo governed"})
 print(decision, result["success"])`;
 
-export const HTTP_SNIPPET = `# Start first: PERMISCOPE_SIDECAR_TOKEN=dev-token npx permiscope serve
+export const HTTP_SNIPPET = `# Start the local sidecar using the integration guide. Replace dev-token if needed.
 curl -sS http://127.0.0.1:8787/v1/execute \\
   -H 'Authorization: Bearer dev-token' \\
   -H 'Content-Type: application/json' \\

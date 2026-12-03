@@ -1575,6 +1575,11 @@ Malformed input, unmapped tools and policy errors deny. Other events return no v
 
 ## OpenCode
 
+Run `opencode --version` before installing the plugin. It requires OpenCode 2.x.
+OpenCode 1.x cannot load the generated plugin entry even when `permiscope doctor --host=opencode`
+finds it. After setup, use a covered tool and check the [hook decision records](./hook-decisions.md)
+to confirm the plugin is active.
+
 OpenCode V2 plugins can register `ctx.permission.hook("evaluate")`. The plugin is packaged as
 the npm package `permiscope-opencode-plugin` and imports only the public `permiscope` API, so
 the published package can be installed directly:
@@ -1594,7 +1599,7 @@ npm install permiscope@latest permiscope-opencode-plugin@latest
 }
 ```
 
-Until then, build and copy the local plugin; its imports resolve against the installed
+For local plugin development, build and copy the plugin. Its imports resolve against the installed
 `permiscope` package rather than repository paths:
 
 ```bash
