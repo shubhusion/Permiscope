@@ -419,8 +419,8 @@ export default function Landing() {
             <p>Real agent risks, and the control that answers each one.</p>
           </div>
           <div className="feature-grid">
-            {PROBLEMS.map((item, index) => (
-              <article className={`feature reveal-${(index % 3) + 1}`} key={item.number}>
+            {PROBLEMS.map((item) => (
+              <article className="feature" key={item.number}>
                 <span className="feature-number">{item.number}</span>
                 <h3 className="feature-risk">{item.risk}</h3>
                 <p className="feature-answer">{item.answer}</p>
@@ -442,7 +442,7 @@ export default function Landing() {
           <div className="host-grid">
             {HOSTS.map((host, index) => (
               <a
-                className={`host-card reveal-${index + 1}`}
+                className="host-card"
                 href={host.href}
                 key={host.name}
                 target="_blank"

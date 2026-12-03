@@ -128,13 +128,15 @@ This prevents corruption from concurrent writes.
 
 ## Strict Mode
 
-Set `PERMISCOPE_STRICT_LOGGING=true` to block actions if logging fails:
+The execution gateway requires the INTENT write to succeed before calling the
+executor. A logger that throws or returns `false` from `logWithStatus()` stops the
+action with `AUDIT_WRITE_FAILED` and `outcome: "failed_before_execution"`, even
+when the logger itself is configured without strict mode. Older custom loggers
+that expose only `log()` must throw to signal a failed write.
 
-```
-Action execution blocked due to strict logging mode.
-```
-
-This ensures no action proceeds without an audit record.
+`PERMISCOPE_STRICT_LOGGING=true` makes logger writes throw on failure for direct
+logger callers. The gateway handles RESULT write failures separately, preserving
+the execution outcome and returning `evidenceStatus: "failed"`.
 
 ## Log Rotation and Segments
 

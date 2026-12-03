@@ -137,7 +137,7 @@ describe('audit chain', () => {
 
   test('strict logging failure propagates and blocks the action', async () => {
     const logger = new AuditLogger(dir, true, { secret: 'k1', keyId: 'v1' });
-    jest.spyOn(logger, 'log').mockRejectedValue(new Error('disk full'));
+    jest.spyOn(logger, 'logWithStatus').mockRejectedValue(new Error('disk full'));
     const gateway = new ExecutionGateway(
       new PolicyEngine({ scopes: [{ actionName: 'safe', decision: 'ALLOW' }] }),
       { safe: async () => 'ok' },
