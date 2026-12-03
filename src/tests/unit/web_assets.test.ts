@@ -53,7 +53,7 @@ describeBuilt('built web assets', () => {
     expect(content).toContain('Decide what your AI agent can do.');
     expect(content).toContain('install command');
     expect(content).toContain('Copy demo command');
-    expect(content).toContain('STAR ON GITHUB');
+    expect(content).toContain('Star on GitHub');
     expect(content).toContain('agent setup prompt');
     expect(content).toContain('beforeShellExecution');
     expect(content).toContain('failClosed');

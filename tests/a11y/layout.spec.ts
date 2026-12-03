@@ -5,6 +5,7 @@ const viewports = [
   { name: 'laptop', width: 1024, height: 768 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'mobile', width: 390, height: 844 },
+  { name: 'small mobile', width: 320, height: 700 },
 ] as const;
 
 for (const { name, width, height } of viewports) {
@@ -39,6 +40,32 @@ for (const { name, width, height } of viewports) {
       });
 
       expect(offenders).toEqual([]);
+    });
+
+    test('the main sections align with the navigation and fit the viewport', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('h1')).toBeVisible();
+
+      const positions = await page.evaluate(() => {
+        const left = (selector: string) =>
+          Math.round(document.querySelector(selector)!.getBoundingClientRect().left);
+        return {
+          leftEdges: [
+            '.landing-brand',
+            '.hero-copy',
+            '.landing-workflow h2',
+            '.path-card',
+            '.features .section-head',
+            '.host-card',
+            '.prompt-block',
+            '.quickstart-copy',
+          ].map(left),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+
+      expect(new Set(positions.leftEdges).size).toBe(1);
+      expect(positions.overflow).toBeLessThanOrEqual(0);
     });
 
     test('hosts and agent sections have top padding', async ({ page }) => {
@@ -115,7 +142,7 @@ for (const { name, width, height } of viewports) {
         else rows.push([top]);
       }
 
-      const columns = width >= 1200 ? 4 : width > 900 ? 2 : 1;
+      const columns = width >= 1200 ? 4 : width > 600 ? 2 : 1;
       expect(rows.map((row) => row.length)).toEqual(Array(Math.ceil(4 / columns)).fill(columns));
     });
 
@@ -178,6 +205,12 @@ test.describe('mobile navigation', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const hooks = page.getByRole('link', { name: 'Hooks', exact: true });
     await expect(hooks).toBeVisible();
+    await hooks.focus();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await toggle.click();
     await hooks.click();
     await page.waitForTimeout(400);
 
@@ -226,4 +259,13 @@ test('the landing demo section does not resize the desktop console badge', async
   const badge = page.getByText('DEMO DATA', { exact: true });
   await expect(badge).toBeVisible();
   expect((await badge.boundingBox())?.height).toBeLessThan(40);
+});
+
+test('the branded favicon resolves relative to the landing page', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="icon"]').evaluate((icon: HTMLLinkElement) => icon.href);
+  const response = await request.get(href);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toContain('image/svg+xml');
+  expect(await response.text()).toContain('<title>Permiscope</title>');
 });

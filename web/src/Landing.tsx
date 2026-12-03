@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import CopyButton from './CopyButton';
 import Tabs from './Tabs';
 import { track } from './analytics';
@@ -104,35 +104,30 @@ function useFixtureStats(): FixtureStats | null {
 
 const PROBLEMS = [
   {
-    number: '01',
     risk: 'An agent tries “rm -rf .”',
     answer: 'Blocked before it runs',
     detail:
       'Commands are parsed into argv and matched against an executable allowlist. Operators, substitution and interpreters fail closed.',
   },
   {
-    number: '02',
     risk: 'One approval covers a thousand calls',
     answer: 'One grant, one action',
     detail:
       'Sensitive actions pause for a human. Grants are single-use and TTL-bound, so consent cannot be replayed.',
   },
   {
-    number: '03',
     risk: 'You need to prove what happened',
     answer: 'Signed evidence, not a screenshot',
     detail:
       'Intent and result records are hash-linked by default and HMAC-signed when a signing key is configured. Segment heads make tail truncation visible to verifiers.',
   },
   {
-    number: '04',
     risk: 'Every agent uses different tools',
     answer: 'One policy engine in every runtime',
     detail:
       'Use the TypeScript adapter, the HTTP sidecar, the MCP wrapper, or native hooks for Claude Code, Cursor and Codex.',
   },
   {
-    number: '05',
     risk: 'Security claims without evidence',
     answer: 'A corpus that runs on every CI job',
     detail:
@@ -228,18 +223,29 @@ export default function Landing() {
   const [host, setHost] = useState<HostKey>('claude');
   const [language, setLanguage] = useState<LanguageKey>('ts');
 
+  const menuToggle = useRef<HTMLButtonElement>(null);
+
   const closeMenu = (): void => setMenuOpen(false);
 
   return (
     <div className="landing">
-      <header className="landing-nav">
-        <a className="landing-brand" href="#/" onClick={closeMenu}>
+      <header
+        className="landing-nav"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && menuOpen) {
+            closeMenu();
+            menuToggle.current?.focus();
+          }
+        }}
+      >
+        <a className="landing-brand" href={import.meta.env.BASE_URL}>
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
           <span className="brand-name">Permiscope</span>
         </a>
         <button
           type="button"
           className="nav-toggle"
+          ref={menuToggle}
           aria-expanded={menuOpen}
           aria-controls="landing-nav-links"
           onClick={() => setMenuOpen((open) => !open)}
@@ -250,9 +256,6 @@ export default function Landing() {
           id="landing-nav-links"
           className={menuOpen ? 'nav-open' : ''}
           aria-label="Landing sections"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') closeMenu();
-          }}
         >
           <a href="#workflow" onClick={closeMenu}>
             How it works
@@ -319,6 +322,22 @@ export default function Landing() {
           </section>
         </section>
 
+        <div className="logo-strip" aria-label="Works with Claude Code, Cursor, Codex and OpenCode">
+          <span className="logo-strip-label">Works with</span>
+          {HOSTS.map((host) => (
+            <span className="logo-strip-item" key={host.name}>
+              {host.logo ? (
+                <span className="brand-logo" aria-hidden="true" style={brandLogoStyle(host.logo)} />
+              ) : (
+                <span className="host-wordmark" aria-hidden="true">
+                  {host.wordmark}
+                </span>
+              )}
+              {host.logo ? <span>{host.name}</span> : null}
+            </span>
+          ))}
+        </div>
+
         <section className="landing-workflow" id="workflow" aria-labelledby="workflow-title">
           <h2 id="workflow-title">From request to evidence</h2>
           <ol>
@@ -353,43 +372,25 @@ export default function Landing() {
           </a>
         </section>
 
-        <div className="logo-strip" aria-label="Works with Claude Code, Cursor, Codex and OpenCode">
-          <span className="logo-strip-label">WORKS WITH</span>
-          {HOSTS.map((host) => (
-            <span className="logo-strip-item" key={host.name}>
-              {host.logo ? (
-                <span className="brand-logo" aria-hidden="true" style={brandLogoStyle(host.logo)} />
-              ) : (
-                <span className="host-wordmark" aria-hidden="true">
-                  {host.wordmark}
-                </span>
-              )}
-              {host.logo ? <span>{host.name}</span> : null}
-            </span>
-          ))}
-        </div>
-
         <section className="paths" id="paths" aria-label="Choose your integration path">
           <a className="path-card" href="#hosts">
-            <span className="path-index">01</span>
             <h2>I use a coding agent</h2>
             <p>
               Native hooks and plugins for Claude Code, Cursor, Codex and OpenCode. No framework
               changes.
             </p>
             <span className="path-link">
-              SEE HOOK SETUP{' '}
+              See hook setup{' '}
               <span className="path-arrow" aria-hidden="true">
                 →
               </span>
             </span>
           </a>
           <a className="path-card" href="#start">
-            <span className="path-index">02</span>
             <h2>I have a custom agent</h2>
             <p>Use the TypeScript adapter, HTTP sidecar, MCP wrapper or Python SDK.</p>
             <span className="path-link">
-              SEE QUICK START{' '}
+              See quick start{' '}
               <span className="path-arrow" aria-hidden="true">
                 →
               </span>
@@ -414,14 +415,11 @@ export default function Landing() {
 
         <section className="features" id="how">
           <div className="section-head">
-            <p className="eyebrow">WHAT YOU GET</p>
-            <h2>A gate, not a promise.</h2>
-            <p>Real agent risks, and the control that answers each one.</p>
+            <h2>Controls for agent actions</h2>
           </div>
           <div className="feature-grid">
             {PROBLEMS.map((item) => (
-              <article className="feature" key={item.number}>
-                <span className="feature-number">{item.number}</span>
+              <article className="feature" key={item.risk}>
                 <h3 className="feature-risk">{item.risk}</h3>
                 <p className="feature-answer">{item.answer}</p>
                 <p className="feature-detail">{item.detail}</p>
@@ -432,7 +430,6 @@ export default function Landing() {
 
         <section className="hosts" id="hosts">
           <div className="section-head">
-            <p className="eyebrow">NATIVE INTEGRATIONS</p>
             <h2>Works with the agent you already use.</h2>
             <p>
               Four native integrations, one policy file, one evaluator and one set of decisions. No
@@ -440,7 +437,7 @@ export default function Landing() {
             </p>
           </div>
           <div className="host-grid">
-            {HOSTS.map((host, index) => (
+            {HOSTS.map((host) => (
               <a
                 className="host-card"
                 href={host.href}
@@ -448,7 +445,7 @@ export default function Landing() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <span className="host-index">0{index + 1}</span>
+                <span className="sr-only">Opens in a new tab. </span>
                 {host.logo ? (
                   <span
                     className="brand-logo host-logo"
@@ -464,7 +461,7 @@ export default function Landing() {
                 <code>{host.command}</code>
                 <p>{host.note}</p>
                 <span className="host-link" aria-hidden="true">
-                  SETUP <ExternalIcon newTab />
+                  Setup <ExternalIcon />
                 </span>
               </a>
             ))}
@@ -473,7 +470,6 @@ export default function Landing() {
 
         <section className="agent-setup" id="agent">
           <div className="section-head">
-            <p className="eyebrow">LET YOUR AGENT DO IT</p>
             <h2>Paste one prompt. Keep reviewing the diff.</h2>
             <p>
               The agent installs the package, detects your host, writes the hook config and runs the
@@ -504,13 +500,12 @@ export default function Landing() {
             </Tabs>
           </div>
           <a className="btn-ghost" href={START}>
-            MANUAL SETUP GUIDE <ExternalIcon />
+            Manual setup guide <ExternalIcon />
           </a>
         </section>
 
         <section className="quickstart" id="start">
           <div className="quickstart-copy">
-            <p className="eyebrow">QUICK START</p>
             <h2>One import. One gate.</h2>
             <p>
               Install the package, point your agent's executable actions at the adapter, and let the
@@ -534,7 +529,7 @@ export default function Landing() {
               target="_blank"
               rel="noreferrer"
             >
-              FULL INTEGRATION GUIDE <ExternalIcon newTab />
+              Full integration guide <ExternalIcon newTab />
             </a>
           </div>
           <Tabs
@@ -567,18 +562,17 @@ export default function Landing() {
         </section>
 
         <section className="closing">
-          <p className="eyebrow">BUILT IN THE OPEN</p>
           <h2>Make your agent's actions reviewable.</h2>
           <p>Read the code, run the eval corpus, and bring the gate into your own loop.</p>
           <div className="hero-actions">
             <a className="btn-primary" href="#start">
-              GET STARTED
+              Get started
             </a>
             <a className="btn-ghost" href={REPO} target="_blank" rel="noreferrer">
-              STAR ON GITHUB <ExternalIcon newTab />
+              Star on GitHub <ExternalIcon newTab />
             </a>
             <a className="btn-ghost" href={NPM} target="_blank" rel="noreferrer">
-              VIEW ON NPM
+              View on npm
             </a>
             <a
               className="btn-ghost"
@@ -586,17 +580,14 @@ export default function Landing() {
               target="_blank"
               rel="noreferrer"
             >
-              FIND A FIRST ISSUE
+              Find a first issue
             </a>
           </div>
         </section>
       </main>
 
       <footer className="landing-footer">
-        <span>PERMISCOPE · COOPERATIVE GOVERNANCE</span>
-        <span className="trademark">
-          Host names and logos are trademarks of their respective owners; no endorsement is implied.
-        </span>
+        <span>Permiscope · Cooperative governance</span>
         <span>
           <a href={NPM} target="_blank" rel="noreferrer">
             npm
@@ -632,6 +623,9 @@ export default function Landing() {
             Contributing
           </a>
         </span>
+        <small className="trademark">
+          Host names and logos are trademarks of their respective owners.
+        </small>
       </footer>
     </div>
   );
