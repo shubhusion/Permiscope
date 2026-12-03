@@ -94,6 +94,22 @@ const logger = new AuditLogger('./logs', false, {
 const result = logger.verifyChain();
 ```
 
+The CLI and dashboard report hash-chain integrity separately from signature coverage.
+Coverage counts verified, unsigned, missing-key, and invalid signatures across records
+examined, including the legacy head or segmented manifest and segment heads. A chain
+can have intact links without authenticated signatures. If the log is incomplete or
+unreadable, these counts may only cover the records reached before the failure.
+
+`AuditLogger.verifyReport()` exposes both results. The legacy `verifyChain()` result and
+CLI exit codes retain combined validity. Exit 0 means existing verification checks passed,
+1 means a check failed, and 2 means the target could not be resolved. A successful verification
+can include unsigned records under permissive logging.
+
+HMAC verification establishes that a record was signed with a matching shared key.
+It does not identify which holder of that key created the record. Audit evidence is
+limited to actions routed through Permiscope. For retention and restore procedures,
+see [Back up and restore segmented evidence](#back-up-and-restore-segmented-evidence).
+
 ### Verification Checks
 
 1. **Sequence continuity** — each entry's `sequence` is the expected number

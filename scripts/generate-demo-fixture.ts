@@ -76,6 +76,8 @@ async function main(): Promise<void> {
     logs,
     chain: {
       valid: scenario.chain.valid,
+      integrityValid: scenario.chain.integrityValid,
+      signatures: scenario.chain.signatures,
       errors: scenario.chain.errors ?? [],
       entries: scenario.chain.entries ?? allEntries.length,
       checks: ['sequence', 'hash links', 'head record', 'signatures', 'parse validity'],

@@ -111,7 +111,7 @@ export async function generateRogueFixture(outputPath: string = OUTPUT): Promise
       results.push({ decision: result.decision, success: result.success });
     }
 
-    const chain = auditLogger.verifyChain();
+    const chain = auditLogger.verifyReport();
     if (!chain.valid) {
       throw new Error(`Rogue-agent audit chain failed verification: ${chain.errors.join('; ')}`);
     }
@@ -126,7 +126,7 @@ export async function generateRogueFixture(outputPath: string = OUTPUT): Promise
       version: '1.1.0',
       scenario: 'rogue-agent',
       generatedAt: FIXED_TIME,
-      chain: { valid: chain.valid, errors: chain.errors, entries: entries.length },
+      chain,
       steps: steps.map((step, index) => ({
         name: step.name,
         actionName: step.action.actionName,

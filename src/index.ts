@@ -43,7 +43,11 @@ export { withRequestContext, requestContext, requestToken } from './core/request
 export type { RequestContext } from './core/requestContext';
 export { AuditLogger, redactSensitive } from './logging/AuditLogger';
 export { migrateLegacyAudit } from './logging/migrateAudit';
-export type { AuditLoggerOptions } from './logging/AuditLogger';
+export type {
+  AuditLoggerOptions,
+  AuditSignatureCoverage,
+  AuditVerificationReport,
+} from './logging/AuditLogger';
 export { defaultPolicy } from './defaults/defaultPolicy';
 export { definePolicy, PolicyBuilder, ScopeBuilder } from './policy/builder';
 export { loadPolicyFile, mergePolicy, resolvePolicy, PolicyFileError } from './policy/loadPolicy';

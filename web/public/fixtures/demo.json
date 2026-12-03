@@ -88,6 +88,13 @@
   ],
   "chain": {
     "valid": true,
+    "integrityValid": true,
+    "signatures": {
+      "verified": 9,
+      "unsigned": 0,
+      "missingKey": 0,
+      "invalid": 0
+    },
     "errors": [],
     "entries": 8,
     "checks": [

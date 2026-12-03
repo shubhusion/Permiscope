@@ -4,8 +4,15 @@
   "generatedAt": "2026-11-27T00:00:00.000Z",
   "chain": {
     "valid": true,
-    "errors": [],
-    "entries": 8
+    "integrityValid": true,
+    "entries": 8,
+    "signatures": {
+      "verified": 9,
+      "unsigned": 0,
+      "missingKey": 0,
+      "invalid": 0
+    },
+    "errors": []
   },
   "steps": [
     {

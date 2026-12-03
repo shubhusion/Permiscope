@@ -93,19 +93,9 @@ function redact(params: Record<string, any>): Record<string, string> {
 
 // API: Audit chain status
 app.get('/api/chain', (_req, res) => {
-  const result = auditLogger.verifyChain();
-  const entries = segmented
-    ? auditLogger.readEntries().length
-    : fs.existsSync(logPath)
-      ? fs
-          .readFileSync(logPath, 'utf-8')
-          .split('\n')
-          .filter((line) => line.trim() !== '').length
-      : 0;
+  const result = auditLogger.verifyReport();
   res.json({
-    valid: result.valid,
-    errors: result.errors,
-    entries,
+    ...result,
     checks: ['sequence', 'hash links', 'head record', 'signatures', 'parse validity'],
   });
 });

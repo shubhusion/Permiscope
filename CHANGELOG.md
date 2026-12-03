@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Report audit-chain integrity and signature coverage separately in the CLI and dashboard.
 - Add opt-in typed execution and evidence results to the TypeScript adapter.
 
 - Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.

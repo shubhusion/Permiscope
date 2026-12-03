@@ -84,3 +84,11 @@ test('the demo overview labels the static evaluation as sample data', async ({ p
   await page.goto('/#/console/overview');
   await expect(page.getByRole('heading', { name: 'Sample adversarial eval' })).toBeVisible();
 });
+
+test('audit verification separates chain integrity from signature coverage', async ({ page }) => {
+  await page.goto('/#/console/chain');
+  await expect(page.getByRole('heading', { name: 'Chain integrity' })).toBeVisible();
+  const signatures = page.locator('.panel').filter({ hasText: 'Signature coverage' });
+  await expect(signatures.locator('.kv').filter({ hasText: 'Verified' })).toContainText('9');
+  await expect(signatures.locator('.kv').filter({ hasText: 'Unsigned' })).toContainText('0');
+});
