@@ -130,6 +130,7 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 ## Merged since v2.2.2
 
 - #284 separates integrity checks from signature coverage in audit verification.
+- #281 adds opt-in structured TypeScript adapter outcomes.
 
 ## Next
 

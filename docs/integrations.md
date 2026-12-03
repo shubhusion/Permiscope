@@ -106,6 +106,33 @@ See [examples/integrations/workflow-runner.ts](../examples/integrations/workflow
 
 ---
 
+## Read structured TypeScript execution outcomes
+
+Use `actWithResult()` for a built-in action or `wrapWithResult()` for your own executor.
+The legacy `act()` and `wrap()` methods still return output on success and throw on failure.
+
+```typescript
+const result = await permiscope.actWithResult('run_command', { command: 'echo hello' });
+
+if (result.outcome === 'execution_uncertain' || result.evidenceStatus === 'failed') {
+  console.error('Inspect execution and evidence before retrying', {
+    operationId: result.operationId,
+    outcome: result.outcome,
+    evidenceStatus: result.evidenceStatus,
+  });
+} else if (!result.success) {
+  console.error(result.decision, result.reasonCode);
+} else {
+  console.log(result.output);
+}
+```
+
+- **`failed_before_execution`** means the executor did not run. Address the denial, approval requirement, or other reported cause before resubmitting.
+- **`completed`** means execution finished. Check `success` and `compensated` for postconditions and compensation, and don’t replay a completed action just to repair missing evidence.
+- **`execution_uncertain`** means an executor threw and may already have committed effects. Inspect the destination before deciding whether to retry.
+- **`evidenceStatus: "failed"`** means the RESULT write failed independently of execution. When present, `operationId` matches the audit entries' `intentHash`. Use it to locate the INTENT and any RESULT, then [verify the audit store](./audit-logging.md#integrity-verification).
+- **INTENT write failures** still reject with `code: "AUDIT_WRITE_FAILED"` and `outcome: "failed_before_execution"`. Shadow blocks return `decision: "SHADOW_BLOCK"` with a synthetic output and no execution outcome.
+
 ## Language-Agnostic Sidecar
 
 For agent stacks that are not Node.js, run Permiscope as a loopback HTTP service.

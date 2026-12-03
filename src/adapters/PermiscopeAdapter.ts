@@ -4,6 +4,7 @@ import {
   ActionExecutor,
   PrincipalProvider,
   Approver,
+  GatewayResult,
 } from '../gateway/ExecutionGateway';
 import { ApprovalCache } from '../gateway/ApprovalCache';
 import { AuditLogger } from '../logging/AuditLogger';
@@ -11,6 +12,11 @@ import { Policy, Action } from '../core/types';
 import { defaultPolicy } from '../defaults/defaultPolicy';
 import { Budget, BudgetStore, BudgetTracker } from '../gateway/BudgetTracker';
 import { loadPolicyFile } from '../policy/loadPolicy';
+
+/** Shadow mode can return a synthetic message without invoking the wrapped executor. */
+export type WrappedActionResult<T> =
+  | (GatewayResult<T | null> & { decision: Exclude<GatewayResult['decision'], 'SHADOW_BLOCK'> })
+  | (GatewayResult<string> & { decision: 'SHADOW_BLOCK' });
 
 export interface AdapterConfig {
   policy?: Policy;
@@ -87,22 +93,19 @@ export class PermiscopeAdapter {
    * `principalProvider`; callers cannot supply it per action.
    */
   async act(actionName: string, params: Record<string, any>): Promise<any> {
-    const action: Action = {
-      actionName: actionName as any,
-      parameters: params,
-      agentId: this.defaultAgentId,
-      timestamp: new Date(),
-    };
+    return this.unwrapResult(await this.actWithResult(actionName, params));
+  }
 
-    const result = await this.gateway.run(action);
-
-    if (!result.success) {
-      throw new Error(
-        `Permiscope Blocked Action: ${result.decision} (${result.reasonCode ?? 'Policy Violation'}) - ${result.error || result.remediation || 'Policy Violation'}`,
-      );
-    }
-
-    return result.output;
+  /**
+   * Execute an action and return the gateway's structured result, including
+   * execution and audit evidence status. Gateway errors, such as an INTENT
+   * write failure, still reject the promise.
+   */
+  actWithResult(
+    actionName: string,
+    params: Record<string, unknown>,
+  ): Promise<GatewayResult<unknown>> {
+    return this.gateway.run(this.createAction(actionName, params));
   }
 
   /**
@@ -125,24 +128,40 @@ export class PermiscopeAdapter {
     actionName: string,
     executor: (params: Record<string, any>) => Promise<T>,
   ): (params: Record<string, any>) => Promise<T> {
-    return async (params: Record<string, any>): Promise<T> => {
-      const action: Action = {
-        actionName: actionName as any,
-        parameters: params,
-        agentId: this.defaultAgentId,
-        timestamp: new Date(),
-      };
+    const governed = this.wrapWithResult(actionName, executor);
+    return async (params) => this.unwrapResult(await governed(params)) as T;
+  }
 
-      // Every governed call goes through the gateway exactly once: policy,
-      // approval, execution and audit stay on a single path.
-      const result = await this.gateway.run(action, false, executor);
-      if (!result.success) {
-        throw new Error(
-          `Permiscope Blocked Action: ${result.decision} (${result.reasonCode ?? 'Policy Violation'}) - ${result.error || result.remediation || 'Policy Violation'}`,
-        );
-      }
-      return result.output as T;
+  /**
+   * Wrap an executor and return the gateway's structured result with typed
+   * output. Gateway errors, such as an INTENT write failure, still reject.
+   */
+  wrapWithResult<T>(
+    actionName: string,
+    executor: (params: Record<string, any>) => Promise<T>,
+  ): (params: Record<string, any>) => Promise<WrappedActionResult<T>> {
+    return async (params) => {
+      const result = await this.gateway.run(this.createAction(actionName, params), false, executor);
+      return result as WrappedActionResult<T>;
     };
+  }
+
+  private createAction(actionName: string, parameters: Record<string, unknown>): Action {
+    return {
+      actionName,
+      parameters,
+      agentId: this.defaultAgentId,
+      timestamp: new Date(),
+    };
+  }
+
+  private unwrapResult(result: GatewayResult<unknown>): unknown {
+    if (!result.success) {
+      throw new Error(
+        `Permiscope Blocked Action: ${result.decision} (${result.reasonCode ?? 'Policy Violation'}) - ${result.error || result.remediation || 'Policy Violation'}`,
+      );
+    }
+    return result.output;
   }
 
   /**

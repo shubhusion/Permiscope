@@ -19,12 +19,13 @@ export type {
   McpGovernorOptions,
   McpCallResult,
 } from './adapters/McpGovernor';
-export type { AdapterConfig } from './adapters/PermiscopeAdapter';
+export type { AdapterConfig, WrappedActionResult } from './adapters/PermiscopeAdapter';
 
 // ============================================
 // ADVANCED API - For Custom Implementations
 // ============================================
 export { ExecutionGateway } from './gateway/ExecutionGateway';
+export type { EvidenceStatus, GatewayOutcome, GatewayResult } from './gateway/ExecutionGateway';
 export { BudgetTracker } from './gateway/BudgetTracker';
 export { IdempotencyCache } from './gateway/IdempotencyCache';
 export { FileBudgetStore } from './gateway/FileBudgetStore';
