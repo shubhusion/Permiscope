@@ -32,7 +32,7 @@ test('quick start command buttons copy the install and demo commands', async ({
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('/#start');
 
   await page
     .locator('#start')
@@ -42,7 +42,10 @@ test('quick start command buttons copy the install and demo commands', async ({
     'npm install permiscope@latest',
   );
 
-  await page.locator('#demo').getByRole('button', { name: /Copy demo command/i }).click();
+  await page
+    .locator('#demo')
+    .getByRole('button', { name: /Copy demo command/i })
+    .click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     'npx permiscope@latest --demo',
   );
@@ -50,7 +53,7 @@ test('quick start command buttons copy the install and demo commands', async ({
 
 test('install tabs and copy buttons work with the keyboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('/#start');
 
   const quickstart = page.locator('#start');
   await quickstart.getByRole('tab', { name: 'pnpm' }).click();
@@ -80,9 +83,13 @@ test('sample approval shows both audit outcomes and can reset', async ({ page })
   await page.keyboard.press('Enter');
   const result = sample.getByText('The simulated export completed.', { exact: false });
   await expect(result).toBeFocused();
+  const record = sample.getByLabel('Sample audit record');
+  await expect(record).toContainText('export_report');
+  await expect(record).toContainText('Approval required');
   await expect(sample.getByText('completed', { exact: true })).toBeVisible();
   await expect(sample.getByRole('link', { name: 'Verify a real audit record' })).toHaveAttribute(
-    'href', '/docs/approval-starter.html#verify-the-evidence',
+    'href',
+    '/docs/approval-starter.html#verify-the-evidence',
   );
   await sample.getByRole('button', { name: 'Reset simulation' }).click();
   await expect(approve).toBeFocused();
@@ -112,14 +119,22 @@ test('landing dark mode is keyboard accessible, persistent, and readable on mobi
   await expect(toggle).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
+  await page.locator('#agent').click();
+  await page.locator('#start > summary').click();
   await page.getByText('Preview prompt', { exact: true }).click();
   await expect(landing.locator('.prompt-preview pre.shiki')).toBeVisible();
-  const colors = await landing.locator('.code-panel .shiki .line span').first().evaluate((token) => {
-    const style = getComputedStyle(token);
-    return { rendered: style.color, dark: style.getPropertyValue('--shiki-dark').trim() };
-  });
+  const colors = await landing
+    .locator('.code-panel .shiki .line span')
+    .first()
+    .evaluate((token) => {
+      const style = getComputedStyle(token);
+      return { rendered: style.color, dark: style.getPropertyValue('--shiki-dark').trim() };
+    });
   expect(colors.dark).toMatch(/^#[\da-f]{6}$/i);
-  const rgb = colors.dark.slice(1).match(/../g)!.map((channel) => parseInt(channel, 16));
+  const rgb = colors.dark
+    .slice(1)
+    .match(/../g)!
+    .map((channel) => parseInt(channel, 16));
   expect(colors.rendered).toBe(`rgb(${rgb.join(', ')})`);
 
   const results = await new AxeBuilder({ page })
