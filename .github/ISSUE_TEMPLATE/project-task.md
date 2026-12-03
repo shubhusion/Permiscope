@@ -43,7 +43,7 @@ Name the ADR this follows (for example ADR-0001, ADR-0018, ADR-0029). If the dec
 
 ## Rollout / release
 
-Current npm version: 2.1.0. State whether this ships in unreleased v2.2.0 and confirm no tag or publish is part of the change.
+Current npm version: check `npm view permiscope version`. State whether this is part of unreleased work and confirm no tag or publish is part of the change.
 
 ## Acceptance criteria
 
