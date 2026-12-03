@@ -5,7 +5,7 @@ test('agent host tabs are keyboard navigable and copy only the selected prompt',
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/#agent');
+  await page.goto('/');
 
   const claude = page.getByRole('tab', { name: 'Claude Code' });
   await claude.focus();
@@ -31,7 +31,7 @@ test('agent host tabs are keyboard navigable and copy only the selected prompt',
 });
 
 test('quickstart language tabs switch to highlighted snippets', async ({ page }) => {
-  await page.goto('/#start');
+  await page.goto('/');
 
   await page.getByRole('tab', { name: 'Python' }).click();
   await expect(page.locator('.code-tab-panel pre.shiki')).toBeVisible();
@@ -43,8 +43,7 @@ test('quickstart language tabs switch to highlighted snippets', async ({ page })
   await expect(page.locator('.code-tab-panel')).toContainText('/v1/execute');
   await expect(page.getByRole('tablist', { name: 'Package manager' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Configure the sidecar' })).toHaveAttribute(
-    'href',
-    '/docs/integrations.html#language-agnostic-sidecar',
+    'href', '/docs/integrations.html#language-agnostic-sidecar',
   );
 
   await page.getByRole('tab', { name: 'MCP' }).click();
@@ -63,14 +62,14 @@ test('a failed copy is visible instead of silently ignored', async ({ page }) =>
       value: () => false,
     });
   });
-  await page.goto('/#start');
+  await page.goto('/');
 
   await page.locator('.quickstart .copy-btn').first().click();
   await expect(page.locator('.quickstart .copy-btn').first()).toContainText('Copy failed');
 });
 
 test('package manager choice persists across reloads', async ({ page }) => {
-  await page.goto('/#start');
+  await page.goto('/');
 
   await page.getByRole('tab', { name: 'pnpm' }).first().click();
   await page.reload();
@@ -85,7 +84,7 @@ test('package manager choice persists across reloads', async ({ page }) => {
 
 test('OpenCode setup checks for V2 before editing configuration', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/#agent');
+  await page.goto('/');
   const verification = page.locator('.setup-verification');
   await expect(verification.getByText('opencode --version', { exact: true })).toHaveCount(0);
   await page.getByRole('tab', { name: 'OpenCode V2' }).click();

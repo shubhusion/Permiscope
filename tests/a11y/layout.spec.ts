@@ -52,9 +52,10 @@ for (const { name, width, height } of viewports) {
           leftEdges: [
             '.landing-brand',
             '.hero-copy',
-            '.landing-boundary',
+            '.landing-workflow h2',
             '.paths h2',
-            '.setup-paths',
+              '.prompt-block',
+            '.quickstart-copy',
           ].map(left),
           overflow: document.documentElement.scrollWidth - window.innerWidth,
         };
@@ -64,20 +65,24 @@ for (const { name, width, height } of viewports) {
       expect(positions.overflow).toBeLessThanOrEqual(0);
     });
 
-    test('setup starts with two visible guide links and optional inline examples', async ({
-      page,
-    }) => {
+    test('demo and agent sections have top padding', async ({ page }) => {
       await page.goto('/');
-      const paths = page.locator('#paths');
-      await expect(
-        paths.getByRole('link', { name: 'Read the coding-agent guide' }),
-      ).toHaveAttribute('href', '/docs/hooks.html');
-      await expect(paths.getByRole('link', { name: 'Read the integration guide' })).toHaveAttribute(
-        'href',
-        '/docs/integrations.html',
-      );
-      await expect(page.locator('.prompt-block')).toBeHidden();
-      await expect(page.locator('.code-tab-panel')).toBeHidden();
+      await expect(page.locator('h1')).toBeVisible();
+
+      const gaps = await page.evaluate(() => {
+        const gap = (section: string, heading: string) => {
+          const outer = document.querySelector(section)!.getBoundingClientRect();
+          const inner = document.querySelector(heading)!.getBoundingClientRect();
+          return Math.round(inner.top - outer.top);
+        };
+        return {
+          demo: gap('.landing-demo', '.landing-demo .section-head'),
+          agent: gap('.agent-setup', '.agent-setup .section-head'),
+        };
+      });
+
+      expect(gaps.demo).toBeGreaterThan(32);
+      expect(gaps.agent).toBeGreaterThan(32);
     });
 
     test('body copy uses the readable type scale', async ({ page }) => {
@@ -106,7 +111,7 @@ for (const { name, width, height } of viewports) {
     }
 
     test('coding-agent setup and verification adapt to the viewport', async ({ page }) => {
-      await page.goto('/#hosts');
+      await page.goto('/');
       const prompt = (await page.locator('.prompt-block').boundingBox())!;
       const verification = (await page.locator('.setup-verification').boundingBox())!;
 
@@ -122,7 +127,7 @@ for (const { name, width, height } of viewports) {
     test('footer groups stay readable within the viewport', async ({ page }) => {
       await page.goto('/');
       const footer = page.getByRole('contentinfo');
-      await expect(footer.getByRole('heading', { name: 'Docs' })).toBeVisible();
+      await expect(footer.getByRole('heading', { name: 'Learn' })).toBeVisible();
       await expect(footer.getByRole('heading', { name: 'Project' })).toBeVisible();
       await expect(footer.getByRole('link', { name: 'Contributing' })).toBeVisible();
     });
@@ -156,15 +161,10 @@ test.describe('mobile navigation', () => {
     await setup.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#paths')).toBeFocused();
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            document.querySelector('#paths h2')!.getBoundingClientRect().top -
-            document.querySelector('.landing-nav')!.getBoundingClientRect().bottom,
-        ),
-      )
-      .toBeGreaterThanOrEqual(-2);
+    await expect.poll(() => page.evaluate(() =>
+      document.querySelector('#paths h2')!.getBoundingClientRect().top -
+      document.querySelector('.landing-nav')!.getBoundingClientRect().bottom,
+    )).toBeGreaterThanOrEqual(-2);
     await expect(page.locator('.landing-nav nav')).not.toHaveClass(/nav-open/);
   });
 });
@@ -209,20 +209,15 @@ test('the landing demo section does not resize the desktop console badge', async
 
 test('the branded favicon resolves relative to the landing page', async ({ page, request }) => {
   await page.goto('/');
-  const href = await page
-    .locator('link[rel="icon"]')
-    .evaluate((icon: HTMLLinkElement) => icon.href);
+  const href = await page.locator('link[rel="icon"]').evaluate((icon: HTMLLinkElement) => icon.href);
   const response = await request.get(href);
   expect(response.ok()).toBe(true);
   expect(response.headers()['content-type']).toContain('image/svg+xml');
   expect(await response.text()).toContain('<title>Permiscope</title>');
 });
 
-test('a saved setup bookmark scrolls to the coding-agent setup on initial load', async ({
-  page,
-}) => {
+test('a saved setup bookmark scrolls to the coding-agent setup on initial load', async ({ page }) => {
   await page.goto('/#agent');
-  await expect(page.locator('#agent')).toBeInViewport();
-  await expect(page.locator('.prompt-block')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Set up your coding agent' })).toBeInViewport();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
