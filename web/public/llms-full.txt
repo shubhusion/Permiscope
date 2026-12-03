@@ -3566,7 +3566,7 @@ In a new directory with Node.js 24 or newer, install these dependencies:
 
 ```bash
 npm init -y
-npm install --save-exact permiscope@2.2.0 @langchain/core@1.5.1 zod@4.6.7
+npm install --save-exact permiscope@2.2.2 @langchain/core@1.5.1 zod@4.6.7
 ```
 
 ## Wrap and invoke the tool

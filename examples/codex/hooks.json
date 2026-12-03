@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y permiscope@2.1.0 hook codex",
+            "command": "npx -y permiscope@2.2.2 hook codex",
             "timeout": 30,
             "statusMessage": "Checking Permiscope policy"
           }
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y permiscope@2.1.0 hook codex"
+            "command": "npx -y permiscope@2.2.2 hook codex"
           }
         ]
       }
