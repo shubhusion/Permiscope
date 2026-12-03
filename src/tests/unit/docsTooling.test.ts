@@ -63,6 +63,24 @@ describe('generated documentation tooling', () => {
     }
   });
 
+  it('links every documentation-index page from the VitePress sidebar', () => {
+    const index = fs.readFileSync(path.join(root, 'docs', 'README.md'), 'utf8');
+    const pages = new Set(
+      Array.from(index.matchAll(/\]\(\.\/([^)#?]+\.md)(?:[?#][^)]*)?\)/g), (match) => match[1]),
+    );
+    expect(pages.size).toBeGreaterThanOrEqual(30);
+
+    const config = fs.readFileSync(path.join(root, 'docs', '.vitepress', 'config.mts'), 'utf8');
+    const sidebarLinks = new Set(
+      Array.from(config.matchAll(/link:\s*'(\/[^']*)'/g), (match) => match[1]),
+    );
+    const missing = [...pages]
+      .map((page) => `/${page.replace(/\.md$/, '')}`)
+      .filter((link) => !sidebarLinks.has(link));
+
+    expect(missing).toEqual([]);
+  });
+
   it('ships a generated API page without local absolute paths', () => {
     const apiIndex = path.join(root, 'web', 'public', 'api', 'index.html');
     expect(fs.existsSync(apiIndex)).toBe(true);
