@@ -50,20 +50,17 @@ npm test
 Before opening a PR, run the same gates CI runs:
 
 ```bash
-npm run lint
-npm run build
-npm test
-npm run eval
-npm run typecheck:web
-npm run build:web
+npm run verify
 npx playwright install chromium   # first time only
 npm run test:a11y
-npm run build:esm
-npm run check:package
 npm run e2e
 npm run smoke:package
 npm audit --audit-level=moderate
 ```
+
+`npm run verify` is the shared CI/release gate: build (CJS, ESM, OpenCode), typecheck
+web/plugins/tests, tests, lint, format check, eval, redteam, web and docs builds, and the
+package check.
 
 `npm run audit:verify` verifies `./logs/audit.log` locally. Report results in the PR
 body rather than saying "tests pass" — separate automated checks from manual review.

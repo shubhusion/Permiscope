@@ -42,14 +42,8 @@ Report the result you actually observed. Separate automated checks from manual i
 
 | Gate | Result |
 |---|---|
-| `npm run lint` | |
-| `npm run build` | |
-| `npm test` | |
-| `npm run eval` | |
-| `npm run typecheck:web` / `npm run build:web` | |
-| `npm run typecheck:plugins` | |
+| `npm run verify` | |
 | `npm run test:a11y` | |
-| `npm run build:esm` / `npm run check:package` | |
 | `npm run e2e` / `npm run smoke:package` | |
 | Python SDK tests | |
 | `npm audit --audit-level=moderate` | |
