@@ -61,4 +61,4 @@ New to open source? Start with a [good first issue](https://github.com/shubhusio
 or follow the [contribution guide](./CONTRIBUTING.md). Report vulnerabilities privately
 through [GitHub Security](https://github.com/shubhusion/Permiscope/security/advisories/new).
 
-[Changelog](./CHANGELOG.md) · [Roadmap](./ROADMAP.md) · [API reference](https://shubhusion.github.io/Permiscope/api/) · [MIT License](./LICENSE)
+[Changelog](./CHANGELOG.md) · [Roadmap](./ROADMAP.md) · [API reference](https://shubhusion.github.io/Permiscope/api/) · [Audit verification](./docs/audit-logging.md#integrity-verification) · [MIT License](./LICENSE)

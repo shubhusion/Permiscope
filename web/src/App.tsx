@@ -85,8 +85,8 @@ function Head({
       )}
       <span className={`chip ${DEMO ? 'demo' : 'ok'}`}>{DEMO ? 'DEMO DATA' : 'LIVE'}</span>
       {data && (
-        <span className={`chip ${data.chain.valid ? 'ok' : ''}`}>
-          CHAIN {data.chain.valid ? 'VALID' : 'INVALID'}
+        <span className={`chip ${(data.chain.integrityValid ?? data.chain.valid) ? 'ok' : ''}`}>
+          CHAIN {(data.chain.integrityValid ?? data.chain.valid) ? 'VALID' : 'INVALID'}
         </span>
       )}
       <button className="btn" onClick={reload} aria-label="Reload data">
@@ -163,16 +163,20 @@ function Overview({ data }: { data: DashboardData }) {
           <h2 className="panel-title">Audit chain</h2>
           <div
             className="metric"
-            style={{ color: data.chain.valid ? 'var(--green)' : 'var(--red)' }}
+            style={{
+              color:
+                (data.chain.integrityValid ?? data.chain.valid) ? 'var(--green)' : 'var(--red)',
+            }}
           >
-            {data.chain.valid ? 'OK' : 'FAIL'}
+            {(data.chain.integrityValid ?? data.chain.valid) ? 'OK' : 'FAIL'}
           </div>
           <div className="metric-label">{data.chain.entries} entries · sequence + head anchor</div>
           <div className="bar">
             <span
               style={{
                 width: '100%',
-                background: data.chain.valid ? 'var(--green)' : 'var(--red)',
+                background:
+                  (data.chain.integrityValid ?? data.chain.valid) ? 'var(--green)' : 'var(--red)',
               }}
             />
           </div>
@@ -487,6 +491,8 @@ function Drawer({ log, close }: { log: LogView; close: () => void }) {
 }
 
 function Chain({ data }: { data: DashboardData }) {
+  const { chain } = data;
+  const integrityValid = chain.integrityValid ?? chain.valid;
   return (
     <>
       <PageHead
@@ -496,12 +502,9 @@ function Chain({ data }: { data: DashboardData }) {
       />
       <div className="grid two">
         <section className="panel">
-          <h2 className="panel-title">Chain status</h2>
-          <div
-            className="metric"
-            style={{ color: data.chain.valid ? 'var(--green)' : 'var(--red)' }}
-          >
-            {data.chain.valid ? 'VALID' : 'INVALID'}
+          <h2 className="panel-title">Chain integrity</h2>
+          <div className="metric" style={{ color: integrityValid ? 'var(--green)' : 'var(--red)' }}>
+            {integrityValid ? 'VALID' : 'INVALID'}
           </div>
           <div className="metric-label">{data.chain.entries} recorded entries</div>
           {data.chain.errors && data.chain.errors.length > 0 && (
@@ -515,7 +518,34 @@ function Chain({ data }: { data: DashboardData }) {
           )}
         </section>
         <section className="panel">
-          <h2 className="panel-title">Checks performed</h2>
+          <h2 className="panel-title">Signature coverage</h2>
+          {chain.signatures ? (
+            <>
+              <p>Records checked include audit entries and chain anchors.</p>
+              <dl>
+                <div className="kv">
+                  <dt>Verified</dt>
+                  <dd>{chain.signatures.verified}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Unsigned</dt>
+                  <dd>{chain.signatures.unsigned}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Missing key</dt>
+                  <dd>{chain.signatures.missingKey}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Invalid</dt>
+                  <dd>{chain.signatures.invalid}</dd>
+                </div>
+              </dl>
+              {!integrityValid && <p>Coverage may be incomplete because chain integrity failed.</p>}
+            </>
+          ) : (
+            <p>Signature coverage is unavailable for these records.</p>
+          )}
+          <h3 className="panel-title">Checks performed</h3>
           <ul className="check-list">
             {data.chain.checks.map((check) => (
               <li key={check}>{check}</li>

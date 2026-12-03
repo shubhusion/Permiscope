@@ -371,7 +371,7 @@ async function main() {
       readOnly: true,
     });
     const label = resolved.label;
-    const result = logger.verifyChain();
+    const result = logger.verifyReport();
     if (result.valid) {
       console.log(`✅ Audit chain valid: ${label}`);
     } else {
@@ -381,6 +381,11 @@ async function main() {
         console.error(`  ... and ${result.errors.length - 10} more error(s)`);
       }
     }
+    console.log(`Chain integrity: ${result.integrityValid ? 'valid' : 'invalid'}`);
+    const { verified, unsigned, missingKey, invalid } = result.signatures;
+    console.log(
+      `Signatures checked (entries and anchors): ${verified} verified, ${unsigned} unsigned, ${missingKey} missing key, ${invalid} invalid`,
+    );
     process.exit(result.valid ? 0 : 1);
   }
 

@@ -22,6 +22,8 @@ export interface LogView {
 
 export interface ChainView {
   valid: boolean;
+  integrityValid?: boolean;
+  signatures?: { verified: number; unsigned: number; missingKey: number; invalid: number };
   entries: number;
   checks: string[];
   errors?: string[];

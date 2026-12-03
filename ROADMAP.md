@@ -127,6 +127,10 @@ This is a breaking release; see the [migration guide](./docs/migration.md#1x--20
 | #215 | Trial tarball, `trial:pack` verification and honest unreleased markers |
 | #216 | Generated TypeDoc API, `llms.txt`/`llms-full.txt`, docs navigation and CI drift check |
 
+## Merged since v2.2.2
+
+- #284 separates integrity checks from signature coverage in audit verification.
+
 ## Next
 
 Ideas, not commitments. Open an issue before starting any of them.

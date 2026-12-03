@@ -124,7 +124,11 @@ describe('audit chain', () => {
     const rotated = new AuditLogger(dir, false, { secret: 'k2', keyId: 'v2', keyRing });
     expect(rotated.verifyChain().valid).toBe(true);
     await rotated.log(entry());
-    expect(rotated.verifyChain().valid).toBe(true);
+    expect(rotated.verifyReport()).toMatchObject({
+      valid: true,
+      integrityValid: true,
+      signatures: { verified: 4, unsigned: 0, missingKey: 0, invalid: 0 },
+    });
   });
 
   test('an unknown keyId makes verification fail closed', async () => {
@@ -132,7 +136,39 @@ describe('audit chain', () => {
     await logger.log(entry());
 
     const withoutKey = new AuditLogger(dir, false, { secret: 'k2', keyId: 'v2' });
+    expect(withoutKey.verifyReport()).toMatchObject({
+      valid: false,
+      integrityValid: true,
+      signatures: { verified: 0, unsigned: 0, missingKey: 2, invalid: 0 },
+    });
     expect(withoutKey.verifyChain().valid).toBe(false);
+  });
+
+  test('reports intact unsigned records without claiming signature verification', async () => {
+    const logger = new AuditLogger(dir, false, { env: {}, warnOnUnsigned: false });
+    await logger.log(entry());
+
+    expect(logger.verifyReport()).toEqual({
+      valid: true,
+      integrityValid: true,
+      entries: 1,
+      errors: [],
+      signatures: { verified: 0, unsigned: 2, missingKey: 0, invalid: 0 },
+    });
+  });
+
+  test('keeps integrity separate when a head signature does not verify', async () => {
+    const logger = new AuditLogger(dir, false, { secret: 'k1', keyId: 'v1' });
+    await logger.log(entry());
+    const target = path.join(dir, 'audit.log.head');
+    const head = JSON.parse(fs.readFileSync(target, 'utf8'));
+    fs.writeFileSync(target, JSON.stringify({ ...head, signature: 'bad-signature' }));
+
+    expect(logger.verifyReport()).toMatchObject({
+      valid: false,
+      integrityValid: true,
+      signatures: { verified: 1, unsigned: 0, missingKey: 0, invalid: 1 },
+    });
   });
 
   test('strict logging failure propagates and blocks the action', async () => {
