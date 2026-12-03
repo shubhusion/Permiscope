@@ -70,6 +70,8 @@ test('docs use the shared palette in both appearances', async ({ page }) => {
 
 test('setup and footer guides resolve to the deployed docs', async ({ page, request }) => {
   await page.goto('/');
+  await page.locator('#agent').click();
+  await page.locator('#start > summary').click();
   const setupGuide = page.getByRole('link', { name: 'Read setup guide' });
   for (const [host, anchor] of [
     ['Claude Code', 'claude-code'],
@@ -86,7 +88,9 @@ test('setup and footer guides resolve to the deployed docs', async ({ page, requ
   const links = [
     page.getByRole('link', { name: 'Full integration guide' }),
     page.getByRole('link', { name: 'Try the human approval walkthrough' }),
-    page.getByRole('link', { name: 'Trust boundary' }),
+    page.getByRole('link', { name: 'Read the security model' }),
+    page.getByRole('link', { name: 'Read the coding-agent guide' }),
+    page.getByRole('link', { name: 'Read the integration guide' }),
     page.getByRole('contentinfo').getByRole('link', { name: 'Getting started' }),
     page.getByRole('contentinfo').getByRole('link', { name: 'Security model' }),
     page.getByRole('contentinfo').getByRole('link', { name: 'Telemetry' }),
