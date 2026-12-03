@@ -147,3 +147,5 @@ Permiscope is cooperative governance, not a sandbox ([ADR-0001](./docs/adr/0001-
 See [limitations](./docs/limitations.md). It is single-machine by default; segmentation
 and the file-backed budget store share state across processes on one host. The demo is
 read-only and never exposes a live approval endpoint.
+
+The [web redesign](https://github.com/shubhusion/Permiscope/issues/269) covers the landing page, operator console, docs theme, and brand assets.
