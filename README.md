@@ -143,7 +143,7 @@ Hosts fail closed without credentials. Set these before deploying:
 | `PERMISCOPE_AUDIT_KEY_RING` | Medium | JSON map of key ID → secret so old entries stay verifiable after rotation. |
 | `PERMISCOPE_DASHBOARD_TOKEN` | **High** | Bearer token for every dashboard API route; requests are rejected without it. |
 | `PERMISCOPE_SIDECAR_TOKEN` | **High** | Bearer token required by the HTTP sidecar. |
-| `PERMISCOPE_STRICT_LOGGING` | Medium | Set `true` to block actions when the audit log cannot be written. Hosts enable this. |
+| `PERMISCOPE_STRICT_LOGGING` | Medium | Set `true` to make audit logger write failures throw. The gateway blocks a failed INTENT write regardless of this setting. |
 | `PERMISCOPE_POLICY_FILE` | Medium | Override `.permiscope/policy.json` with a shared declarative policy file. |
 | `PERMISCOPE_APPROVAL_MODE` | Medium | OpenCode approval mode: `deny` (default), `ask` or `passthrough`. |
 | `PERMISCOPE_HOOK_LOG_DIR` | Medium | Override the per-project hook decision log directory. |

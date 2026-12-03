@@ -269,11 +269,10 @@ export class ExecutionGateway {
     if (canonical.reasonCode) reasonCode = canonical.reasonCode;
     error = canonical.error;
 
-    // INTENT is written before any side effect; strict logging blocks here.
-    // An INTENT failure propagates: the executor was never invoked.
+    // A known INTENT write failure stops the call before any side effect.
     const intentHash = await this.writeIntent(identity, governedAction, decision);
 
-    // Reserve only after INTENT is durable; another caller may have used the
+    // Reserve only after INTENT is recorded; another caller may have used the
     // last slot in between.
     let budgetRemaining = prepared.budgetRemaining;
     const reservation = await this.reserveExecution(identity, decision, dryRun);
@@ -380,7 +379,7 @@ export class ExecutionGateway {
       .update(JSON.stringify({ action, decision, principal: identity }))
       .digest('hex');
     try {
-      await this.auditLogger.log({
+      const recorded = await this.writeAuditEntry({
         timestamp: this.clock().toISOString(),
         agentId: identity,
         action,
@@ -389,12 +388,13 @@ export class ExecutionGateway {
         intentHash,
         result: { planned: true },
       });
+      if (!recorded) throw new Error('INTENT was not recorded');
     } catch (error: any) {
       const message = String(error?.message ?? error);
       const wrapped: Error & { code?: string; outcome?: string } = new Error(
         message.includes('Audit log write failed')
           ? message
-          : `Audit log write failed: ${message}. Action blocked by strict logging mode.`,
+          : `Audit log write failed: ${message}. Action blocked before execution.`,
       );
       wrapped.code = 'AUDIT_WRITE_FAILED';
       wrapped.outcome = 'failed_before_execution';
@@ -516,22 +516,27 @@ export class ExecutionGateway {
     outcome: ExecutionOutcome,
     dryRun: boolean,
   ): Promise<boolean> {
-    const entry = {
+    return this.writeAuditEntry({
       timestamp: this.clock().toISOString(),
       agentId: identity,
       action,
       decision,
-      phase: 'RESULT' as const,
+      phase: 'RESULT',
       intentHash,
       result: { success: outcome.success, output: outcome.output, error: outcome.error, dryRun },
-    };
-    const logger = this.auditLogger as AuditLogger & {
-      logWithStatus?: (value: typeof entry) => Promise<boolean>;
-    };
-    if (typeof logger.logWithStatus === 'function') {
+    });
+  }
+
+  private async writeAuditEntry(entry: Parameters<AuditLogger['log']>[0]): Promise<boolean> {
+    const logger = this.auditLogger;
+    // A subclass that overrides only log() still owns its storage.
+    const overridesLegacyLog =
+      logger.log !== AuditLogger.prototype.log &&
+      logger.logWithStatus === AuditLogger.prototype.logWithStatus;
+    if (typeof logger.logWithStatus === 'function' && !overridesLegacyLog) {
       return logger.logWithStatus(entry);
     }
-    // Custom loggers in tests only implement log(); a resolved write is recorded.
+    // Older custom loggers signal a failed write by throwing.
     await logger.log(entry);
     return true;
   }
