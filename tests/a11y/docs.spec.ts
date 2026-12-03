@@ -109,9 +109,11 @@ test('footer points to troubleshooting and the issue chooser', async ({ page }) 
   await page.goto('/');
   const footer = page.getByRole('contentinfo');
   await expect(footer.getByRole('link', { name: 'Troubleshooting' })).toHaveAttribute(
-    'href', '/docs/getting-started.html#troubleshooting',
+    'href',
+    '/docs/getting-started.html#troubleshooting',
   );
   await expect(footer.getByRole('link', { name: 'Report an issue' })).toHaveAttribute(
-    'href', 'https://github.com/shubhusion/Permiscope/issues/new/choose',
+    'href',
+    'https://github.com/shubhusion/Permiscope/issues/new/choose',
   );
 });

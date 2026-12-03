@@ -3133,8 +3133,10 @@ an older minor, first update `SECURITY.md` to promise that support, then:
 
 ## Release gates
 
-The workflow runs: `npm audit --audit-level=moderate`, build (CJS + ESM + web), typecheck,
-tests, lint, eval, E2E, package smoke, tag/version check, then publish with provenance.
+The workflow runs `npm audit --audit-level=moderate`, then the shared `npm run verify`
+gate (build CJS/ESM/OpenCode, typecheck web/plugins/tests, tests, lint, format check,
+eval, redteam, web and docs builds, package check), then the release-only accessibility
+scan, E2E, package smoke test, tag/version check, and finally publishes with provenance.
 
 ---
 

@@ -8,7 +8,7 @@ module.exports = [
     ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'logs/**', 'data/**', 'web/dist/**'],
   },
   {
-    files: ['**/*.{ts,tsx}'],
+    files: ['**/*.{ts,tsx,mts,cts}'],
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 2022,
