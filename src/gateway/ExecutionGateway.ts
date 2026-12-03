@@ -29,7 +29,7 @@ export interface ApprovalRequest {
 export type GatewayOutcome = 'completed' | 'failed_before_execution' | 'execution_uncertain';
 export type EvidenceStatus = 'recorded' | 'failed';
 
-export interface GatewayResult {
+export interface GatewayResult<T = any> {
   decision: PermissionDecision;
   success: boolean;
   /** Stable identifier for this attempt; preserved on idempotency replay. */
@@ -44,7 +44,7 @@ export interface GatewayResult {
   /** Postconditions detect violations after execution; the side effect stays committed.
    * Always set by `run()`; optional to keep custom GatewayResult producers compatible. */
   sideEffects?: 'none' | 'committed';
-  output?: any;
+  output?: T;
   error?: string;
   reasonCode?: string;
   matchedScope?: string;
