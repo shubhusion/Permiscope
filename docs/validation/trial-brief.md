@@ -35,6 +35,10 @@ test project. Keep the pinned version for the duration of the trial.
 3. Govern one real but harmless action; if it is blocked, use `permiscope doctor --report` and
    [feedback.md](../feedback.md) to say what was unexpected.
 
+For the internal-agent pilot, follow the [approval-to-evidence starter](../approval-starter.md).
+Record the time to first verified action and whether you found the request, output,
+and evidence without help.
+
 ## What to record
 
 Use the recording sheet in [trial-plan.md](./trial-plan.md#recording-sheet):
