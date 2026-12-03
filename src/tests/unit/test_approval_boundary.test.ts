@@ -32,7 +32,7 @@ describe('approval boundary', () => {
     });
     originalIsTTY = process.stdin.isTTY;
     Object.defineProperty(process.stdin, 'isTTY', { value: false, configurable: true });
-    jest.spyOn(AuditLogger.prototype, 'log').mockResolvedValue(undefined);
+    jest.spyOn(AuditLogger.prototype, 'logWithStatus').mockResolvedValue(true);
   });
 
   afterEach(() => {

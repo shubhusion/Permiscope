@@ -463,7 +463,7 @@ Permiscope defaults to **fail-closed** (deny on error):
 |----------|----------|
 | Unknown action type | `BLOCK` |
 | Validator throws error | `BLOCK` |
-| Audit log write fails (strict mode; hosts enable it) | Action blocked |
+| Required INTENT write fails | Action blocked before execution |
 | Hook decision record write fails | Allow/ask becomes deny; existing deny unchanged |
 | Dashboard token missing | Every API request returns 401 |
 | Host audit secret missing | Dashboard/sidecar refuse to start |
@@ -487,7 +487,7 @@ Permiscope defaults to **fail-closed** (deny on error):
 |----------|---------|----------|
 | `PERMISCOPE_AUDIT_SECRET` | HMAC signing key | Yes (production) |
 | `PERMISCOPE_DASHBOARD_TOKEN` | Dashboard API auth | Yes (production) |
-| `PERMISCOPE_STRICT_LOGGING` | Block on log failure | Recommended |
+| `PERMISCOPE_STRICT_LOGGING` | Make direct audit logger writes throw on failure | Hosts enable it |
 | `PERMISCOPE_HOOK_LOG_DIR` | Hook decision log directory | No |
 | `PERMISCOPE_HOOK_LOG=off` | Disable hook decision records | No |
 | `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Require a key for hook decision records | Recommended for compliance |
@@ -2253,13 +2253,15 @@ This prevents corruption from concurrent writes.
 
 ## Strict Mode
 
-Set `PERMISCOPE_STRICT_LOGGING=true` to block actions if logging fails:
+The execution gateway requires the INTENT write to succeed before calling the
+executor. A logger that throws or returns `false` from `logWithStatus()` stops the
+action with `AUDIT_WRITE_FAILED` and `outcome: "failed_before_execution"`, even
+when the logger itself is configured without strict mode. Older custom loggers
+that expose only `log()` must throw to signal a failed write.
 
-```
-Action execution blocked due to strict logging mode.
-```
-
-This ensures no action proceeds without an audit record.
+`PERMISCOPE_STRICT_LOGGING=true` makes logger writes throw on failure for direct
+logger callers. The gateway handles RESULT write failures separately, preserving
+the execution outcome and returning `evidenceStatus: "failed"`.
 
 ## Log Rotation and Segments
 
@@ -3379,7 +3381,7 @@ shadow blocks omit `outcome` because no execution was attempted.
 ## Two-phase audit
 
 Before any side effect the gateway writes a signed `INTENT` record (decision, principal and
-`intentHash`). In strict logging mode a failure here blocks execution. After execution it
+`intentHash`). A failed INTENT write blocks execution, including when a non-strict logger reports failure without throwing. After execution it
 appends a `RESULT` record with the same hash. Execution output and errors are redacted in
 the log unless explicitly allowlisted via `AuditLoggerOptions.allowedOutputKeys`.
 

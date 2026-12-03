@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Block gateway execution when the audit logger reports that the required INTENT write failed.
+
 - Keep action names visible in the mobile audit list and reserve the live overview for operational data.
 - Show approval targets and expiry in the review queue, and keep decision feedback on each request.
 
