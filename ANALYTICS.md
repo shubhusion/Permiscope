@@ -19,7 +19,9 @@ VITE_UMAMI_WEBSITE_ID=your-website-id-from-umami-dashboard
 
 ## Events Tracked
 
-The following opt-in events are tracked via `track()` in `web/src/analytics.ts`:
+The following opt-in events are tracked via `track()` and `initAnalytics()` in `web/src/analytics.ts`:
+
+### User Action Events
 
 | Event | Trigger |
 |-------|---------|
@@ -28,8 +30,45 @@ The following opt-in events are tracked via `track()` in `web/src/analytics.ts`:
 | `prompt_copy` | Copy agent setup prompt |
 | `console_open` | Open demo console |
 | `github_click` | Click GitHub link |
+| `click_cta` | Click an external CTA link |
+
+### Engagement Events (auto-tracked via `initAnalytics()`)
+
+| Event | Trigger |
+|-------|---------|
+| `page_view` | Page loads |
+| `scroll_25` | Visitor scrolls 25% down the page |
+| `scroll_50` | Visitor scrolls 50% down the page |
+| `scroll_75` | Visitor scrolls 75% down the page |
+| `scroll_100` | Visitor scrolls to the bottom of the page |
+| `time_30s` | Visitor stays on page 30 seconds |
+| `time_60s` | Visitor stays on page 60 seconds |
+| `time_180s` | Visitor stays on page 180 seconds |
+
+Engagement events fire once per session (stored in `sessionStorage`) to avoid duplicate counts.
 
 Events are only sent when `VITE_ANALYTICS_URL` is set in the deployment environment. Nothing is sent by default.
+
+## Usage
+
+### Manual event tracking
+
+```tsx
+import { track } from 'web/src/analytics';
+
+track('install_copy');
+track('click_cta');
+```
+
+### Automatic engagement tracking
+
+Call `initAnalytics()` once on page load to track page views, scroll depth, and time-on-page:
+
+```tsx
+import { initAnalytics } from 'web/src/analytics';
+
+initAnalytics();
+```
 
 ## Payload Format
 

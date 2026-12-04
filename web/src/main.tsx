@@ -6,6 +6,7 @@ import '@fontsource/ibm-plex-sans/600.css';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Landing from './Landing';
+import { initAnalytics } from './analytics';
 import './tokens.css';
 import './identity.css';
 import './styles.css';
@@ -24,6 +25,9 @@ function Root() {
   };
   const [console, setConsole] = useState(isConsole);
   useEffect(() => {
+    if (!isConsole()) {
+      void initAnalytics();
+    }
     const handler = () => setConsole(isConsole());
     window.addEventListener('hashchange', handler);
     return () => window.removeEventListener('hashchange', handler);
