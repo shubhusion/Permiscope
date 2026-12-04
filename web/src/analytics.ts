@@ -142,11 +142,9 @@ export function initAnalytics(): void {
 
   // Scroll depth milestones (fire once per session)
   const onScroll = () => {
-    const scrollTop =
-      window.scrollY || document.documentElement.scrollTop || 0;
+    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
     const scrollHeight =
-      document.documentElement.scrollHeight -
-      document.documentElement.clientHeight;
+      document.documentElement.scrollHeight - document.documentElement.clientHeight;
     if (scrollHeight <= 0) return;
     const pct = Math.round((scrollTop / scrollHeight) * 100);
     if (pct >= 100) trackOnce('scroll_100');
