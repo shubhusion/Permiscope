@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { runEval, EvalCase } from '../../eval/runner';
 import { summarizeCategories } from '../../eval/summary';
-import { generateRogueFixture } from '../../scenarios/rogue_agent';
+import { generateRogueFixture } from '../../../scripts/fixtures/rogue-agent';
 
 describe('demo fixture integrity', () => {
   test('category summary counts only real passes', () => {

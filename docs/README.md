@@ -2,7 +2,19 @@
 
 Start with the [README](../README.md) for the pitch, quick start and security configuration. This index groups the detailed guides by what you are trying to do.
 
-> **Release status:** npm `latest` is 2.2.0. See [CHANGELOG.md](../CHANGELOG.md) for what changed.
+For the current version, see [npm](https://www.npmjs.com/package/permiscope) or the
+[release notes](../CHANGELOG.md).
+
+## Most-used guides
+
+| If you want to                               | Start here                                    |
+| -------------------------------------------- | --------------------------------------------- |
+| Install Permiscope and govern a first action | [Getting started](./getting-started.md)       |
+| Configure human review                       | [Approvals workflow](./approvals-workflow.md) |
+| Inspect or verify signed evidence            | [Audit logging](./audit-logging.md)           |
+| Run the console or configure service probes  | [Hosting the demo](./hosting.md)              |
+
+Try the [approval-to-evidence starter](./approval-starter.md) for a guided run with the private console.
 
 ## Start here
 
@@ -22,9 +34,11 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 - [Execution gateway](./execution-gateway.md) — the governed execution path
 - [Custom executors](./custom-executors.md) — wrap your own actions
 - [Integrations](./integrations.md) — adapters, sidecar and MCP
+- [Worked LangChain example](./langchain-example.md) — wrap a tool and handle a policy denial
 - [Native hooks](./hooks.md) — Claude Code, Cursor, Codex and OpenCode setup
 - [Live agent smoke test](./live-agent-smoke.md) — verify decisions in a real agent session
 - [OpenCode A/B/C validation](./validation/opencode-ab.md) — baseline vs native permissions vs Permiscope
+- [OpenCode A/B/C repeat (2026-12)](./validation/opencode-ab-2026-12.md) — pinned versions, archived transcripts, shell-fallback and compound-command probes
 - [Shadow mode](./shadow-mode.md) — observe without executing
 - [Python SDK](../python/README.md) — stdlib-only sidecar client
 
@@ -61,3 +75,5 @@ Start with the [README](../README.md) for the pitch, quick start and security co
 
 - [Launch post](./launch-post.md) — announcement with positioning and links
 - [Worked examples](../examples/README.md) — copy-pasteable hook configs
+
+See [brand assets](./brand.md) for approved marks, avatars, and social previews.

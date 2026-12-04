@@ -12,6 +12,8 @@ import {
   IdempotencyConflictError,
 } from '../gateway/IdempotencyCache';
 import { BudgetStore } from '../gateway/BudgetTracker';
+import { ApprovalCache } from '../gateway/ApprovalCache';
+import { registerProbes } from '../hosting/probes';
 import { AuditLogger } from '../logging/AuditLogger';
 import { loadPolicyFile } from '../policy/loadPolicy';
 import { defaultPolicy } from '../defaults/defaultPolicy';
@@ -112,40 +114,41 @@ export function createSidecar(options: SidecarOptions): {
 
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: options.maxBodyBytes ?? 64 * 1024 }));
-
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.path === '/health') return next();
-    if (!authorized(req.headers.authorization, options.token)) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-    next();
-  });
 
   // Hosts fail closed: a missing signing key or unwritable audit log must not
   // turn into an allow (ADR-0020). Callers can still supply their own logger.
-  const gatewayOptions: GatewayOptions = {
+  const gatewayOptions = {
     ...options.gatewayOptions,
     auditLogger:
       options.gatewayOptions?.auditLogger ??
       new AuditLogger('./logs', true, {
         requireSignature: process.env.PERMISCOPE_ALLOW_UNSIGNED_AUDIT !== 'true',
       }),
+    approvalCache: options.gatewayOptions?.approvalCache ?? new ApprovalCache(),
     ...(options.budgetStore ? { budgetStore: options.budgetStore } : {}),
     defaultPrincipalId:
       options.principalId ?? options.gatewayOptions?.defaultPrincipalId ?? 'sidecar',
     // A service has no TTY: never wait for an interactive human.
     approver: options.gatewayOptions?.approver ?? (async () => false),
     approvalTimeoutMs: options.gatewayOptions?.approvalTimeoutMs ?? 1000,
-  };
+  } satisfies GatewayOptions;
   const gateway = new ExecutionGateway(
     new PolicyEngine(policy),
     options.customExecutors ?? {},
     gatewayOptions,
   );
 
-  app.get('/health', (_req, res) => {
-    res.json({ status: 'ok' });
+  registerProbes(app, async () => {
+    await gatewayOptions.auditLogger.checkReadiness();
+    await gatewayOptions.approvalCache.checkReadiness();
+  });
+
+  app.use(express.json({ limit: options.maxBodyBytes ?? 64 * 1024 }));
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (!authorized(req.headers.authorization, options.token)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    next();
   });
 
   app.post('/v1/decide', async (req, res) => {

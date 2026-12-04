@@ -110,7 +110,7 @@ shadow blocks omit `outcome` because no execution was attempted.
 ## Two-phase audit
 
 Before any side effect the gateway writes a signed `INTENT` record (decision, principal and
-`intentHash`). In strict logging mode a failure here blocks execution. After execution it
+`intentHash`). A failed INTENT write blocks execution, including when a non-strict logger reports failure without throwing. After execution it
 appends a `RESULT` record with the same hash. Execution output and errors are redacted in
 the log unless explicitly allowlisted via `AuditLoggerOptions.allowedOutputKeys`.
 

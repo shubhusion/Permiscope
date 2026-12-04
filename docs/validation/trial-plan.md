@@ -1,7 +1,7 @@
 # Five-developer trial plan
 
 Purpose: decide whether to keep building Permiscope as a product. Run this against the
-published `permiscope@2.2.0` release.
+published `permiscope@2.2.2` release.
 
 ## Participants
 
@@ -10,8 +10,8 @@ host daily; at least one must use Python or MCP rather than TypeScript.
 
 ## Protocol
 
-1. Send the trial tarball from [trial-brief.md](./trial-brief.md) and the live site URL, and ask
-   them to install Permiscope in a small project of their choice.
+1. Share the [trial brief](./trial-brief.md) and the live site URL. Ask each participant
+   to install the pinned release in a small project of their choice.
 2. Observe silently for 20 minutes. Record where they hesitate, what they copy, and whether they
    open docs. Do not answer questions during the observation.
 3. After 20 minutes, answer questions and record them verbatim.

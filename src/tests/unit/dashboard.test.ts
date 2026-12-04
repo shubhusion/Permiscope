@@ -12,11 +12,14 @@ describe('dashboard API authentication', () => {
   let server: Server;
   let baseUrl: string;
   let dataDir: string;
+  let webDir: string;
   const headers = { Authorization: 'Bearer dashboard-test-token' };
 
   beforeAll(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-dashboard-'));
+    webDir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-dashboard-web-'));
     process.env.PERMISCOPE_DASHBOARD_DATA_DIR = dataDir;
+    process.env.PERMISCOPE_DASHBOARD_WEB_DIR = webDir;
     const { app } = await import('../../dashboard/server');
     const { AuditLogger } = await import('../../logging/AuditLogger');
     const logger = new AuditLogger('./logs', false, { secret: 'test-key', keyId: 'v1' });
@@ -41,7 +44,68 @@ describe('dashboard API authentication', () => {
     server.closeAllConnections?.();
     server.close();
     fs.rmSync(dataDir, { recursive: true, force: true });
+    fs.rmSync(webDir, { recursive: true, force: true });
     delete process.env.PERMISCOPE_DASHBOARD_DATA_DIR;
+    delete process.env.PERMISCOPE_DASHBOARD_WEB_DIR;
+  });
+
+  test('returns an actionable 503 when the console is not built', async () => {
+    const response = await fetch(baseUrl + '/');
+    expect(response.status).toBe(503);
+    expect(response.headers.get('content-type')).toContain('text/plain');
+    await expect(response.text()).resolves.toContain('npm run build:web');
+  });
+
+  test('serves the built console and its assets', async () => {
+    const index = path.join(webDir, 'index.html');
+    const asset = path.join(webDir, 'assets', 'app.js');
+    fs.mkdirSync(path.dirname(asset), { recursive: true });
+    fs.writeFileSync(index, '<!doctype html><title>Permiscope console</title>');
+    fs.writeFileSync(asset, 'console.log("permiscope");');
+    try {
+      const page = await fetch(baseUrl + '/');
+      expect(page.status).toBe(200);
+      await expect(page.text()).resolves.toContain('Permiscope console');
+
+      const script = await fetch(baseUrl + '/assets/app.js');
+      expect(script.status).toBe(200);
+      await expect(script.text()).resolves.toContain('permiscope');
+    } finally {
+      fs.rmSync(index, { force: true });
+      fs.rmSync(path.dirname(asset), { recursive: true, force: true });
+    }
+  });
+
+  test('probes are public and readiness does not modify stored approvals', async () => {
+    const file = path.join(dataDir, 'approvals.json');
+    const before = fs.readFileSync(file);
+    const mtime = fs.statSync(file).mtimeMs;
+    for (const [route, status] of [
+      ['/health', 'ok'],
+      ['/ready', 'ready'],
+    ]) {
+      const response = await fetch(baseUrl + route);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      await expect(response.json()).resolves.toEqual({ status });
+    }
+    expect(fs.readFileSync(file)).toEqual(before);
+    expect(fs.statSync(file).mtimeMs).toBe(mtime);
+  });
+
+  test('stays live when the approval store is unavailable', async () => {
+    const file = path.join(dataDir, 'approvals.json');
+    fs.renameSync(file, file + '.saved');
+    try {
+      const ready = await fetch(baseUrl + '/ready');
+      expect(ready.status).toBe(503);
+      await expect(ready.json()).resolves.toEqual({ status: 'not_ready' });
+      expect((await fetch(baseUrl + '/health')).status).toBe(200);
+      expect(fs.existsSync(file)).toBe(false);
+    } finally {
+      fs.renameSync(file + '.saved', file);
+    }
+    expect((await fetch(baseUrl + '/ready')).status).toBe(200);
   });
 
   test('rejects unauthenticated reads', async () => {

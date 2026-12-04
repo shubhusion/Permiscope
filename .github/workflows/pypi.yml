@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   publish:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: pypi
     steps:
@@ -19,10 +20,22 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Verify tag matches SDK manifest
+        run: |
+          TAG="${GITHUB_REF#refs/tags/v}"
+          NAME=$(python -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["name"])')
+          VERSION=$(python -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
+          test "$NAME" = "permiscope" || { echo "Package name $NAME != permiscope"; exit 1; }
+          test "$TAG" = "$VERSION" || { echo "Tag $TAG != SDK version $VERSION"; exit 1; }
       - name: Install build dependencies
         run: pip install --upgrade pip build twine
       - name: Build package
         run: python -m build --sdist --wheel python
+      - name: Verify built distributions
+        run: |
+          VERSION=$(python -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
+          test -f "python/dist/permiscope-$VERSION.tar.gz"
+          ls python/dist/permiscope-"$VERSION"*.whl >/dev/null
       - name: Verify package
         run: twine check python/dist/*
       - name: Publish to PyPI

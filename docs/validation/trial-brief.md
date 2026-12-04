@@ -1,9 +1,7 @@
 # Trial brief
 
-This brief is for the five-developer trial described in [trial-plan.md](./trial-plan.md). It uses
-a locally packed **2.2.0 tarball**, not the npm registry, because npm `latest` is still 2.1.0
-until the go/no-go decision is made.
-
+This brief uses the published `permiscope@2.2.2` release so all five participants run
+the same version. See the [trial plan](./trial-plan.md) for recruitment and recording.
 ## Before you start
 
 Tell participants:
@@ -14,30 +12,32 @@ Tell participants:
 
 ## Install
 
-From a Permiscope checkout on `main`:
+Use a fresh project directory and Node.js 24 or newer:
 
 ```bash
-npm run trial:pack
+npm init -y
+npm install --save-exact permiscope@2.2.2
 ```
 
-The script builds the package, writes `dist/trial/permiscope-2.2.0.tgz`, installs it in a clean
-temporary directory, and runs the demo, `init`, `doctor --report` and the eval corpus. If it
-fails, stop the trial and report the failure.
+Claude Code users can also copy the [starter](../../examples/starter/README.md) as their
+test project. Keep the pinned version for the duration of the trial.
 
-Send each participant that tarball. They install it in a fresh project directory:
-
-```bash
-npm install /path/to/permiscope-2.2.0.tgz
-```
-
-Do not use `npm install permiscope@latest` for the trial; npm `latest` is still 2.1.0.
 
 ## Three tasks
 
 1. Run `npx permiscope --demo` and describe what was allowed and blocked.
-2. Run `permiscope init` for the host they use, review the diff and accept it.
+2. Run `npx --no-install permiscope init` for your host, review the diff and accept it.
+   If the generated hook command uses `permiscope@latest`, change it to
+   `permiscope@2.2.2` for the trial. For OpenCode, install
+   `permiscope-opencode-plugin@2.2.2` alongside the pinned core.
+   Python or MCP participants can use their [integration path](../integrations.md)
+   for the same governed-action task.
 3. Govern one real but harmless action; if it is blocked, use `permiscope doctor --report` and
    [feedback.md](../feedback.md) to say what was unexpected.
+
+For the internal-agent pilot, follow the [approval-to-evidence starter](../approval-starter.md).
+Record the time to first verified action and whether you found the request, output,
+and evidence without help.
 
 ## What to record
 

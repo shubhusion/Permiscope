@@ -22,6 +22,8 @@ export interface LogView {
 
 export interface ChainView {
   valid: boolean;
+  integrityValid?: boolean;
+  signatures?: { verified: number; unsigned: number; missingKey: number; invalid: number };
   entries: number;
   checks: string[];
   errors?: string[];
@@ -58,10 +60,13 @@ export interface DashboardData {
   error?: string;
 }
 
+export type ApprovalDecision = 'APPROVED' | 'REJECTED';
+export type ApprovalOutcome = 'approved' | 'rejected' | 'expired' | 'already_reviewed' | 'missing';
+
 export interface DashboardDataSource {
   load(): Promise<DashboardData>;
   setToken(token: string): void;
-  decide(id: string, status: 'APPROVED' | 'REJECTED'): Promise<void>;
+  decide(id: string, status: ApprovalDecision): Promise<ApprovalOutcome>;
 }
 
 const fixtureUrl = `${import.meta.env.BASE_URL}fixtures/demo.json`;
@@ -96,7 +101,7 @@ export class FixtureDataSource implements DashboardDataSource {
     // Read-only demo: no token is used.
   }
 
-  async decide(): Promise<void> {
+  async decide(): Promise<ApprovalOutcome> {
     throw new Error('Approvals are disabled in the read-only demo');
   }
 }
@@ -146,7 +151,7 @@ export class HttpDataSource implements DashboardDataSource {
     };
   }
 
-  async decide(id: string, status: 'APPROVED' | 'REJECTED'): Promise<void> {
+  async decide(id: string, status: ApprovalDecision): Promise<ApprovalOutcome> {
     if (!this.token) throw new Error('Enter a dashboard token before deciding');
     const response = await fetch(`${this.apiBase}/approvals/${encodeURIComponent(id)}`, {
       method: 'POST',
@@ -156,6 +161,13 @@ export class HttpDataSource implements DashboardDataSource {
       },
       body: JSON.stringify({ status }),
     });
-    if (!response.ok) throw new Error(`Decision failed (${response.status})`);
+    if (response.status === 409) return 'already_reviewed';
+    if (response.status === 410) return 'expired';
+    if (response.status === 404) return 'missing';
+    if (!response.ok)
+      throw new Error(
+        `Could not submit decision (HTTP ${response.status}). Try again after checking the connection.`,
+      );
+    return status === 'APPROVED' ? 'approved' : 'rejected';
   }
 }

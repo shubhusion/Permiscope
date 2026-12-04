@@ -13,6 +13,7 @@ export default defineConfig({
   base,
   outDir: '../dist/web/docs',
   title: 'Permiscope Docs',
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}brand-mark.svg` }]],
   description: 'Policy, human approvals, and signed evidence for cooperative agents.',
   rewrites: { 'README.md': 'index.md' },
   // Use the canonical Pages prefix even when building locally under /docs/.
@@ -51,45 +52,79 @@ export default defineConfig({
     },
   },
   themeConfig: {
+    logo: '/brand-mark.svg',
     search: { provider: 'local' },
     nav: [
       { text: 'Permiscope', link: site },
       { text: 'API reference', link: `${site}api/` },
     ],
     sidebar: [
-      { text: 'Start', items: [{ text: 'Core concepts', link: '/core-concepts' }] },
-      { text: 'Install', items: [{ text: 'Getting started', link: '/getting-started' }] },
-      { text: 'Hosts', items: [{ text: 'Native hooks', link: '/hooks' }] },
       {
-        text: 'Policies',
+        text: 'Start',
+        items: [
+          { text: 'Documentation index', link: '/' },
+          { text: 'Getting started', link: '/getting-started' },
+          { text: 'Approval-to-evidence starter', link: '/approval-starter' },
+          { text: 'Core concepts', link: '/core-concepts' },
+          { text: 'Security model', link: '/security-model' },
+          { text: 'Limitations', link: '/limitations' },
+          { text: 'Positioning', link: '/positioning' },
+          { text: 'FAQ', link: '/faq' },
+          { text: 'Architecture', link: '/architecture' },
+          { text: 'Architecture post', link: '/architecture-post' },
+        ],
+      },
+      {
+        text: 'Integrate',
         items: [
           { text: 'Policy engine', link: '/policy-engine' },
           { text: 'Shared policy files', link: '/policy-files' },
           { text: 'Approvals', link: '/approvals-workflow' },
-        ],
-      },
-      { text: 'Integrations', items: [{ text: 'Integration guide', link: '/integrations' }] },
-      {
-        text: 'Evidence',
-        items: [
-          { text: 'Audit logging', link: '/audit-logging' },
-          { text: 'Hook decision records', link: '/hook-decisions' },
+          { text: 'Execution gateway', link: '/execution-gateway' },
+          { text: 'Custom executors', link: '/custom-executors' },
+          { text: 'Integration guide', link: '/integrations' },
+          { text: 'LangChain example', link: '/langchain-example' },
+          { text: 'Native hooks', link: '/hooks' },
+          { text: 'Live agent smoke test', link: '/live-agent-smoke' },
+          { text: 'OpenCode A/B validation', link: '/validation/opencode-ab' },
+          { text: 'OpenCode A/B repeat (2026-12)', link: '/validation/opencode-ab-2026-12' },
+          { text: 'Shadow mode', link: '/shadow-mode' },
         ],
       },
       {
         text: 'Operate',
         items: [
+          { text: 'Audit logging', link: '/audit-logging' },
+          { text: 'Hook decision records', link: '/hook-decisions' },
           { text: 'Dashboard', link: '/dashboard' },
           { text: 'Hosting', link: '/hosting' },
+          { text: 'Concurrency model', link: '/concurrency-model' },
+          { text: 'End-to-end validation', link: '/e2e' },
+          { text: 'Performance', link: '/performance' },
           { text: 'Migration', link: '/migration' },
+          { text: 'Release procedure', link: '/releases' },
         ],
       },
       {
         text: 'Reference',
         items: [
+          { text: 'API reference', link: `${site}api/` },
+          { text: 'llms.txt', link: `${site}llms.txt` },
           { text: 'Architecture decisions', link: '/adr/README' },
-          { text: 'Security model', link: '/security-model' },
-          { text: 'Limitations', link: '/limitations' },
+        ],
+      },
+      {
+        text: 'Contribute',
+        items: [
+          { text: 'Feedback and support', link: '/feedback' },
+          { text: 'Telemetry', link: '/telemetry' },
+        ],
+      },
+      {
+        text: 'Launch',
+        items: [
+          { text: 'Launch post', link: '/launch-post' },
+          { text: 'Brand assets', link: '/brand' },
         ],
       },
     ],

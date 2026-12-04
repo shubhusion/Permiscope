@@ -83,3 +83,83 @@ describe('PermiscopeAdapter.wrap', () => {
     expect(auditLog.mock.calls.map(([entry]) => entry.phase)).toEqual(['INTENT', 'RESULT']);
   });
 });
+
+describe('PermiscopeAdapter structured results', () => {
+  let auditLog: jest.SpyInstance;
+
+  beforeEach(() => {
+    auditLog = jest.spyOn(AuditLogger.prototype, 'logWithStatus').mockResolvedValue(true);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test('returns the built-in action result and links it to both audit entries', async () => {
+    const adapter = new PermiscopeAdapter();
+    const result = await adapter.actWithResult('run_command', { command: 'echo hello' });
+    expect(result).toMatchObject({
+      decision: 'ALLOW',
+      success: true,
+      outcome: 'completed',
+      evidenceStatus: 'recorded',
+      operationId: expect.any(String),
+    });
+    expect(auditLog.mock.calls.map(([entry]) => [entry.phase, entry.intentHash])).toEqual([
+      ['INTENT', result.operationId],
+      ['RESULT', result.operationId],
+    ]);
+  });
+
+  test('returns a denial without calling the wrapped executor', async () => {
+    const run = jest.fn(async () => 42);
+    const execute = new PermiscopeAdapter({ policy }).wrapWithResult('blocked_op', run);
+    await expect(execute({})).resolves.toMatchObject({
+      decision: 'BLOCK',
+      success: false,
+      outcome: 'failed_before_execution',
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  test('preserves INTENT rejection before calling the executor', async () => {
+    auditLog.mockResolvedValueOnce(false);
+    const run = jest.fn(async () => 42);
+    const execute = new PermiscopeAdapter({ policy }).wrapWithResult('allowed_op', run);
+    await expect(execute({})).rejects.toMatchObject({
+      code: 'AUDIT_WRITE_FAILED',
+      outcome: 'failed_before_execution',
+    });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  test('returns uncertain execution when the wrapped executor throws', async () => {
+    const run = jest.fn(async () => {
+      throw new Error('Unknown upstream state');
+    });
+    const execute = new PermiscopeAdapter({ policy }).wrapWithResult('allowed_op', run);
+    await expect(execute({})).resolves.toMatchObject({
+      success: false,
+      outcome: 'execution_uncertain',
+      evidenceStatus: 'recorded',
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  test('returns the completed output when writing RESULT fails', async () => {
+    auditLog.mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('Disk full'));
+    const run = jest.fn(async () => 42);
+    const execute = new PermiscopeAdapter({ policy }).wrapWithResult('allowed_op', run);
+    const result = await execute({});
+    if (result.decision !== 'SHADOW_BLOCK') {
+      const output: number | null | undefined = result.output;
+      expect(output).toBe(42);
+    }
+    expect(result).toMatchObject({
+      success: true,
+      outcome: 'completed',
+      evidenceStatus: 'failed',
+      errorCode: 'AUDIT_WRITE_FAILED',
+      operationId: expect.any(String),
+    });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+});

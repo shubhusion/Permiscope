@@ -16,7 +16,13 @@ different address. Any non-loopback address also requires
 `PERMISCOPE_DASHBOARD_ALLOW_REMOTE=true`; there is no implicit public bind. The
 authenticated console loads no third-party JavaScript, even when the public marketing
 site has an analytics endpoint configured. `PERMISCOPE_DASHBOARD_DATA_DIR` overrides the
-directory used for `approvals.json` (default `./data`).
+directory used for `approvals.json` (default `./data`). `PERMISCOPE_DASHBOARD_WEB_DIR`
+overrides the built console directory (default `dist/web`).
+
+Build the console with `npm run build:web` before starting the dashboard. Without a built
+console, `/health`, `/ready` and `/api/*` still work, but non-API GET routes return a
+503 explaining how to build it. The legacy `src/dashboard/public` fallback page was
+removed so an unauthenticated, hardcoded-API page can never be served.
 
 ## Authentication
 

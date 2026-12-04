@@ -4,6 +4,18 @@ This follows [ADR-0018](./adr/0018-branching-and-release-model.md) and the
 [release workflow](../.github/workflows/release.yml). Only the latest minor is supported;
 see [SECURITY.md](../SECURITY.md).
 
+## v2.2.2 published artifacts
+
+The [GitHub release](https://github.com/shubhusion/Permiscope/releases/tag/v2.2.2)
+points to [`e91e8a7`](https://github.com/shubhusion/Permiscope/commit/e91e8a7d0f7e37abee9ed5ce329b4d74cc193f82).
+Both npm packages report that commit as their `gitHead`.
+
+| Artifact | Release evidence |
+|---|---|
+| [Core npm package](https://www.npmjs.com/package/permiscope/v/2.2.2) | [npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/permiscope@2.2.2) |
+| [OpenCode plugin](https://www.npmjs.com/package/permiscope-opencode-plugin/v/2.2.2) | [npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/permiscope-opencode-plugin@2.2.2) |
+| [Python SDK](https://pypi.org/project/permiscope/2.2.2/) | [Successful publish workflow](https://github.com/shubhusion/Permiscope/actions/runs/46910306446) |
+
 ## v2.2.0 published artifacts
 
 | Artifact | Source recorded by the registry |
@@ -12,15 +24,22 @@ see [SECURITY.md](../SECURITY.md).
 | [OpenCode plugin](https://www.npmjs.com/package/permiscope-opencode-plugin/v/2.2.0) | [`8ce9530`](https://github.com/shubhusion/Permiscope/commit/8ce95304443c29a9a92bd1ccc8475a67f7cddb52), recorded by npm metadata |
 | [Python SDK](https://pypi.org/project/permiscope/2.2.0/) | PyPI lists 2.2.0 wheel and source artifacts |
 
-The current Git tag resolves to `8ce9530`. Use the artifact-specific source above
-when investigating the published core. ADR-0018 requires future corrections to ship
-under a new version.
+The [historical GitHub release](https://github.com/shubhusion/Permiscope/releases/tag/v2.2.0)
+records the existing `v2.2.0` tag at `dcf4e29`. That commit differs from the source
+recorded by the registry for both npm artifacts. The corresponding core publish job was rejected
+because npm already had 2.2.0. Use the artifact-specific source above when
+investigating a published package. ADR-0018 requires corrections to ship under
+a new version. Core npm and PyPI published 2.2.1. The OpenCode plugin publish
+for 2.2.1 failed provenance validation because its package manifest omitted
+the repository URL. Version 2.2.2 includes the corrected plugin manifest.
 
 ## Normal release
 
 1. Ensure `main` is green and the milestone issues are closed.
-2. Move `CHANGELOG.md` entries under a dated version heading and bump the version with
-   `npm version <patch|minor|major> --no-git-tag-version` in a PR.
+2. Move `CHANGELOG.md` entries under the release version heading and bump the core npm,
+   OpenCode plugin and Python SDK manifests together in a PR. Run
+   `npm version <patch|minor|major> --no-git-tag-version` for the root npm manifest and lockfile.
+   Check that the version is unused in npm, PyPI and Git tags before preparing the release.
 3. Reconcile `README.md`, `ROADMAP.md` and docs links in the same PR. The npm package README is
    generated from the repository `README.md` at publish time, so `README.md` is the source of
    truth for published docs.
@@ -36,15 +55,20 @@ under a new version.
    git push origin v<version>
    ```
 
-   Alternatively dispatch the Release workflow from `main` with `gh workflow run release.yml`.
+   To retry from GitHub Actions, dispatch the relevant workflow against the existing tag.
 
-7. The workflow runs the full gate, verifies tag/version equality, publishes with
-   `npm publish --provenance`, and signs a Sigstore attestation.
-8. Verify what users get:
+7. The workflow runs the full gate and `npm run release:preflight`, which validates the tag,
+   all three manifests, the actual npm pack contents and repository metadata. It then
+   publishes with `npm publish --provenance` and signs a Sigstore attestation.
+8. After the GitHub release exists, `npm run release:verify` checks the npm versions and
+   provenance, the PyPI sdist and wheel, and the GitHub release tag and commit. The check
+   retries while registries propagate and prints artifact-specific recovery steps without
+   moving the tag. Verify what users get:
 
    ```bash
    npm view permiscope version
    npm view permiscope@<version> dist.attestations --json
+   npm view permiscope-opencode-plugin@<version> gitHead
    ```
 
    Install the tarball in a clean directory and run the README quick-start.
@@ -83,5 +107,14 @@ an older minor, first update `SECURITY.md` to promise that support, then:
 
 ## Release gates
 
-The workflow runs: `npm audit --audit-level=moderate`, build (CJS + ESM + web), typecheck,
-tests, lint, eval, E2E, package smoke, tag/version check, then publish with provenance.
+The workflow runs `npm audit --audit-level=moderate`, then the shared `npm run verify`
+gate (build CJS/ESM/OpenCode, typecheck web/plugins/tests, tests, lint, format check,
+eval, redteam, web and docs builds, package check), then the release-only accessibility
+scan, E2E and package smoke test. `npm run release:preflight` validates the tag, root and
+plugin npm manifests, actual packed files, repository metadata, and the Python manifest
+before publishing. After the GitHub release is created, `npm run release:verify` checks
+the core and plugin npm versions and provenance, the PyPI sdist and wheel, and the GitHub
+release tag and commit against the tagged commit. Each failing artifact prints its own
+recovery step; the tag is never moved. The plugin workflow runs the npm preflight for its
+own package, and the PyPI workflow checks the manifest and the built sdist and wheel
+before uploading.

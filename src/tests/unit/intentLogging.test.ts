@@ -40,12 +40,51 @@ describe('intent-before-execution logging', () => {
   test('a strict-mode intent failure blocks the side effect', async () => {
     const logger = new AuditLogger(dir, true, { secret: 'k', keyId: 'v1' });
     const execute = jest.fn().mockResolvedValue('ok');
-    jest.spyOn(logger, 'log').mockImplementation(async (entry) => {
-      if (entry.phase === 'INTENT') throw new Error('disk full');
-    });
+    jest.spyOn(logger, 'logWithStatus').mockRejectedValue(new Error('disk full'));
 
-    await expect(gateway(logger, execute).run(action())).rejects.toThrow('disk full');
+    await expect(gateway(logger, execute).run(action())).rejects.toMatchObject({
+      message: expect.stringContaining('disk full'),
+      code: 'AUDIT_WRITE_FAILED',
+      outcome: 'failed_before_execution',
+    });
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  test('a non-strict logger reporting that INTENT failed blocks execution', async () => {
+    const logger = new AuditLogger(dir, false, { secret: 'k' });
+    const write = jest.spyOn(logger, 'logWithStatus').mockResolvedValue(false);
+    const execute = jest.fn().mockResolvedValue('ok');
+
+    await expect(gateway(logger, execute).run(action())).rejects.toMatchObject({
+      code: 'AUDIT_WRITE_FAILED',
+      outcome: 'failed_before_execution',
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ phase: 'INTENT' }));
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  test('a legacy custom logger can record both phases with log()', async () => {
+    const log = jest.fn().mockResolvedValue(undefined);
+    const result = await gateway({ log } as unknown as AuditLogger).run(action());
+
+    expect(result).toMatchObject({ success: true, evidenceStatus: 'recorded' });
+    expect(log.mock.calls.map(([entry]) => entry.phase)).toEqual(['INTENT', 'RESULT']);
+  });
+
+  test('a logger subclass that overrides only log() keeps control of both writes', async () => {
+    const log = jest.fn().mockResolvedValue(undefined);
+    class CustomLogger extends AuditLogger {
+      override log = log;
+    }
+
+    await expect(
+      gateway(new CustomLogger(dir, false, { secret: 'k' })).run(action()),
+    ).resolves.toMatchObject({
+      success: true,
+      evidenceStatus: 'recorded',
+    });
+    expect(log.mock.calls.map(([entry]) => entry.phase)).toEqual(['INTENT', 'RESULT']);
   });
 
   test('an executed action writes linked INTENT and RESULT records that verify', async () => {

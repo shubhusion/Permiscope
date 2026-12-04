@@ -1,3 +1,4 @@
+import { checkWritableStore } from '../hosting/probes';
 import * as fs from 'fs';
 import * as path from 'path';
 import { createHash, createHmac } from 'crypto';
@@ -70,6 +71,40 @@ export interface AuditManifest {
   lastHash: string;
   keyId?: string;
   signature?: string;
+}
+
+export interface AuditSignatureCoverage {
+  verified: number;
+  unsigned: number;
+  missingKey: number;
+  invalid: number;
+}
+
+export interface AuditVerificationReport {
+  /** Combined validity. Preserves the legacy verifyChain and CLI exit contract. */
+  valid: boolean;
+  errors: string[];
+  integrityValid: boolean;
+  entries: number;
+  /** Counts parsed entries and integrity anchors examined in this verification pass. */
+  signatures: AuditSignatureCoverage;
+}
+
+type VerificationCoverage = Pick<AuditVerificationReport, 'entries' | 'signatures'> & {
+  signatureErrors: number;
+};
+
+function recordSignature(
+  errors: string[],
+  coverage: VerificationCoverage | undefined,
+  status: keyof AuditSignatureCoverage,
+  error?: string,
+): void {
+  if (coverage) {
+    coverage.signatures[status] += 1;
+    if (error) coverage.signatureErrors += 1;
+  }
+  if (error) errors.push(error);
 }
 
 /** Logs only metadata about an execution unless the host opts into specific result fields. */
@@ -183,6 +218,13 @@ export class AuditLogger {
       if (!this.readOnly && !fs.existsSync(this.logPath)) fs.writeFileSync(this.logPath, '');
       this.lastHash = this.recoverHead();
     }
+  }
+
+  /** Check storage access without reading or changing evidence. */
+  async checkReadiness(): Promise<void> {
+    if (this.readOnly) throw new Error('Audit storage is read-only');
+    const file = this.segmented ? this.manifestPath : this.logPath;
+    await checkWritableStore(file);
   }
 
   private computeHash(data: string): string {
@@ -545,12 +587,17 @@ export class AuditLogger {
     expectedHash: string,
     expectedSequence: number,
     errors: string[],
+    coverage?: VerificationCoverage,
   ): { hash: string; sequence: number } {
+    if (coverage) coverage.entries += 1;
     const hash = this.computeHash(line);
     const sequence = expectedSequence + 1;
     let entry: AuditLogEntry;
     try {
       entry = JSON.parse(line) as AuditLogEntry;
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new Error('malformed audit entry');
+      }
     } catch (error) {
       errors.push(`Line ${lineNumber}: parse error - ${error}`);
       return { hash, sequence };
@@ -566,7 +613,9 @@ export class AuditLogger {
     if (entry.previousHash !== expectedHash) errors.push(`Line ${lineNumber}: hash chain broken`);
 
     if (entry.signature) {
-      this.verifySignature(entry, lineNumber, errors);
+      this.verifySignature(entry, lineNumber, errors, coverage);
+    } else {
+      recordSignature(errors, coverage, 'unsigned');
     }
 
     return { hash, sequence };
@@ -576,34 +625,60 @@ export class AuditLogger {
     record: { keyId?: string; signature?: string },
     label: string | number,
     errors: string[],
+    coverage?: VerificationCoverage,
   ): void {
     const secret = this.secretFor(record.keyId);
     if (!secret) {
-      errors.push(`${label}: no signing key for keyId ${String(record.keyId)}`);
+      recordSignature(
+        errors,
+        coverage,
+        'missingKey',
+        `${label}: no signing key for keyId ${String(record.keyId)}`,
+      );
       return;
     }
     const { signature, ...unsigned } = record as Record<string, unknown> & { signature?: string };
     const expected = createHmac('sha256', secret).update(JSON.stringify(unsigned)).digest('hex');
-    if (signature !== expected) errors.push(`${label}: invalid signature`);
+    if (signature !== expected) {
+      recordSignature(errors, coverage, 'invalid', `${label}: invalid signature`);
+    } else {
+      recordSignature(errors, coverage, 'verified');
+    }
   }
 
   private verifyRecord(
     record: Record<string, unknown> | null,
     label: string,
     errors: string[],
+    coverage?: VerificationCoverage,
   ): void {
     if (!record || typeof record !== 'object' || Array.isArray(record)) {
       errors.push(`${label}: unreadable record`);
       return;
     }
     if (typeof record.signature === 'string') {
-      this.verifySignature(record as { keyId?: string; signature?: string }, label, errors);
-    } else if (this.secret) {
-      errors.push(`${label}: unsigned record`);
+      this.verifySignature(
+        record as { keyId?: string; signature?: string },
+        label,
+        errors,
+        coverage,
+      );
+    } else {
+      recordSignature(
+        errors,
+        coverage,
+        'unsigned',
+        this.secret ? `${label}: unsigned record` : undefined,
+      );
     }
   }
 
-  private verifyHead(lineCount: number, expectedHash: string, errors: string[]): void {
+  private verifyHead(
+    lineCount: number,
+    expectedHash: string,
+    errors: string[],
+    coverage: VerificationCoverage,
+  ): void {
     if (fs.existsSync(this.headPath)) {
       try {
         const head: unknown = JSON.parse(fs.readFileSync(this.headPath, 'utf-8'));
@@ -623,15 +698,29 @@ export class AuditLogger {
         if (typeof record.signature === 'string') {
           const key = this.secretFor(typeof record.keyId === 'string' ? record.keyId : undefined);
           if (!key) {
-            errors.push('Head signature cannot be verified: unknown keyId');
+            recordSignature(
+              errors,
+              coverage,
+              'missingKey',
+              'Head signature cannot be verified: unknown keyId',
+            );
           } else {
             const expected = createHmac('sha256', key)
               .update(`${String(record.sequence)}:${String(record.hash)}`)
               .digest('hex');
-            if (record.signature !== expected) errors.push('Head signature is invalid');
+            if (record.signature !== expected) {
+              recordSignature(errors, coverage, 'invalid', 'Head signature is invalid');
+            } else {
+              recordSignature(errors, coverage, 'verified');
+            }
           }
-        } else if (this.secret) {
-          errors.push('Head record is unsigned');
+        } else {
+          recordSignature(
+            errors,
+            coverage,
+            'unsigned',
+            this.secret ? 'Head record is unsigned' : undefined,
+          );
         }
       } catch (error) {
         errors.push(`Head record unreadable: ${error}`);
@@ -639,7 +728,7 @@ export class AuditLogger {
     }
   }
 
-  private verifySegmented(errors: string[]): void {
+  private verifySegmented(errors: string[], coverage: VerificationCoverage): void {
     if (!fs.existsSync(this.manifestPath)) {
       errors.push('Segment manifest missing');
       return;
@@ -651,11 +740,20 @@ export class AuditLogger {
       errors.push(`Segment manifest unreadable: ${error}`);
       return;
     }
-    this.verifySegmentedWith(manifest, errors);
+    this.verifySegmentedWith(manifest, errors, coverage);
   }
 
-  private verifySegmentedWith(manifest: AuditManifest, errors: string[]): void {
-    this.verifyRecord(manifest as unknown as Record<string, unknown>, 'Segment manifest', errors);
+  private verifySegmentedWith(
+    manifest: AuditManifest,
+    errors: string[],
+    coverage?: VerificationCoverage,
+  ): void {
+    this.verifyRecord(
+      manifest as unknown as Record<string, unknown>,
+      'Segment manifest',
+      errors,
+      coverage,
+    );
 
     let expectedHash = GENESIS;
     let expectedSequence = 1;
@@ -676,7 +774,9 @@ export class AuditLogger {
         head as unknown as Record<string, unknown>,
         `Segment ${number} head`,
         errors,
+        coverage,
       );
+      if (!head || typeof head !== 'object' || Array.isArray(head)) return;
       if (head.firstHash !== expectedHash) {
         errors.push(`Segment ${number}: firstHash does not anchor the previous segment`);
       }
@@ -694,6 +794,7 @@ export class AuditLogger {
           expectedHash,
           expectedSequence,
           errors,
+          coverage,
         );
         expectedHash = verified.hash;
         expectedSequence = verified.sequence;
@@ -711,17 +812,36 @@ export class AuditLogger {
   }
 
   verifyChain(): { valid: boolean; errors: string[] } {
-    const errors: string[] = [];
-    if (this.segmented) {
-      this.verifySegmented(errors);
-      return { valid: errors.length === 0, errors };
-    }
-    // A missing log is not an empty valid chain. Reporting success here lets a
-    // dashboard show "chain verified" after the evidence has been deleted.
-    if (!fs.existsSync(this.logPath)) {
-      return { valid: false, errors: ['Audit log file missing'] };
-    }
+    const { valid, errors } = this.verifyReport();
+    return { valid, errors };
+  }
 
+  /** Verify integrity and report signature coverage in a single read-only pass. */
+  verifyReport(): AuditVerificationReport {
+    const errors: string[] = [];
+    const coverage: VerificationCoverage = {
+      entries: 0,
+      signatures: { verified: 0, unsigned: 0, missingKey: 0, invalid: 0 },
+      signatureErrors: 0,
+    };
+
+    if (this.segmented) {
+      this.verifySegmented(errors, coverage);
+    } else if (!fs.existsSync(this.logPath)) {
+      errors.push('Audit log file missing');
+    } else {
+      this.verifySingleFile(errors, coverage);
+    }
+    return {
+      valid: errors.length === 0,
+      integrityValid: errors.length === coverage.signatureErrors,
+      entries: coverage.entries,
+      signatures: coverage.signatures,
+      errors,
+    };
+  }
+
+  private verifySingleFile(errors: string[], coverage: VerificationCoverage): void {
     let expectedHash = GENESIS;
     let expectedSequence = 1;
     const entryErrors: string[] = [];
@@ -734,6 +854,7 @@ export class AuditLogger {
         expectedHash,
         expectedSequence,
         entryErrors,
+        coverage,
       );
       expectedHash = verified.hash;
       expectedSequence = verified.sequence;
@@ -743,8 +864,7 @@ export class AuditLogger {
       errors.push('Head record missing: tail truncation cannot be detected');
     }
     errors.push(...entryErrors);
-    if (fs.existsSync(this.headPath)) this.verifyHead(lineCount, expectedHash, errors);
-    return { valid: errors.length === 0, errors };
+    this.verifyHead(lineCount, expectedHash, errors, coverage);
   }
 
   /** Parsed entries for both layouts; used by the dashboard API. */

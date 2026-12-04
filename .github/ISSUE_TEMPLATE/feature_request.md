@@ -57,4 +57,4 @@ List the gates that must be green before review.
 
 ## Release note
 
-One line for CHANGELOG, or "no release note needed". State whether this is unreleased v2.2.0 work and confirm no tag or publish is included.
+One line for CHANGELOG, or "no release note needed". State whether this needs a release note and confirm no tag or publish is included.

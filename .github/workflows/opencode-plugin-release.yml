@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   publish:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -29,12 +30,14 @@ jobs:
           fi
       - run: npm ci
       - run: npm run build:opencode
-      - name: Verify tag matches plugin version
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          TAG="${GITHUB_REF#refs/tags/v}"
-          VERSION=$(node -p "require('./plugins/opencode/package.json').version")
-          test "$TAG" = "$VERSION" || { echo "Tag $TAG != plugin version $VERSION"; exit 1; }
+      - name: Release preflight check
+        run: npm run release:preflight -- --scope plugin --tag "$GITHUB_REF_NAME"
       - name: Publish OpenCode plugin to npm with provenance
         working-directory: plugins/opencode
         run: npm publish --provenance --access public
+      - name: Verify published plugin
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          npm run release:verify -- --scope plugin --tag "$GITHUB_REF_NAME" \
+            --attempts 12 --delay 5

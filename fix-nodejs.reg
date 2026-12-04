@@ -1,4 +1,0 @@
-Windows Registry Editor Version 5.00
-
-[HKEY_CLASSES_ROOT\JSFile\shell\open\command]
-@="C:\\Program Files\\nodejs\\node.exe \"%1\""

@@ -27,19 +27,25 @@ test('the skip link is the first keyboard stop on the landing page', async ({ pa
   await expect(skipLink).toBeFocused();
 });
 
-test('hero command buttons copy the install and demo commands', async ({ page, context }) => {
+test('quick start command buttons copy the install and demo commands', async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('/#start');
 
   await page
-    .locator('.hero-terminal')
+    .locator('#start')
     .getByRole('button', { name: /Copy npm install command/i })
     .click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     'npm install permiscope@latest',
   );
 
-  await page.getByRole('button', { name: /Copy demo command/i }).click();
+  await page
+    .locator('#demo')
+    .getByRole('button', { name: /Copy demo command/i })
+    .click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     'npx permiscope@latest --demo',
   );
@@ -47,16 +53,95 @@ test('hero command buttons copy the install and demo commands', async ({ page, c
 
 test('install tabs and copy buttons work with the keyboard', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('/#start');
 
   const quickstart = page.locator('#start');
   await quickstart.getByRole('tab', { name: 'pnpm' }).click();
-  await expect(quickstart.getByRole('tab', { name: 'pnpm' })).toHaveAttribute('aria-selected', 'true');
+  await expect(quickstart.getByRole('tab', { name: 'pnpm' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   await page.keyboard.press('ArrowRight');
-  await expect(quickstart.getByRole('tab', { name: 'yarn' })).toHaveAttribute('aria-selected', 'true');
+  await expect(quickstart.getByRole('tab', { name: 'yarn' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 
   await quickstart.getByRole('button', { name: /Copy yarn install command/i }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain('yarn add permiscope@latest');
+});
+
+test('sample approval shows both audit outcomes and can reset', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Try a sample approval' }).click();
+  const sample = page.getByRole('region', { name: 'Review a report export' });
+  await expect(sample.getByText('Simulation', { exact: true })).toBeVisible();
+  const approve = sample.getByRole('button', { name: 'Approve sample' });
+  await approve.focus();
+  await page.keyboard.press('Enter');
+  const result = sample.getByText('The simulated export completed.', { exact: false });
+  await expect(result).toBeFocused();
+  const record = sample.getByLabel('Sample audit record');
+  await expect(record).toContainText('export_report');
+  await expect(record).toContainText('Approval required');
+  await expect(sample.getByText('completed', { exact: true })).toBeVisible();
+  await expect(sample.getByRole('link', { name: 'Verify a real audit record' })).toHaveAttribute(
+    'href',
+    '/docs/approval-starter.html#verify-the-evidence',
+  );
+  await sample.getByRole('button', { name: 'Reset simulation' }).click();
+  await expect(approve).toBeFocused();
+  await sample.getByRole('button', { name: 'Reject sample' }).click();
+  await expect(sample.getByText('failed_before_execution', { exact: true })).toBeVisible();
+
+  await sample.getByRole('link', { name: 'Explore sample decisions' }).click();
+  await expect(page).toHaveURL(/#\/console\/scenario$/);
+  await expect(page.getByRole('heading', { name: 'Rogue agent' })).toBeVisible();
+});
+
+test('landing dark mode is keyboard accessible, persistent, and readable on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/');
+  const landing = page.locator('.landing');
+  const toggle = page.getByRole('button', { name: 'Dark mode', exact: true });
+  await expect(landing).toHaveAttribute('data-theme', 'light');
+
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(landing).toHaveCSS('background-color', 'rgb(17, 24, 39)');
+  await page.reload();
+  await expect(landing).toHaveAttribute('data-theme', 'dark');
+  await expect(toggle).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await page.locator('#agent').click();
+  await page.locator('#start > summary').click();
+  await page.getByText('Preview prompt', { exact: true }).click();
+  await expect(landing.locator('.prompt-preview pre.shiki')).toBeVisible();
+  const colors = await landing
+    .locator('.code-panel .shiki .line span')
+    .first()
+    .evaluate((token) => {
+      const style = getComputedStyle(token);
+      return { rendered: style.color, dark: style.getPropertyValue('--shiki-dark').trim() };
+    });
+  expect(colors.dark).toMatch(/^#[\da-f]{6}$/i);
+  const rgb = colors.dark
+    .slice(1)
+    .match(/../g)!
+    .map((channel) => parseInt(channel, 16));
+  expect(colors.rendered).toBe(`rgb(${rgb.join(', ')})`);
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+
+  await toggle.click();
+  await expect(landing).toHaveAttribute('data-theme', 'light');
 });

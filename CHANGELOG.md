@@ -6,13 +6,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Documentation
 
-- Document how to back up, restore, and verify segmented audit evidence.
+### Changed
+
+- Lead the landing page with an interactive policy example and a direct link to the demo scenario.
+- Add one `npm run verify` gate shared by CI and release, a `format:check` gate, lint coverage for tests/examples/config, and a Playwright typecheck; the release workflow now layers only release-specific checks on top.
+- Add `npm run release:preflight` before publishing and `npm run release:verify` after publishing. Preflight checks tag, manifest, packed-file and repository alignment for core npm, the OpenCode plugin and the Python SDK; verification checks npm provenance, PyPI distributions and the GitHub release commit with artifact-specific recovery steps (#285).
+- Reconcile example and issue-template version pins, the VitePress sidebar and the roadmap with the pilot evidence gate (#303, #305, #306).
+- Repeat the OpenCode A/B/C comparison with pinned versions, archived transcripts and supplementary shell-fallback and compound-command probes (#286). The repeat documents a compound-command gap in the OpenCode adapter, tracked in #318.
+
+### Fixed
+
+- Block gateway execution when the audit logger reports that the required INTENT write failed.
+- Return an actionable 503 from the dashboard when the built console is missing, instead of serving the unauthenticated legacy fallback page.
+- Align the declarative policy JSON schema with the fields the loader actually accepts, and add schema regression tests (#302).
+
+- Keep action names visible in the mobile audit list and reserve the live overview for operational data.
+- Show approval targets and expiry in the review queue, and keep decision feedback on each request.
 
 ### Added
 
-- Guide interactive init through host selection and show the next verification command.
+- Report audit-chain integrity and signature coverage separately in the CLI and dashboard.
+- Add opt-in typed execution and evidence results to the TypeScript adapter.
+
+- Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.
+
+### Removed
+
+- Remove generated architecture artifacts, unused scenarios, legacy dashboard assets and local Node fix-up scripts; keep generated API docs, fixtures and consumed SVG assets (#301).
+
+## [2.2.2] - 2026-12-02
+
+See the [GitHub release](https://github.com/shubhusion/Permiscope/releases/tag/v2.2.2)
+and [published artifacts](./docs/releases.md#v222-published-artifacts).
+
+### Fixed
+
+- Declare the OpenCode plugin repository in the npm package so npm can verify its publishing provenance.
+
+## [2.2.1]
+
+### Documentation
+
+- Document how to back up, restore, and verify segmented audit evidence.
 
 ### Changed
 
@@ -20,10 +56,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Guide interactive init through host selection and show the next verification command.
 - Publish searchable VitePress guides at `/docs/` and link them from the landing page.
 
 ### Fixed
 
+- Correct the Pages smoke test and make the invalid-JWT test deterministic.
 - Approval requests now have unique IDs and a stable action key, and a grant is claimed
   atomically by the gateway. One human decision can authorize at most one executor
   invocation, even with concurrent waiters; a second dashboard decision receives a

@@ -2,9 +2,9 @@
 
 ## 2.1.x → 2.2.x
 
-The published packages are listed in the [release guide](./releases.md#v220-published-artifacts).
+The published packages are listed in the [release guide](./releases.md#v222-published-artifacts).
 The approval, replay, and audit recovery changes in [ADR-0037](./adr/0037-approval-claims-and-execution-outcomes.md)
-are tracked under **Unreleased** in the [changelog](../CHANGELOG.md).
+shipped in 2.2.1. See the [changelog](../CHANGELOG.md) for details.
 
 No breaking changes. New capabilities:
 
@@ -36,9 +36,10 @@ Version 2.0.0 contains breaking changes. Review them before upgrading from any 1
    protected storage. Verify the backup with the currently installed CLI.
 2. Follow the policy and host changes above and the additional 1.0.x notes below where
    applicable. Configure signing and dashboard credentials before starting the hosts.
-3. Update the package and lockfile with `npm install --save-exact permiscope@2.2.0`.
+3. Update the package and lockfile with `npm install --save-exact permiscope@2.2.2`.
    Review any native hook installation before enabling it.
-4. Run `npx --no-install permiscope verify ./logs/audit.log` against the copied legacy
+4. With the [historical signing secret or key ring](./audit-logging.md#hmac-signing) configured, run
+   `npx --no-install permiscope verify ./logs/audit.log` against the copied legacy
    evidence, or pass the directory for a segmented log. Verify before directing new
    actions at the evidence store. Preserve the original if verification fails.
 5. In a test workspace, run `npx --no-install permiscope --demo` and test a harmless

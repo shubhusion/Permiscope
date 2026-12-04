@@ -5,6 +5,7 @@ const viewports = [
   { name: 'laptop', width: 1024, height: 768 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'mobile', width: 390, height: 844 },
+  { name: 'small mobile', width: 320, height: 700 },
 ] as const;
 
 for (const { name, width, height } of viewports) {
@@ -18,10 +19,11 @@ for (const { name, width, height } of viewports) {
       const offenders = await page.evaluate(() => {
         const vw = window.innerWidth;
         const selectors = [
-          '.host-card',
+          '.hero-copy',
+          '.scope-card',
           '.prompt-block',
-          '.feature',
-          '.hosts .section-head',
+          '.footer-identity',
+          '.landing-footer nav',
           '.agent-setup .section-head',
         ];
         return selectors
@@ -39,24 +41,43 @@ for (const { name, width, height } of viewports) {
       expect(offenders).toEqual([]);
     });
 
-    test('hosts and agent sections have top padding', async ({ page }) => {
+    test('the main sections align with the navigation and fit the viewport', async ({ page }) => {
       await page.goto('/');
       await expect(page.locator('h1')).toBeVisible();
 
-      const gaps = await page.evaluate(() => {
-        const gap = (section: string, heading: string) => {
-          const outer = document.querySelector(section)!.getBoundingClientRect();
-          const inner = document.querySelector(heading)!.getBoundingClientRect();
-          return Math.round(inner.top - outer.top);
-        };
+      const positions = await page.evaluate(() => {
+        const left = (selector: string) =>
+          Math.round(document.querySelector(selector)!.getBoundingClientRect().left);
         return {
-          hosts: gap('.hosts', '.hosts .section-head'),
-          agent: gap('.agent-setup', '.agent-setup .section-head'),
+          leftEdges: [
+            '.landing-brand',
+            '.hero-copy',
+            '.landing-boundary',
+            '.paths h2',
+            '.setup-paths',
+          ].map(left),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
         };
       });
 
-      expect(gaps.hosts).toBeGreaterThan(32);
-      expect(gaps.agent).toBeGreaterThan(32);
+      expect(new Set(positions.leftEdges).size).toBe(1);
+      expect(positions.overflow).toBeLessThanOrEqual(0);
+    });
+
+    test('setup starts with two visible guide links and optional inline examples', async ({
+      page,
+    }) => {
+      await page.goto('/');
+      const paths = page.locator('#paths');
+      await expect(
+        paths.getByRole('link', { name: 'Read the coding-agent guide' }),
+      ).toHaveAttribute('href', '/docs/hooks.html');
+      await expect(paths.getByRole('link', { name: 'Read the integration guide' })).toHaveAttribute(
+        'href',
+        '/docs/integrations.html',
+      );
+      await expect(page.locator('.prompt-block')).toBeHidden();
+      await expect(page.locator('.code-tab-panel')).toBeHidden();
     });
 
     test('body copy uses the readable type scale', async ({ page }) => {
@@ -68,7 +89,7 @@ for (const { name, width, height } of viewports) {
           const computed = getComputedStyle(document.querySelector(selector)!);
           return { size: parseFloat(computed.fontSize), family: computed.fontFamily };
         };
-        return { lede: style('.hero-lede'), card: style('.feature p') };
+        return { lede: style('.hero-lede'), card: style('.example-target') };
       });
 
       expect(type.lede.size).toBeGreaterThanOrEqual(16);
@@ -77,79 +98,33 @@ for (const { name, width, height } of viewports) {
     });
 
     if (name === 'desktop') {
-      test('hero shows the proof and host logos above the fold', async ({ page }) => {
+      test('the example and local demo are easy to reach', async ({ page }) => {
         await page.goto('/');
-        await expect(page.locator('.hero-visual')).toBeVisible();
-
-        const metrics = await page.evaluate(() => ({
-          heroHeight: Math.round(document.querySelector('.hero')!.getBoundingClientRect().height),
-          cardTop: Math.round(document.querySelector('.scope-card')!.getBoundingClientRect().top),
-          actions: document.querySelectorAll('.hero .hero-actions > *').length,
-          hostLogos: document.querySelectorAll('.host-card .brand-logo.host-logo').length,
-          stripItems: document.querySelectorAll('.logo-strip-item').length,
-        }));
-
-        expect(metrics.heroHeight).toBeLessThanOrEqual(900);
-        expect(metrics.cardTop).toBeLessThan(900);
-        expect(metrics.actions).toBe(2);
-        expect(metrics.hostLogos).toBe(3);
-        expect(metrics.stripItems).toBe(4);
+        await expect(page.locator('.scope-card')).toBeInViewport();
+        await expect(page.locator('#demo h2')).toBeInViewport();
       });
     }
 
-    test('host cards fill every row without an orphan', async ({ page }) => {
-      await page.goto('/');
-      await expect(page.locator('.host-card').first()).toBeVisible();
+    test('coding-agent setup and verification adapt to the viewport', async ({ page }) => {
+      await page.goto('/#hosts');
+      const prompt = (await page.locator('.prompt-block').boundingBox())!;
+      const verification = (await page.locator('.setup-verification').boundingBox())!;
 
-      const tops = await page
-        .locator('.host-card')
-        .evaluateAll((elements) =>
-          elements.map((element) => Math.round(element.getBoundingClientRect().top)),
-        );
-      const rows: number[][] = [];
-      for (const top of [...tops].sort((a, b) => a - b)) {
-        const last = rows[rows.length - 1];
-        if (last && Math.abs(last[0] - top) <= 8) last.push(top);
-        else rows.push([top]);
+      if (width > 900) {
+        expect(verification.x).toBeGreaterThan(prompt.x + prompt.width);
+        expect(verification.y).toBeCloseTo(prompt.y, 0);
+      } else {
+        expect(verification.x).toBeCloseTo(prompt.x, 0);
+        expect(verification.y).toBeGreaterThan(prompt.y + prompt.height);
       }
-
-      const columns = width >= 1200 ? 4 : width > 900 ? 2 : 1;
-      expect(rows.map((row) => row.length)).toEqual(Array(Math.ceil(4 / columns)).fill(columns));
     });
 
-    test('brand marks are masked and tinted', async ({ page }) => {
+    test('footer groups stay readable within the viewport', async ({ page }) => {
       await page.goto('/');
-      const mark = page.locator('.brand-logo').first();
-      await expect(mark).toBeVisible();
-
-      const style = await mark.evaluate((element) => {
-        const computed = getComputedStyle(element);
-        return { mask: computed.maskImage, background: computed.backgroundColor };
-      });
-      expect(style.mask).toContain('/logos/');
-      expect(style.background).not.toBe('rgba(0, 0, 0, 0)');
-    });
-
-    test('new-tab links announce their behaviour and internal cards use an arrow', async ({ page }) => {
-      await page.goto('/');
-
-      await expect(
-        page.getByRole('link', { name: /ADR-0001.*opens in a new tab/ }),
-      ).toBeVisible();
-      expect(await page.locator('.path-card .external-icon').count()).toBe(0);
-      expect(await page.locator('.path-card .path-arrow').count()).toBe(2);
-    });
-
-    test('feature cards stay equal width with a bounded measure', async ({ page }) => {
-      await page.goto('/');
-      await expect(page.locator('.feature').first()).toBeVisible();
-
-      const widths = await page.locator('.feature').evaluateAll((elements) =>
-        elements.map((element) => Math.round(element.getBoundingClientRect().width)),
-      );
-
-      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
-      expect(Math.max(...widths)).toBeLessThanOrEqual(430);
+      const footer = page.getByRole('contentinfo');
+      await expect(footer.getByRole('heading', { name: 'Docs' })).toBeVisible();
+      await expect(footer.getByRole('heading', { name: 'Project' })).toBeVisible();
+      await expect(footer.getByRole('link', { name: 'Contributing' })).toBeVisible();
     });
   });
 }
@@ -170,16 +145,26 @@ test.describe('mobile navigation', () => {
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const hooks = page.getByRole('link', { name: 'Hooks', exact: true });
-    await expect(hooks).toBeVisible();
-    await hooks.click();
-    await page.waitForTimeout(400);
+    const setup = page.getByRole('link', { name: 'Setup', exact: true });
+    await expect(setup).toBeVisible();
+    await setup.focus();
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 
-    const positions = await page.evaluate(() => ({
-      navBottom: document.querySelector('.landing-nav')!.getBoundingClientRect().bottom,
-      headingTop: document.querySelector('#hosts .section-head')!.getBoundingClientRect().top,
-    }));
-    expect(positions.headingTop).toBeGreaterThanOrEqual(positions.navBottom - 2);
+    await toggle.click();
+    await setup.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#paths')).toBeFocused();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.querySelector('#paths h2')!.getBoundingClientRect().top -
+            document.querySelector('.landing-nav')!.getBoundingClientRect().bottom,
+        ),
+      )
+      .toBeGreaterThanOrEqual(-2);
     await expect(page.locator('.landing-nav nav')).not.toHaveClass(/nav-open/);
   });
 });
@@ -202,11 +187,63 @@ test.describe('console layout (mobile)', () => {
     await page.goto('/#/console/overview');
     await expect(page.locator('.page-head')).toBeVisible();
 
-    const eyebrow = await page.locator('.console .eyebrow').first().evaluate((element) => {
-      const computed = getComputedStyle(element);
-      return { size: computed.fontSize, marginBottom: computed.marginBottom };
-    });
+    const eyebrow = await page
+      .locator('.console .eyebrow')
+      .first()
+      .evaluate((element) => {
+        const computed = getComputedStyle(element);
+        return { size: computed.fontSize, marginBottom: computed.marginBottom };
+      });
     expect(eyebrow.size).toBe('12px');
     expect(eyebrow.marginBottom).toBe('0px');
   });
+});
+
+test('the landing demo section does not resize the desktop console badge', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/console/overview');
+  const badge = page.getByText('DEMO DATA', { exact: true });
+  await expect(badge).toBeVisible();
+  expect((await badge.boundingBox())?.height).toBeLessThan(40);
+});
+
+test('the branded favicon resolves relative to the landing page', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page
+    .locator('link[rel="icon"]')
+    .evaluate((icon: HTMLLinkElement) => icon.href);
+  const response = await request.get(href);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toContain('image/svg+xml');
+  expect(await response.text()).toContain('<title>Permiscope</title>');
+});
+
+test('a saved setup bookmark scrolls to the coding-agent setup on initial load', async ({
+  page,
+}) => {
+  await page.goto('/#agent');
+  await expect(page.locator('#agent')).toBeInViewport();
+  await expect(page.locator('.prompt-block')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+});
+
+test('GitHub and agent logos load with their text labels', async ({ page }) => {
+  await page.goto('/');
+  const hosts = page.getByRole('list', { name: 'Supported coding agents' });
+  await expect(hosts.getByRole('listitem')).toHaveCount(4);
+  const logos = page.locator('.nav-github img, .footer-github img, .setup-hosts img');
+  await expect(logos).toHaveCount(6);
+  await expect
+    .poll(() =>
+      logos.evaluateAll((images: HTMLImageElement[]) =>
+        images.every((image) => image.complete && image.naturalWidth > 0 && image.alt === ''),
+      ),
+    )
+    .toBe(true);
+
+  await page.locator('#agent').click();
+  const tabs = page.getByRole('tablist', { name: 'Agent host' });
+  for (const name of ['Claude Code', 'Cursor', 'Codex', 'OpenCode V2']) {
+    await expect(tabs.getByRole('tab', { name, exact: true }).locator('img')).toBeVisible();
+  }
 });

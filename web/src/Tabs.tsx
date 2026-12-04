@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 interface TabItem<T extends string> {
   id: T;
   label: string;
+  icon?: ReactNode;
 }
 
 interface TabsProps<T extends string> {
@@ -51,6 +52,7 @@ export default function Tabs<T extends string>({
             onClick={() => onChange(item.id)}
             onKeyDown={(event) => move(event, index)}
           >
+            {item.icon}
             {item.label}
           </button>
         ))}

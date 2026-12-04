@@ -49,3 +49,5 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0036](./0036-opt-in-telemetry.md) | Opt-in anonymous telemetry, no identity | Accepted |
 | [0037](./0037-approval-claims-and-execution-outcomes.md) | Approval claims, execution outcomes and request-bound idempotency | Accepted |
 | [0038](./0038-searchable-documentation-site.md) | Searchable documentation site on GitHub Pages | Accepted |
+| [0039](./0039-light-first-web-identity.md) | Light-first web identity and decision-led landing page | Accepted |
+| [0040](./0040-pilot-evidence-gate.md) | Pilot evidence gates infrastructure expansion | Accepted |

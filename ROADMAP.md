@@ -1,148 +1,120 @@
 # Roadmap
 
-**Status:** v1.1.0, v1.2.0, v2.0.0, v2.1.0 and v2.2.0 released · alpha
+**Status:** v2.2.2 released · alpha
 [![CI](https://github.com/shubhusion/Permiscope/actions/workflows/ci.yml/badge.svg)](https://github.com/shubhusion/Permiscope/actions/workflows/ci.yml)
 **[Live demo →](https://shubhusion.github.io/Permiscope/)** ·
 [Eval corpus](./eval/cases.json) · [Security policy](./SECURITY.md) ·
 [Architecture decisions](./docs/adr/README.md)
 
 GitHub Issues are the source of truth; this file is a status summary. The
-[ADR index](./docs/adr/README.md) records *why* each decision was made.
+[ADR index](./docs/adr/README.md) records _why_ each decision was made.
 
-## Shipped in v1.1.0
+## Strategy
 
-| Issue | Delivered |
-|---|---|
-| [#9](https://github.com/shubhusion/Permiscope/issues/9) | Maintainer rules and contribution workflow |
-| [#11](https://github.com/shubhusion/Permiscope/issues/11) | Up-to-date toolchain, ESLint 10, Node 24/26 CI |
-| [#1](https://github.com/shubhusion/Permiscope/issues/1) | Shell-injection bypass fixed with AST tokenization |
-| [#10](https://github.com/shubhusion/Permiscope/issues/10) | `wrap()` gateway bypass and double execution fixed |
-| [#2](https://github.com/shubhusion/Permiscope/issues/2) | Fail-closed path guardrails with realpath containment |
-| [#3](https://github.com/shubhusion/Permiscope/issues/3) | Authenticated approvals, TTL, non-interactive fail-closed |
-| [#4](https://github.com/shubhusion/Permiscope/issues/4) | Sequence numbers, `verify` CLI and key rotation |
-| [#5](https://github.com/shubhusion/Permiscope/issues/5) | HTTP sidecar and stdlib Python SDK |
-| [#6](https://github.com/shubhusion/Permiscope/issues/6) | 36-case adversarial corpus, 100% pass rate |
-| [#7](https://github.com/shubhusion/Permiscope/issues/7) | React console and hosted read-only demo |
-| [#8](https://github.com/shubhusion/Permiscope/issues/8) | Release, changelog, security policy, architecture post |
+Permiscope is in a validation phase. The next round of infrastructure is gated on
+evidence from real approval and evidence workflows, not on feature count. Three issues
+remain in the gate:
 
-## Shipped in v1.2.0
+- [#218](https://github.com/shubhusion/Permiscope/issues/218) — five-developer trial.
+- [#279](https://github.com/shubhusion/Permiscope/issues/279) — one internal-agent
+  approval and evidence workflow.
+- [#287](https://github.com/shubhusion/Permiscope/issues/287) — record pilot evidence
+  before expanding reviewer and workflow infrastructure.
 
-Published to npm with provenance on 2026-11-28.
+The pinned OpenCode comparison ([#286](https://github.com/shubhusion/Permiscope/issues/286))
+is complete; its [repeat report](./docs/validation/opencode-ab-2026-12.md) records a
+compound-command gap in the OpenCode adapter
+([#318](https://github.com/shubhusion/Permiscope/issues/318)). Until the remaining issues
+report, work stays focused on release integrity, trial operations and the fixes the pilots
+surface. Items under **Next** are candidates, not commitments; open an issue before starting
+one. This sequencing is recorded in
+[ADR-0040](./docs/adr/0040-pilot-evidence-gate.md).
 
-| Issue | Delivered |
-|---|---|
-| #58 | Real-process E2E harness and manual validation checklist |
-| #60 | Real MCP SDK client/server integration tests |
-| #62 | Bearer tokens removed from the audit log; recursive redaction |
-| #63 | INTENT written before execution; strict logging blocks before side effects |
-| #64 | `decide()` and `/v1/decide` share the governed path |
-| #65 | Explicit `when`/`guard` scope predicates |
-| #66 | Unsafe regexes fail closed at policy construction |
-| #67 | Release workflow, npm Trusted Publishing, tarball smoke test |
-| #68 | Host-only shadow mode |
-| #69 | Path TOCTOU closed by re-resolving before I/O |
-| #70 | Detection-only postconditions with optional compensation |
-| #71 | Budget attempts/executions split |
-| #72 | `Idempotency-Key` replay cache |
-| #73 | Sensitive output redacted from logs and dashboard |
-| #74 | Configurable dashboard CORS; ignored `_agentId` removed |
-| #75 | Documentation drift and sidecar bind-error handling |
+## Now
 
-## Shipped in v2.0.0
+### Validation gate
 
-This is a breaking release; see the [migration guide](./docs/migration.md#1x--20).
+- [#218](https://github.com/shubhusion/Permiscope/issues/218) Run the five-developer
+  trial and capture where onboarding, decisions or evidence break down.
+- [#279](https://github.com/shubhusion/Permiscope/issues/279) Validate one complete
+  internal-agent approval and evidence workflow end to end.
+- [#287](https://github.com/shubhusion/Permiscope/issues/287) Record the pilot evidence
+  and decide which infrastructure, if any, the results justify.
 
-| Issue | Delivered |
-|---|---|
-| #90 | Trusted Publishing replaced token auth; provenance retained |
-| #91 | Documentation refresh with Archify diagrams |
-| #93 | `ExecutionGateway.run` split into focused helpers |
-| #95 | JWT verification split into focused helpers |
-| #97 | npm advisories cleared; GitHub Actions v6 |
-| #99 | File-backed shared budget store for multiple processes |
-| #101 | ADR set and `AGENTS.md` working rules |
-| #103 | Streaming audit chain verification |
-| #105 | Segmented audit logs, signed segment heads and migration CLI ([ADR-0017](./docs/adr/0017-segmented-audit-log.md)) |
-| #107 | Roadmap reconciled with v1.1.0/v1.2.0 releases |
-| #109 | Explicit branching, tagging and release rules ([ADR-0018](./docs/adr/0018-branching-and-release-model.md)) |
-| #111 | Default command allowlist closes interpreter and network escape ([ADR-0019](./docs/adr/0019-default-command-allowlist.md)) |
-| #113 | Honest demo fixtures with a verified chain and CI drift gate |
-| #115 | Fail-closed dashboard and sidecar defaults ([ADR-0020](./docs/adr/0020-fail-closed-host-defaults.md)) |
-| #117 | Segmented audit crash recovery, atomic migration and read-only verify |
-| #119 | Project landing page at the site root |
-| #121 | Refreshed contributor and security onboarding |
-| #123 | Native Claude Code PreToolUse hook ([ADR-0021](./docs/adr/0021-native-claude-hook.md)) |
-| #125 | Single-use approvals with pending expiry ([ADR-0022](./docs/adr/0022-single-use-approvals.md)) |
+### Fixes surfaced by validation
 
-## Shipped in v2.1.0
+- [#318](https://github.com/shubhusion/Permiscope/issues/318) Evaluate all resources in
+  OpenCode compound permission events; the #286 repeat showed that a compound shell command
+  can execute a denied subcommand.
 
-| Issue | Delivered |
-|---|---|
-| #129 | Native Cursor hook adapter and shared hook evaluator ([ADR-0023](./docs/adr/0023-shared-hook-evaluator.md)) |
-| #131 | Native Codex hook adapter |
+### Release and trial operations
 
-## Shipped in v2.2.0
-
-| Issue | Delivered |
-|---|---|
-| #135 | Documentation index, launch post and hook examples |
-| #138 | Landing page refresh with native hook section |
-| #141 | WCAG 2.2 AA gate for the web UI ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
-| #143 | Centered, problem-led landing composition |
-| #145 | User-first README and Getting Started guide |
-| #147 | One-click onboarding with copyable commands and agent prompt |
-| #149 | Conversion-first hero and discovery metadata |
-| #151 | Evergreen copyable install commands |
-| #152 | Self-contained agent setup prompt |
-| #153 | Hero package-manager choice and copy announcements |
-| #157 | Budget configuration through PermiscopeAdapter |
-| #158 | OpenCode plugin and advisory Kilo Code setup ([ADR-0025](./docs/adr/0025-opencode-and-kilo-code.md)) |
-| #161 | OpenCode A/B/C validation study |
-| #162 | OpenCode external-path mapping and auto-approval hardening |
-| #165 | OpenCode false-positive reduction for host capabilities |
-| #167 | Signed hook decision records with per-project verification |
-| #169 | One shared declarative policy file for every adapter |
-| #170 | Explicit approval modes for OpenCode |
-| #173 | Landing spacing, compact mobile navigation and console topbar overflow fixes ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
-| #174 | Accurate landing content: OpenCode onboarding, evergreen commands and qualified evidence claims |
-| #175 | Console focus management, accessible log controls and honest live/fixture data ([ADR-0024](./docs/adr/0024-accessibility-gate.md)) |
-| #176 | Web design tokens, readable typography and scoped CSS ([ADR-0029](./docs/adr/0029-web-design-system.md)) |
-| #177 | Two-column hero, host logos, flow diagram and two integration paths |
-| #178 | Lazy console chunk, self-hosted fonts, wider lint/typecheck and SEO metadata |
-| #185 | Landing grid, brand marks and link affordance fixes |
-| #187 | Host-specific onboarding prompts, highlighted snippets and persisted package-manager choice ([ADR-0030](./docs/adr/0030-build-time-snippet-highlighting.md)) |
-| #189 | Detailed issue and PR templates with evidence, ADR, security and verification sections |
-| #198 | Default label for project-task issues and label guidance for contributors |
-| #191 | Docs/package alignment, honest claim qualification and release-readiness checklist |
-| #192 | Atomic single-use approvals and fail-closed audit verification |
-| #193 | Explicit unrestricted-command opt-in and conservative regex validation ([ADR-0031](./docs/adr/0031-explicit-unrestricted-commands.md)) |
-| #194 | `permiscope init` and `doctor` with deterministic host detection ([ADR-0032](./docs/adr/0032-cli-host-detection.md)) |
-| #195 | Publishable OpenCode plugin package ([ADR-0033](./docs/adr/0033-publishable-opencode-plugin.md)) |
-| #196 | Python SDK packaging and runnable framework examples ([ADR-0034](./docs/adr/0034-python-sdk-distribution.md)) |
-| #197 | Red-team gate, scope-precedence eval cases, archived A/B/C study and trial plan ([ADR-0035](./docs/adr/0035-redteam-gate.md)); closes #137 |
-| #207 | Discoverable feedback channels with Discussions and redaction guidance |
-| #208 | Redacted `permiscope doctor --report` diagnostics bundle |
-| #209 | Human-facing CLI report hints with no hook-stdout changes |
-| #210 | Opt-in anonymous telemetry and feedback separation ([ADR-0036](./docs/adr/0036-opt-in-telemetry.md)) |
-| #215 | Trial tarball, `trial:pack` verification and honest unreleased markers |
-| #216 | Generated TypeDoc API, `llms.txt`/`llms-full.txt`, docs navigation and CI drift check |
+- [#250](https://github.com/shubhusion/Permiscope/issues/250) Define a supported private
+  deployment path for the live dashboard.
+- [#248](https://github.com/shubhusion/Permiscope/issues/248) Wire opt-in landing
+  analytics and document launch measurement.
+- [#246](https://github.com/shubhusion/Permiscope/issues/246) Add redacted structured
+  operational logging for service hosts.
 
 ## Next
 
-Ideas, not commitments. Open an issue before starting any of them.
+Contingent on the validation gate:
 
-- Automate the GitHub Release and milestone closure (npm publishing is already automatic).
-- Multi-host audit collection and verification across archived segments; same-machine segmentation is shipped.
-- Distributed approval storage and role-based approvals.
+- Multi-host audit collection and verification across archived segments; same-machine
+  segmentation is shipped.
 - Resource limits and timeouts for all built-in executors, not just shell commands.
-- Cross-host budget stores (Redis/Postgres) using the `BudgetStore` interface; the file-backed store covers one host.
-- Per-principal sidecar tokens, rate limiting and TLS for remote deployments.
-- Python SDK follow-up module: chain verification, approval management, async and retries.
-- Optional maintenance refactors from Architecture Diagnosis: CLI `main`, `createSidecar`, `executeAction`, `PolicyEngine.evaluateDetailed`.
+- Per-principal sidecar tokens, rate limiting and TLS for remote deployments, if
+  [#250](https://github.com/shubhusion/Permiscope/issues/250) identifies remote
+  deployment as necessary.
+- Python SDK follow-up module: chain verification, approval management, async and
+  retries.
+- Optional maintenance refactors from the Architecture Diagnosis: CLI `main`,
+  `createSidecar`, `executeAction`, `PolicyEngine.evaluateDetailed`.
+
+## Later
+
+No start date until the validation gate reports:
+
+- Distributed approval storage and role-based approvals.
+- Cross-host budget stores (Redis/Postgres) behind the `BudgetStore` interface; the
+  file-backed store covers one host.
+- A hosted console beyond the private deployment path in
+  [#250](https://github.com/shubhusion/Permiscope/issues/250).
+- Broad host expansion beyond Claude Code, Cursor, Codex and OpenCode.
+- Launch and community programs beyond the measurement described in
+  [#248](https://github.com/shubhusion/Permiscope/issues/248).
+- Finish the remaining web redesign in
+  [#269](https://github.com/shubhusion/Permiscope/issues/269) for the operator console
+  and docs theme.
+
+## Shipped
+
+| Version                                  | Highlights                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [2.2.2](./CHANGELOG.md#222---2026-12-02) | OpenCode plugin manifest fix so npm can verify provenance.                                                                                             |
+| [2.2.1](./CHANGELOG.md#221)              | Searchable VitePress docs; atomic single-use approval claims; explicit `outcome`/`evidenceStatus`; read-only verification; tighter dashboard defaults. |
+| [2.2.0](./CHANGELOG.md#220---2026-12-01) | Shared policy files, signed hook decisions, OpenCode plugin, `init`/`doctor`, red-team and telemetry gates, generated API and `llms.txt`.              |
+| [2.1.0](./CHANGELOG.md#210---2026-11-28) | Native Cursor and Codex hooks on the shared hook evaluator.                                                                                            |
+| [2.0.0](./CHANGELOG.md#200---2026-11-28) | Breaking release: fail-closed host defaults, segmented audit logs, default command allowlist, single-use approvals, native Claude Code hook.           |
+| [1.2.0](./CHANGELOG.md#120---2026-11-27) | E2E and MCP integration coverage, redaction, shadow mode, budget and idempotency controls.                                                             |
+| [1.1.0](./CHANGELOG.md#110---2026-11-27) | Shell-injection and path-guardrail fixes, authenticated approvals, audit verification and sidecar/Python SDK.                                          |
+
+Per-issue and per-artifact detail lives in the [CHANGELOG](./CHANGELOG.md) and
+[release guide](./docs/releases.md).
+
+### Merged after v2.2.2
+
+- Landing, console and brand: #274, #275, #276, #277, #278, #292, #296, #299, #300.
+- Evidence and integrations: #289, #290, #297, #298.
+- Onboarding, probes and release docs: #268, #288, #294.
+- Release integrity and audit follow-ups: #285, #301, #302, #303, #304, #305, #306,
+  #307.
+- Validation evidence: #286 (pinned OpenCode A/B/C repeat).
 
 ## Non-goals
 
-Permiscope is cooperative governance, not a sandbox ([ADR-0001](./docs/adr/0001-cooperative-governance-boundary.md)).
-See [limitations](./docs/limitations.md). It is single-machine by default; segmentation
-and the file-backed budget store share state across processes on one host. The demo is
+Permiscope is cooperative governance, not a sandbox
+([ADR-0001](./docs/adr/0001-cooperative-governance-boundary.md)). See
+[limitations](./docs/limitations.md). It is single-machine by default; segmentation and
+the file-backed budget store share state across processes on one host. The demo is
 read-only and never exposes a live approval endpoint.

@@ -82,7 +82,7 @@ Permiscope defaults to **fail-closed** (deny on error):
 |----------|----------|
 | Unknown action type | `BLOCK` |
 | Validator throws error | `BLOCK` |
-| Audit log write fails (strict mode; hosts enable it) | Action blocked |
+| Required INTENT write fails | Action blocked before execution |
 | Hook decision record write fails | Allow/ask becomes deny; existing deny unchanged |
 | Dashboard token missing | Every API request returns 401 |
 | Host audit secret missing | Dashboard/sidecar refuse to start |
@@ -106,7 +106,7 @@ Permiscope defaults to **fail-closed** (deny on error):
 |----------|---------|----------|
 | `PERMISCOPE_AUDIT_SECRET` | HMAC signing key | Yes (production) |
 | `PERMISCOPE_DASHBOARD_TOKEN` | Dashboard API auth | Yes (production) |
-| `PERMISCOPE_STRICT_LOGGING` | Block on log failure | Recommended |
+| `PERMISCOPE_STRICT_LOGGING` | Make direct audit logger writes throw on failure | Hosts enable it |
 | `PERMISCOPE_HOOK_LOG_DIR` | Hook decision log directory | No |
 | `PERMISCOPE_HOOK_LOG=off` | Disable hook decision records | No |
 | `PERMISCOPE_HOOK_REQUIRE_SIGNATURE` | Require a key for hook decision records | Recommended for compliance |

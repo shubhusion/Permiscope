@@ -47,23 +47,17 @@ Follow [ADR-0018](./docs/adr/0018-branching-and-release-model.md) (GitHub Flow).
 Run before asking for review:
 
 ```bash
-npm run lint
-npm run build
-npm test
-npm run eval
-npm run redteam
-npm run typecheck:web
-npm run typecheck:plugins
-npm run build:web
-npm run build:esm
-npm run build:opencode
-npm run check:package
+npm run verify
+npm run test:a11y        # after npx playwright install chromium
 npm run e2e
 npm run smoke:package
 npm audit --audit-level=moderate
 ```
 
-CI runs the same gates across Ubuntu/Windows and Node 24/26. Python SDK tests run on Linux.
+`npm run verify` is the shared CI/release gate: build (CJS, ESM, OpenCode), typecheck
+web/plugins/tests, tests, lint, format check, eval, redteam, web and docs builds, and the
+package check. CI runs the same gates across Ubuntu/Windows and Node 24/26. Python SDK
+tests run on Linux.
 
 ## Security posture
 

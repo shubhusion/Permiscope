@@ -3,6 +3,7 @@ import cors from 'cors';
 import * as fs from 'fs';
 import * as path from 'path';
 
+import { registerProbes } from '../hosting/probes';
 import { ApprovalCache } from '../gateway/ApprovalCache';
 import { AuditLogger, redactSensitive } from '../logging/AuditLogger';
 
@@ -39,11 +40,9 @@ app.use(
   }),
 );
 
-app.use(express.json());
-
-const webDist = path.resolve(__dirname, '../../dist/web');
-const staticDir = fs.existsSync(webDist) ? webDist : path.join(__dirname, 'public');
-app.use(express.static(staticDir));
+const webDist = process.env.PERMISCOPE_DASHBOARD_WEB_DIR
+  ? path.resolve(process.env.PERMISCOPE_DASHBOARD_WEB_DIR)
+  : path.resolve(__dirname, '../../dist/web');
 
 const approvalCache = new ApprovalCache(process.env.PERMISCOPE_DASHBOARD_DATA_DIR ?? './data');
 const segmented = fs.existsSync(path.join('./logs', 'audit', 'manifest.json'));
@@ -52,6 +51,14 @@ const auditLogger = new AuditLogger('./logs', true, {
   requireSignature: !ALLOW_UNSIGNED_AUDIT,
 });
 const logPath = './logs/audit.log';
+
+registerProbes(app, async () => {
+  if (!API_TOKEN && !ALLOW_ANONYMOUS) throw new Error('Dashboard authentication is not configured');
+  await auditLogger.checkReadiness();
+  await approvalCache.checkReadiness();
+});
+app.use(express.json());
+app.use(express.static(webDist));
 
 // Authentication middleware for API routes
 const authMiddleware = (
@@ -87,19 +94,9 @@ function redact(params: Record<string, any>): Record<string, string> {
 
 // API: Audit chain status
 app.get('/api/chain', (_req, res) => {
-  const result = auditLogger.verifyChain();
-  const entries = segmented
-    ? auditLogger.readEntries().length
-    : fs.existsSync(logPath)
-      ? fs
-          .readFileSync(logPath, 'utf-8')
-          .split('\n')
-          .filter((line) => line.trim() !== '').length
-      : 0;
+  const result = auditLogger.verifyReport();
   res.json({
-    valid: result.valid,
-    errors: result.errors,
-    entries,
+    ...result,
     checks: ['sequence', 'hash links', 'head record', 'signatures', 'parse validity'],
   });
 });
@@ -198,9 +195,14 @@ app.post('/api/approvals/:id', async (req, res) => {
 // not a requirement, but it keeps deep links working on the local server.
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
-  const index = path.join(staticDir, 'index.html');
+  const index = path.join(webDist, 'index.html');
   if (fs.existsSync(index)) return res.sendFile(index);
-  next();
+  res
+    .status(503)
+    .type('text/plain')
+    .send(
+      'Permiscope dashboard UI is not built. Run `npm run build:web` and restart the dashboard.',
+    );
 });
 
 if (require.main === module) {

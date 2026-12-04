@@ -47,6 +47,12 @@ describe('segmented audit log', () => {
     expect(manifest.lastSequence).toBe(5);
     expect(logger.verifyChain()).toEqual({ valid: true, errors: [] });
     expect(logger.readEntries()).toHaveLength(5);
+    expect(logger.verifyReport()).toMatchObject({
+      valid: true,
+      integrityValid: true,
+      entries: 5,
+      signatures: { verified: 9, unsigned: 0, missingKey: 0, invalid: 0 },
+    });
   });
 
   test('detects tampering inside a segment', async () => {

@@ -1,4 +1,5 @@
 import { Policy } from '../../core/types';
+import { HookDecision, HookDecisionRecorder } from '../../hooks/decisions';
 import {
   evaluatePermission,
   mapPermission,
@@ -17,32 +18,32 @@ function event(
 
 describe('OpenCode permission adapter', () => {
   test('maps shell, file and web actions', () => {
-    expect(mapPermission('bash', ['npm test'], FIXED)).toMatchObject({
+    expect(mapPermission('bash', 'npm test', FIXED)).toMatchObject({
       actionName: 'run_command',
       parameters: { command: 'npm test' },
     });
-    expect(mapPermission('read', ['package.json'], FIXED)).toMatchObject({
+    expect(mapPermission('read', 'package.json', FIXED)).toMatchObject({
       actionName: 'read_file',
       parameters: { path: 'package.json' },
     });
-    expect(mapPermission('write', ['src/a.ts'], FIXED)).toMatchObject({
+    expect(mapPermission('write', 'src/a.ts', FIXED)).toMatchObject({
       actionName: 'write_file',
       parameters: { path: 'src/a.ts' },
     });
-    expect(mapPermission('webfetch', ['https://example.com'], FIXED)).toMatchObject({
+    expect(mapPermission('webfetch', 'https://example.com', FIXED)).toMatchObject({
       actionName: 'call_api',
     });
-    expect(mapPermission('external_directory', ['C:/outside/*'], FIXED)).toMatchObject({
+    expect(mapPermission('external_directory', 'C:/outside/*', FIXED)).toMatchObject({
       actionName: 'external_directory',
       parameters: { path: 'C:/outside' },
     });
-    expect(mapPermission('subagent', ['general'], FIXED)).toMatchObject({
+    expect(mapPermission('subagent', 'general', FIXED)).toMatchObject({
       actionName: 'host_capability',
     });
-    expect(mapPermission('skill', ['frontend-design'], FIXED)).toMatchObject({
+    expect(mapPermission('skill', 'frontend-design', FIXED)).toMatchObject({
       actionName: 'host_capability',
     });
-    expect(mapPermission('unknown', ['x'], FIXED)).toBeNull();
+    expect(mapPermission('unknown', 'x', FIXED)).toBeNull();
   });
 
   test('allows an allowlisted command', async () => {
@@ -94,5 +95,71 @@ describe('OpenCode permission adapter', () => {
 
   test('an explicit host deny is left unchanged', async () => {
     expect(await evaluatePermission(event('bash', ['echo hi'], 'deny'))).toBeNull();
+  });
+
+  describe('multiple resources in one event', () => {
+    test('a compound command is evaluated in full; a denied subcommand blocks the event', async () => {
+      const result = await evaluatePermission(
+        event('bash', ['npm test', 'python --version']),
+        undefined,
+        FIXED,
+      );
+      expect(result?.effect).toBe('deny');
+      expect(result?.message).toMatch(/GUARDRAIL_COMMAND_NOT_ALLOWED/);
+    });
+
+    test('a compound command whose first resource is allowed still blocks a denied later resource', async () => {
+      const result = await evaluatePermission(
+        event('bash', ['echo hi', 'rm -r -f /']),
+        undefined,
+        FIXED,
+      );
+      expect(result?.effect).toBe('deny');
+      expect(result?.message).toMatch(/GUARDRAIL_COMMAND_NOT_ALLOWED/);
+    });
+
+    test('an allowed compound command is left unchanged', async () => {
+      expect(
+        await evaluatePermission(event('bash', ['npm test', 'git status']), undefined, FIXED),
+      ).toBeNull();
+    });
+
+    test('a multi-file read denies if any resource is denied', async () => {
+      const result = await evaluatePermission(
+        event('read', ['package.json', '.env']),
+        undefined,
+        FIXED,
+      );
+      expect(result?.effect).toBe('deny');
+      expect(result?.message).toMatch(/APPROVAL_REQUIRED/);
+    });
+
+    test('an unmapped resource in a multi-resource event fails closed', async () => {
+      const result = await evaluatePermission(
+        event('bash', ['npm test', 'unknown-tool']),
+        undefined,
+        FIXED,
+      );
+      expect(result?.effect).toBe('deny');
+    });
+
+    test('decision records capture each evaluated resource', async () => {
+      const calls: HookDecision[] = [];
+      const recorder: HookDecisionRecorder = {
+        async record(decision) {
+          calls.push(decision);
+          return { ok: true };
+        },
+      };
+      await evaluatePermission(event('bash', ['npm test', 'python --version']), undefined, FIXED, {
+        recorder,
+      });
+      expect(calls).toHaveLength(2);
+      const commands = calls.map((c) => c.action?.parameters?.command);
+      expect(commands).toEqual(['npm test', 'python --version']);
+      const codes = calls.map((c) => c.reasonCode);
+      expect(codes).toContain('ALLOWED');
+      expect(codes).toContain('GUARDRAIL_COMMAND_NOT_ALLOWED');
+    });
   });
 });

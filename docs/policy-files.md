@@ -111,8 +111,6 @@ const policy = definePolicy()
 
 ## CLI
 
-**v2.2.0 (unreleased):** these commands are on `main` only and are not in npm `2.1.0`.
-
 ```bash
 permiscope policy show       # effective source, scopes and warnings
 permiscope policy validate   # exits 1 on an invalid file

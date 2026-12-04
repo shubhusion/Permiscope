@@ -1,6 +1,6 @@
 {
   "name": "permiscope-opencode-plugin",
-  "version": "2.2.0",
+  "version": "2.2.2",
   "private": false,
   "type": "module",
   "description": "OpenCode plugin that applies Permiscope policy to tool permissions",
@@ -17,6 +17,11 @@
   },
   "peerDependencies": {
     "permiscope": "^2.2.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubhusion/Permiscope.git",
+    "directory": "plugins/opencode"
   },
   "license": "MIT"
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  type ApprovalDecision,
+  type ApprovalOutcome,
   ApprovalView,
   DashboardData,
   DashboardDataSource,
@@ -39,13 +41,15 @@ function Ttl({ approval }: { approval: ApprovalView }) {
     return () => clearInterval(timer);
   }, []);
   if (approval.ttlSeconds !== undefined) {
-    return <span>TTL {Math.floor(approval.ttlSeconds / 60)}m</span>;
+    return <span>Expires in {Math.ceil(approval.ttlSeconds / 60)} min (sample)</span>;
   }
-  if (!approval.expiresAt) return <span>TTL —</span>;
-  const seconds = Math.max(0, Math.round((new Date(approval.expiresAt).getTime() - now) / 1000));
+  const expiry = approval.expiresAt ? Date.parse(approval.expiresAt) : NaN;
+  if (!Number.isFinite(expiry)) return <span>Expiry unavailable</span>;
+  const seconds = Math.max(0, Math.ceil((expiry - now) / 1000));
+  if (seconds === 0) return <span>Expired</span>;
   return (
     <span>
-      TTL {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      Expires in {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
     </span>
   );
 }
@@ -63,11 +67,9 @@ function Head({
 }) {
   return (
     <header className="topbar">
-      <div className="mark" aria-hidden="true">
-        P
-      </div>
+      <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
       <div>
-        <span className="brand-name">PERMISCOPE</span>
+        <span className="brand-name">Permiscope</span>
         <div className="brand-sub">GOVERNANCE CONSOLE / MEDIATED AGENCY</div>
       </div>
       <div className="spacer" />
@@ -83,8 +85,8 @@ function Head({
       )}
       <span className={`chip ${DEMO ? 'demo' : 'ok'}`}>{DEMO ? 'DEMO DATA' : 'LIVE'}</span>
       {data && (
-        <span className={`chip ${data.chain.valid ? 'ok' : ''}`}>
-          CHAIN {data.chain.valid ? 'VALID' : 'INVALID'}
+        <span className={`chip ${(data.chain.integrityValid ?? data.chain.valid) ? 'ok' : ''}`}>
+          CHAIN {(data.chain.integrityValid ?? data.chain.valid) ? 'VALID' : 'INVALID'}
         </span>
       )}
       <button className="btn" onClick={reload} aria-label="Reload data">
@@ -144,31 +146,37 @@ function Overview({ data }: { data: DashboardData }) {
         subtitle="Governance posture at a glance."
         eyebrow="SITUATION REPORT"
       />
-      <div className="grid three">
-        <section className="panel">
-          <h2 className="panel-title">Adversarial eval</h2>
-          <div className="metric">{Math.round(data.eval.passRate)}%</div>
-          <div className="metric-label">
-            {data.eval.passed}/{data.eval.total} cases · corpus v{data.eval.version}
-          </div>
-          <div className="bar">
-            <span style={{ width: `${data.eval.passRate}%` }} />
-          </div>
-        </section>
+      <div className={data.demo ? 'grid three' : 'grid two'}>
+        {data.demo && (
+          <section className="panel">
+            <h2 className="panel-title">Sample adversarial eval</h2>
+            <div className="metric">{Math.round(data.eval.passRate)}%</div>
+            <div className="metric-label">
+              {data.eval.passed}/{data.eval.total} cases · corpus v{data.eval.version}
+            </div>
+            <div className="bar">
+              <span style={{ width: `${data.eval.passRate}%` }} />
+            </div>
+          </section>
+        )}
         <section className="panel">
           <h2 className="panel-title">Audit chain</h2>
           <div
             className="metric"
-            style={{ color: data.chain.valid ? 'var(--green)' : 'var(--red)' }}
+            style={{
+              color:
+                (data.chain.integrityValid ?? data.chain.valid) ? 'var(--green)' : 'var(--red)',
+            }}
           >
-            {data.chain.valid ? 'OK' : 'FAIL'}
+            {(data.chain.integrityValid ?? data.chain.valid) ? 'OK' : 'FAIL'}
           </div>
           <div className="metric-label">{data.chain.entries} entries · sequence + head anchor</div>
           <div className="bar">
             <span
               style={{
                 width: '100%',
-                background: data.chain.valid ? 'var(--green)' : 'var(--red)',
+                background:
+                  (data.chain.integrityValid ?? data.chain.valid) ? 'var(--green)' : 'var(--red)',
               }}
             />
           </div>
@@ -227,61 +235,107 @@ function Overview({ data }: { data: DashboardData }) {
   );
 }
 
+type ReviewState =
+  { kind: 'submitting' } | { kind: 'failed'; message: string } | { kind: ApprovalOutcome };
+type Review = { request: ApprovalView; state: ReviewState };
+
+const REVIEW_LABELS: Record<ApprovalOutcome, string> = {
+  approved: 'Approved',
+  rejected: 'Rejected',
+  expired: 'This request expired before the decision was applied.',
+  already_reviewed: 'This request was already reviewed.',
+  missing: 'This request is no longer available.',
+};
+
+function expiryOrder(request: ApprovalView): number {
+  const expiry = request.expiresAt ? Date.parse(request.expiresAt) : NaN;
+  return Number.isFinite(expiry) ? expiry : Number.MAX_SAFE_INTEGER;
+}
+
 function Approvals({
   data,
+  reviews,
   onDecide,
 }: {
   data: DashboardData;
-  onDecide: (id: string, status: 'APPROVED' | 'REJECTED') => void;
+  reviews: ReadonlyMap<string, Review>;
+  onDecide: (request: ApprovalView, status: ApprovalDecision) => void;
 }) {
   const pending = data.approvals.filter((item) => item.status === 'PENDING');
+  const requests = new Map(pending.map((item) => [item.id, item]));
+  for (const { request } of reviews.values()) {
+    if (!requests.has(request.id)) requests.set(request.id, request);
+  }
+  const ordered = [...requests.values()].sort(
+    (left, right) => expiryOrder(left) - expiryOrder(right),
+  );
+  const pendingIds = new Set(pending.map((request) => request.id));
+
   return (
     <>
       <PageHead
         title="Approvals"
-        subtitle="Human-in-the-loop decisions, ordered by urgency."
-        eyebrow="CONTROL PLANE"
+        subtitle="Review requested actions. Requests with the nearest expiry appear first."
       />
-      {pending.length === 0 ? (
-        <section className="panel">
-          <p className="loading">No pending approvals.</p>
-        </section>
-      ) : (
-        <section className="panel">
-          <h2 className="panel-title">Pending requests</h2>
-          {pending.map((item) => (
+      {data.demo && <p className="notice">Sample requests. This demo is read-only.</p>}
+      <section className="panel">
+        <h2 className="panel-title">Review queue</h2>
+        {ordered.length === 0 && <p className="loading">No pending approvals.</p>}
+        {ordered.map((item) => {
+          const state = reviews.get(item.id)?.state;
+          const canDecide = pendingIds.has(item.id) && (!state || state.kind === 'failed');
+          const target = ['path', 'file', 'command', 'url', 'endpoint']
+            .map((key) => item.params[key])
+            .find((value) => typeof value === 'string' && value.trim());
+          return (
             <article className="approval" key={item.id}>
               <div className="approval-head">
-                <strong>{item.actionName}</strong>
-                <span className="tag status-REQUIRE_APPROVAL">{item.status}</span>
-                <span style={{ color: 'var(--muted)' }}>{item.agentId}</span>
-                <span className="spacer" />
-                <Ttl approval={item} />
+                <h3>{item.actionName.replaceAll('_', ' ')}</h3>
+                {canDecide && <span className="tag status-REQUIRE_APPROVAL">Needs review</span>}
               </div>
-              <pre>{JSON.stringify(item.params, null, 2)}</pre>
-              <div className="actions">
-                <button
-                  className="btn approve"
-                  disabled={DEMO}
-                  title={DEMO ? 'Read-only demo' : 'Approve this action'}
-                  onClick={() => onDecide(item.id, 'APPROVED')}
-                >
-                  Approve
-                </button>
-                <button
-                  className="btn reject"
-                  disabled={DEMO}
-                  title={DEMO ? 'Read-only demo' : 'Reject this action'}
-                  onClick={() => onDecide(item.id, 'REJECTED')}
-                >
-                  Reject
-                </button>
-                {DEMO && <span style={{ color: 'var(--muted)' }}>Read-only showcase</span>}
-              </div>
+              {typeof target === 'string' && <p className="approval-target">{target}</p>}
+              <p className="approval-meta">
+                Requested by <strong>{item.agentId}</strong>
+                {canDecide && (
+                  <>
+                    {' '}
+                    · <Ttl approval={item} />
+                  </>
+                )}
+              </p>
+              <details className="approval-details">
+                <summary>Request parameters</summary>
+                <pre>{JSON.stringify(item.params, null, 2)}</pre>
+              </details>
+              {(canDecide || state?.kind === 'submitting') && (
+                <div className="actions">
+                  <button
+                    className="btn approve"
+                    disabled={data.demo || !canDecide}
+                    onClick={() => onDecide(item, 'APPROVED')}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    className="btn reject"
+                    disabled={data.demo || !canDecide}
+                    onClick={() => onDecide(item, 'REJECTED')}
+                  >
+                    Reject
+                  </button>
+                </div>
+              )}
+              <p className="approval-feedback" role="status">
+                {state?.kind === 'submitting'
+                  ? 'Submitting decision…'
+                  : state?.kind === 'failed'
+                    ? state.message
+                    : state && REVIEW_LABELS[state.kind]}
+              </p>
             </article>
-          ))}
-        </section>
-      )}
+          );
+        })}
+      </section>
     </>
   );
 }
@@ -340,10 +394,13 @@ function Logs({ logs, select }: { logs: LogView[]; select: (log: LogView) => voi
                 #{log.sequence ?? '-'} {log.timestamp.slice(11, 19)}
               </span>
               <span className={`log-action status-${log.decision}`}>{log.decision}</span>
-              <span className="log-params">
-                {log.actionName} · {JSON.stringify(log.parameters)}
+              <span className="log-target">
+                <strong className="log-name">{log.actionName}</strong>
+                <span className="log-params"> · {JSON.stringify(log.parameters)}</span>
               </span>
-              <span aria-hidden="true">{log.success ? '✓' : '✗'}</span>
+              <span className="log-result" aria-hidden="true">
+                {log.success ? '✓' : '✗'}
+              </span>
               <span className="sr-only">{log.success ? ', succeeded' : ', failed'}</span>
             </button>
           ))
@@ -434,6 +491,8 @@ function Drawer({ log, close }: { log: LogView; close: () => void }) {
 }
 
 function Chain({ data }: { data: DashboardData }) {
+  const { chain } = data;
+  const integrityValid = chain.integrityValid ?? chain.valid;
   return (
     <>
       <PageHead
@@ -443,12 +502,9 @@ function Chain({ data }: { data: DashboardData }) {
       />
       <div className="grid two">
         <section className="panel">
-          <h2 className="panel-title">Chain status</h2>
-          <div
-            className="metric"
-            style={{ color: data.chain.valid ? 'var(--green)' : 'var(--red)' }}
-          >
-            {data.chain.valid ? 'VALID' : 'INVALID'}
+          <h2 className="panel-title">Chain integrity</h2>
+          <div className="metric" style={{ color: integrityValid ? 'var(--green)' : 'var(--red)' }}>
+            {integrityValid ? 'VALID' : 'INVALID'}
           </div>
           <div className="metric-label">{data.chain.entries} recorded entries</div>
           {data.chain.errors && data.chain.errors.length > 0 && (
@@ -462,7 +518,34 @@ function Chain({ data }: { data: DashboardData }) {
           )}
         </section>
         <section className="panel">
-          <h2 className="panel-title">Checks performed</h2>
+          <h2 className="panel-title">Signature coverage</h2>
+          {chain.signatures ? (
+            <>
+              <p>Records checked include audit entries and chain anchors.</p>
+              <dl>
+                <div className="kv">
+                  <dt>Verified</dt>
+                  <dd>{chain.signatures.verified}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Unsigned</dt>
+                  <dd>{chain.signatures.unsigned}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Missing key</dt>
+                  <dd>{chain.signatures.missingKey}</dd>
+                </div>
+                <div className="kv">
+                  <dt>Invalid</dt>
+                  <dd>{chain.signatures.invalid}</dd>
+                </div>
+              </dl>
+              {!integrityValid && <p>Coverage may be incomplete because chain integrity failed.</p>}
+            </>
+          ) : (
+            <p>Signature coverage is unavailable for these records.</p>
+          )}
+          <h3 className="panel-title">Checks performed</h3>
           <ul className="check-list">
             {data.chain.checks.map((check) => (
               <li key={check}>{check}</li>
@@ -544,15 +627,22 @@ export function ConsoleApp() {
   );
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
+  const [reviews, setReviews] = useState(new Map<string, Review>());
+  const pendingReviews = useRef(new Set<string>());
+  const connection = useRef(0);
   const [token, setTokenState] = useState('');
   const [selected, setSelected] = useState<LogView | null>(null);
   const closeDrawer = useCallback(() => setSelected(null), []);
 
   const reload = useCallback(async () => {
+    const requestConnection = connection.current;
     try {
-      setData(await source.load());
+      const next = await source.load();
+      if (requestConnection !== connection.current) return;
+      setData(next);
       setError('');
     } catch (caught) {
+      if (requestConnection !== connection.current) return;
       setError(caught instanceof Error ? caught.message : String(caught));
     }
   }, [source]);
@@ -565,17 +655,37 @@ export function ConsoleApp() {
   }, [reload]);
 
   const setToken = (value: string) => {
+    connection.current++;
     setTokenState(value);
+    setData(null);
+    setSelected(null);
+    setError('');
+    setReviews(new Map());
+    pendingReviews.current.clear();
     source.setToken(value);
     void reload();
   };
 
-  const decide = async (id: string, status: 'APPROVED' | 'REJECTED') => {
+  const decide = async (request: ApprovalView, status: ApprovalDecision) => {
+    if (pendingReviews.current.has(request.id)) return;
+    pendingReviews.current.add(request.id);
+    const requestConnection = connection.current;
+    const record = (state: ReviewState) =>
+      setReviews((current) => new Map(current).set(request.id, { request, state }));
+    record({ kind: 'submitting' });
     try {
-      await source.decide(id, status);
+      const outcome = await source.decide(request.id, status);
+      if (requestConnection !== connection.current) return;
+      record({ kind: outcome });
       await reload();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught));
+      if (requestConnection !== connection.current) return;
+      record({
+        kind: 'failed',
+        message: caught instanceof Error ? caught.message : 'Could not submit decision.',
+      });
+    } finally {
+      if (requestConnection === connection.current) pendingReviews.current.delete(request.id);
     }
   };
 
@@ -587,16 +697,23 @@ export function ConsoleApp() {
         <main className="main" id="main" tabIndex={-1}>
           {error && (
             <div className="notice" role="alert">
+              {data && 'Refresh failed. Showing the last loaded data. '}
               {error}
             </div>
           )}
           {!data ? (
-            <p className="loading">Loading governance data…</p>
+            <p className="loading">
+              {error ? 'Governance data unavailable.' : 'Loading governance data…'}
+            </p>
           ) : (
             <>
               {tab === 'overview' && <Overview data={data} />}
               {tab === 'approvals' && (
-                <Approvals data={data} onDecide={(id, status) => void decide(id, status)} />
+                <Approvals
+                  data={data}
+                  reviews={reviews}
+                  onDecide={(request, status) => void decide(request, status)}
+                />
               )}
               {tab === 'logs' && <Logs logs={data.logs} select={setSelected} />}
               {tab === 'chain' && <Chain data={data} />}

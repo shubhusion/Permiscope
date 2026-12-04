@@ -19,12 +19,13 @@ export type {
   McpGovernorOptions,
   McpCallResult,
 } from './adapters/McpGovernor';
-export type { AdapterConfig } from './adapters/PermiscopeAdapter';
+export type { AdapterConfig, WrappedActionResult } from './adapters/PermiscopeAdapter';
 
 // ============================================
 // ADVANCED API - For Custom Implementations
 // ============================================
 export { ExecutionGateway } from './gateway/ExecutionGateway';
+export type { EvidenceStatus, GatewayOutcome, GatewayResult } from './gateway/ExecutionGateway';
 export { BudgetTracker } from './gateway/BudgetTracker';
 export { IdempotencyCache } from './gateway/IdempotencyCache';
 export { FileBudgetStore } from './gateway/FileBudgetStore';
@@ -42,7 +43,11 @@ export { withRequestContext, requestContext, requestToken } from './core/request
 export type { RequestContext } from './core/requestContext';
 export { AuditLogger, redactSensitive } from './logging/AuditLogger';
 export { migrateLegacyAudit } from './logging/migrateAudit';
-export type { AuditLoggerOptions } from './logging/AuditLogger';
+export type {
+  AuditLoggerOptions,
+  AuditSignatureCoverage,
+  AuditVerificationReport,
+} from './logging/AuditLogger';
 export { defaultPolicy } from './defaults/defaultPolicy';
 export { definePolicy, PolicyBuilder, ScopeBuilder } from './policy/builder';
 export { loadPolicyFile, mergePolicy, resolvePolicy, PolicyFileError } from './policy/loadPolicy';
