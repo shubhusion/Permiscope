@@ -23,10 +23,10 @@ interface UmamiPayload {
 /**
  * Optional, opt-in funnel events. Nothing is sent unless a deployment sets
  * VITE_ANALYTICS_URL; the npm package itself never phones home.
- * 
+ *
  * When VITE_ANALYTICS_URL is set, events are sent to Umami Cloud (or your
  * own endpoint) in the format expected by Umami Cloud's /api/send API.
- * 
+ *
  * Example .env configuration:
  *   VITE_ANALYTICS_URL=https://gateway.umami.is/api/send
  *   VITE_UMAMI_WEBSITE_ID=your-website-id-from-umami-dashboard
