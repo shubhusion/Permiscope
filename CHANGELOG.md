@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add one `npm run verify` gate shared by CI and release, a `format:check` gate, lint coverage for tests/examples/config, and a Playwright typecheck; the release workflow now layers only release-specific checks on top.
 - Add `npm run release:preflight` before publishing and `npm run release:verify` after publishing. Preflight checks tag, manifest, packed-file and repository alignment for core npm, the OpenCode plugin and the Python SDK; verification checks npm provenance, PyPI distributions and the GitHub release commit with artifact-specific recovery steps (#285).
 - Reconcile example and issue-template version pins, the VitePress sidebar and the roadmap with the pilot evidence gate (#303, #305, #306).
+- Repeat the OpenCode A/B/C comparison with pinned versions, archived transcripts and supplementary shell-fallback and compound-command probes (#286). The repeat documents a compound-command gap in the OpenCode adapter, tracked in #318.
 
 ### Fixed
 
@@ -44,6 +45,7 @@ and [published artifacts](./docs/releases.md#v222-published-artifacts).
 - Declare the OpenCode plugin repository in the npm package so npm can verify its publishing provenance.
 
 ## [2.2.1]
+
 ### Documentation
 
 - Document how to back up, restore, and verify segmented audit evidence.
