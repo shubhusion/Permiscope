@@ -87,6 +87,7 @@ export default defineConfig({
           { text: 'Native hooks', link: '/hooks' },
           { text: 'Live agent smoke test', link: '/live-agent-smoke' },
           { text: 'OpenCode A/B validation', link: '/validation/opencode-ab' },
+          { text: 'OpenCode A/B repeat (2026-12)', link: '/validation/opencode-ab-2026-12' },
           { text: 'Shadow mode', link: '/shadow-mode' },
         ],
       },

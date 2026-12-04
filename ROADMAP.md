@@ -7,25 +7,27 @@
 [Architecture decisions](./docs/adr/README.md)
 
 GitHub Issues are the source of truth; this file is a status summary. The
-[ADR index](./docs/adr/README.md) records *why* each decision was made.
+[ADR index](./docs/adr/README.md) records _why_ each decision was made.
 
 ## Strategy
 
 Permiscope is in a validation phase. The next round of infrastructure is gated on
-evidence from real approval and evidence workflows, not on feature count. Four issues
-make up the gate:
+evidence from real approval and evidence workflows, not on feature count. Three issues
+remain in the gate:
 
 - [#218](https://github.com/shubhusion/Permiscope/issues/218) — five-developer trial.
 - [#279](https://github.com/shubhusion/Permiscope/issues/279) — one internal-agent
   approval and evidence workflow.
-- [#286](https://github.com/shubhusion/Permiscope/issues/286) — repeat the
-  native-permissions comparison with pinned versions and preserved evidence.
 - [#287](https://github.com/shubhusion/Permiscope/issues/287) — record pilot evidence
   before expanding reviewer and workflow infrastructure.
 
-Until those report, work stays focused on release integrity, trial operations and the
-fixes the pilots surface. Items under **Next** are candidates, not commitments; open an
-issue before starting one. This sequencing is recorded in
+The pinned OpenCode comparison ([#286](https://github.com/shubhusion/Permiscope/issues/286))
+is complete; its [repeat report](./docs/validation/opencode-ab-2026-12.md) records a
+compound-command gap in the OpenCode adapter
+([#318](https://github.com/shubhusion/Permiscope/issues/318)). Until the remaining issues
+report, work stays focused on release integrity, trial operations and the fixes the pilots
+surface. Items under **Next** are candidates, not commitments; open an issue before starting
+one. This sequencing is recorded in
 [ADR-0040](./docs/adr/0040-pilot-evidence-gate.md).
 
 ## Now
@@ -36,10 +38,14 @@ issue before starting one. This sequencing is recorded in
   trial and capture where onboarding, decisions or evidence break down.
 - [#279](https://github.com/shubhusion/Permiscope/issues/279) Validate one complete
   internal-agent approval and evidence workflow end to end.
-- [#286](https://github.com/shubhusion/Permiscope/issues/286) Repeat the
-  native-permissions comparison with pinned versions and preserved evidence.
 - [#287](https://github.com/shubhusion/Permiscope/issues/287) Record the pilot evidence
   and decide which infrastructure, if any, the results justify.
+
+### Fixes surfaced by validation
+
+- [#318](https://github.com/shubhusion/Permiscope/issues/318) Evaluate all resources in
+  OpenCode compound permission events; the #286 repeat showed that a compound shell command
+  can execute a denied subcommand.
 
 ### Release and trial operations
 
@@ -83,15 +89,15 @@ No start date until the validation gate reports:
 
 ## Shipped
 
-| Version | Highlights |
-|---|---|
-| [2.2.2](./CHANGELOG.md#222---2026-12-02) | OpenCode plugin manifest fix so npm can verify provenance. |
-| [2.2.1](./CHANGELOG.md#221) | Searchable VitePress docs; atomic single-use approval claims; explicit `outcome`/`evidenceStatus`; read-only verification; tighter dashboard defaults. |
-| [2.2.0](./CHANGELOG.md#220---2026-12-01) | Shared policy files, signed hook decisions, OpenCode plugin, `init`/`doctor`, red-team and telemetry gates, generated API and `llms.txt`. |
-| [2.1.0](./CHANGELOG.md#210---2026-11-28) | Native Cursor and Codex hooks on the shared hook evaluator. |
-| [2.0.0](./CHANGELOG.md#200---2026-11-28) | Breaking release: fail-closed host defaults, segmented audit logs, default command allowlist, single-use approvals, native Claude Code hook. |
-| [1.2.0](./CHANGELOG.md#120---2026-11-27) | E2E and MCP integration coverage, redaction, shadow mode, budget and idempotency controls. |
-| [1.1.0](./CHANGELOG.md#110---2026-11-27) | Shell-injection and path-guardrail fixes, authenticated approvals, audit verification and sidecar/Python SDK. |
+| Version                                  | Highlights                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [2.2.2](./CHANGELOG.md#222---2026-12-02) | OpenCode plugin manifest fix so npm can verify provenance.                                                                                             |
+| [2.2.1](./CHANGELOG.md#221)              | Searchable VitePress docs; atomic single-use approval claims; explicit `outcome`/`evidenceStatus`; read-only verification; tighter dashboard defaults. |
+| [2.2.0](./CHANGELOG.md#220---2026-12-01) | Shared policy files, signed hook decisions, OpenCode plugin, `init`/`doctor`, red-team and telemetry gates, generated API and `llms.txt`.              |
+| [2.1.0](./CHANGELOG.md#210---2026-11-28) | Native Cursor and Codex hooks on the shared hook evaluator.                                                                                            |
+| [2.0.0](./CHANGELOG.md#200---2026-11-28) | Breaking release: fail-closed host defaults, segmented audit logs, default command allowlist, single-use approvals, native Claude Code hook.           |
+| [1.2.0](./CHANGELOG.md#120---2026-11-27) | E2E and MCP integration coverage, redaction, shadow mode, budget and idempotency controls.                                                             |
+| [1.1.0](./CHANGELOG.md#110---2026-11-27) | Shell-injection and path-guardrail fixes, authenticated approvals, audit verification and sidecar/Python SDK.                                          |
 
 Per-issue and per-artifact detail lives in the [CHANGELOG](./CHANGELOG.md) and
 [release guide](./docs/releases.md).
@@ -103,6 +109,7 @@ Per-issue and per-artifact detail lives in the [CHANGELOG](./CHANGELOG.md) and
 - Onboarding, probes and release docs: #268, #288, #294.
 - Release integrity and audit follow-ups: #285, #301, #302, #303, #304, #305, #306,
   #307.
+- Validation evidence: #286 (pinned OpenCode A/B/C repeat).
 
 ## Non-goals
 

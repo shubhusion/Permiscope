@@ -7,12 +7,12 @@ For the current version, see [npm](https://www.npmjs.com/package/permiscope) or 
 
 ## Most-used guides
 
-| If you want to | Start here |
-| --- | --- |
-| Install Permiscope and govern a first action | [Getting started](./getting-started.md) |
-| Configure human review | [Approvals workflow](./approvals-workflow.md) |
-| Inspect or verify signed evidence | [Audit logging](./audit-logging.md) |
-| Run the console or configure service probes | [Hosting the demo](./hosting.md) |
+| If you want to                               | Start here                                    |
+| -------------------------------------------- | --------------------------------------------- |
+| Install Permiscope and govern a first action | [Getting started](./getting-started.md)       |
+| Configure human review                       | [Approvals workflow](./approvals-workflow.md) |
+| Inspect or verify signed evidence            | [Audit logging](./audit-logging.md)           |
+| Run the console or configure service probes  | [Hosting the demo](./hosting.md)              |
 
 Try the [approval-to-evidence starter](./approval-starter.md) for a guided run with the private console.
 
@@ -38,6 +38,7 @@ Try the [approval-to-evidence starter](./approval-starter.md) for a guided run w
 - [Native hooks](./hooks.md) — Claude Code, Cursor, Codex and OpenCode setup
 - [Live agent smoke test](./live-agent-smoke.md) — verify decisions in a real agent session
 - [OpenCode A/B/C validation](./validation/opencode-ab.md) — baseline vs native permissions vs Permiscope
+- [OpenCode A/B/C repeat (2026-12)](./validation/opencode-ab-2026-12.md) — pinned versions, archived transcripts, shell-fallback and compound-command probes
 - [Shadow mode](./shadow-mode.md) — observe without executing
 - [Python SDK](../python/README.md) — stdlib-only sidecar client
 
