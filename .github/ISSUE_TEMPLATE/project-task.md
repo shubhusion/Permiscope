@@ -43,7 +43,7 @@ Name the ADR this follows (for example ADR-0001, ADR-0018, ADR-0029). If the dec
 
 ## Rollout / release
 
-Current npm version: 2.1.0. State whether this ships in unreleased v2.2.0 and confirm no tag or publish is part of the change.
+Current npm version: check `npm view permiscope version`. State whether this is part of unreleased work and confirm no tag or publish is part of the change.
 
 ## Acceptance criteria
 
@@ -57,14 +57,8 @@ Numbered, testable statements. Each bug fix needs a regression test. Each behavi
 
 Record the result next to each gate you actually run. Do not claim a check that was not run.
 
-- [ ] `npm run lint` —
-- [ ] `npm run build` —
-- [ ] `npm test` —
-- [ ] `npm run eval` —
-- [ ] `npm run typecheck:web` / `npm run build:web` —
-- [ ] `npm run typecheck:plugins` —
+- [ ] `npm run verify` —
 - [ ] `npm run test:a11y` —
-- [ ] `npm run build:esm` / `npm run check:package` —
 - [ ] `npm run e2e` / `npm run smoke:package` —
 - [ ] Python SDK tests —
 - [ ] `npm audit --audit-level=moderate` —

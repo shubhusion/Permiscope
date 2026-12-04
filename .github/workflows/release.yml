@@ -30,26 +30,15 @@ jobs:
           fi
       - run: npm ci
       - run: npm audit --audit-level=moderate
-      - run: npm run build
-      - run: npm run build:esm
-      - run: npm run typecheck:web
-      - run: npm run build:web
-      - run: npm run docs:site
+      - run: npm run verify
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - name: Accessibility scan
         run: npm run test:a11y
-      - run: npm run check:package
-      - run: npm test
-      - run: npm run lint
-      - run: npm run eval
       - run: npm run e2e
       - run: npm run smoke:package
-      - name: Verify tag matches package version
-        run: |
-          TAG="${GITHUB_REF#refs/tags/v}"
-          VERSION=$(node -p "require('./package.json').version")
-          test "$TAG" = "$VERSION" || { echo "Tag $TAG != package version $VERSION"; exit 1; }
+      - name: Release preflight check
+        run: npm run release:preflight -- --scope all --tag "$GITHUB_REF_NAME"
       # Authentication is OIDC via npm Trusted Publishing: no token, no TTY,
       # no 2FA prompt. The publisher is scoped to shubhusion/Permiscope:release.yml.
       - name: Publish to npm with provenance
@@ -64,3 +53,10 @@ jobs:
           gh release create "v$TAG" --verify-tag --repo "$GITHUB_REPOSITORY" \
             --title "v$TAG" \
             --notes "$NOTES"
+
+      - name: Verify published artifacts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          npm run release:verify -- --scope all --tag "$GITHUB_REF_NAME" \
+            --commit "$GITHUB_SHA" --attempts 18 --delay 10

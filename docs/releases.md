@@ -57,9 +57,13 @@ the repository URL. Version 2.2.2 includes the corrected plugin manifest.
 
    To retry from GitHub Actions, dispatch the relevant workflow against the existing tag.
 
-7. The workflow runs the full gate, verifies tag/version equality, publishes with
-   `npm publish --provenance`, and signs a Sigstore attestation.
-8. Verify what users get:
+7. The workflow runs the full gate and `npm run release:preflight`, which validates the tag,
+   all three manifests, the actual npm pack contents and repository metadata. It then
+   publishes with `npm publish --provenance` and signs a Sigstore attestation.
+8. After the GitHub release exists, `npm run release:verify` checks the npm versions and
+   provenance, the PyPI sdist and wheel, and the GitHub release tag and commit. The check
+   retries while registries propagate and prints artifact-specific recovery steps without
+   moving the tag. Verify what users get:
 
    ```bash
    npm view permiscope version
@@ -103,5 +107,14 @@ an older minor, first update `SECURITY.md` to promise that support, then:
 
 ## Release gates
 
-The workflow runs: `npm audit --audit-level=moderate`, build (CJS + ESM + web), typecheck,
-tests, lint, eval, E2E, package smoke, tag/version check, then publish with provenance.
+The workflow runs `npm audit --audit-level=moderate`, then the shared `npm run verify`
+gate (build CJS/ESM/OpenCode, typecheck web/plugins/tests, tests, lint, format check,
+eval, redteam, web and docs builds, package check), then the release-only accessibility
+scan, E2E and package smoke test. `npm run release:preflight` validates the tag, root and
+plugin npm manifests, actual packed files, repository metadata, and the Python manifest
+before publishing. After the GitHub release is created, `npm run release:verify` checks
+the core and plugin npm versions and provenance, the PyPI sdist and wheel, and the GitHub
+release tag and commit against the tagged commit. Each failing artifact prints its own
+recovery step; the tag is never moved. The plugin workflow runs the npm preflight for its
+own package, and the PyPI workflow checks the manifest and the built sdist and wheel
+before uploading.

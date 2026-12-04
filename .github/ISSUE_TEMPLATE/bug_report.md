@@ -61,7 +61,7 @@ Name the ADR this relates to. If the fix changes a material decision, a new ADR 
 
 - Docs that must change: README / CHANGELOG / ROADMAP / docs/ / ADR index
 - Release note (one line, or "no release note needed")
-- Is this part of unreleased v2.2.0? yes / no
+- Does this affect the current release? yes / no / unknown
 
 ## Additional context
 

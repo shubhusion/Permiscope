@@ -40,8 +40,9 @@ app.use(
   }),
 );
 
-const webDist = path.resolve(__dirname, '../../dist/web');
-const staticDir = fs.existsSync(webDist) ? webDist : path.join(__dirname, 'public');
+const webDist = process.env.PERMISCOPE_DASHBOARD_WEB_DIR
+  ? path.resolve(process.env.PERMISCOPE_DASHBOARD_WEB_DIR)
+  : path.resolve(__dirname, '../../dist/web');
 
 const approvalCache = new ApprovalCache(process.env.PERMISCOPE_DASHBOARD_DATA_DIR ?? './data');
 const segmented = fs.existsSync(path.join('./logs', 'audit', 'manifest.json'));
@@ -57,7 +58,7 @@ registerProbes(app, async () => {
   await approvalCache.checkReadiness();
 });
 app.use(express.json());
-app.use(express.static(staticDir));
+app.use(express.static(webDist));
 
 // Authentication middleware for API routes
 const authMiddleware = (
@@ -194,9 +195,14 @@ app.post('/api/approvals/:id', async (req, res) => {
 // not a requirement, but it keeps deep links working on the local server.
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
-  const index = path.join(staticDir, 'index.html');
+  const index = path.join(webDist, 'index.html');
   if (fs.existsSync(index)) return res.sendFile(index);
-  next();
+  res
+    .status(503)
+    .type('text/plain')
+    .send(
+      'Permiscope dashboard UI is not built. Run `npm run build:web` and restart the dashboard.',
+    );
 });
 
 if (require.main === module) {

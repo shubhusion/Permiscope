@@ -7,7 +7,7 @@
           {
             "type": "command",
             "command": "npx",
-            "args": ["-y", "permiscope@2.1.0", "hook"],
+            "args": ["-y", "permiscope@2.2.2", "hook"],
             "timeout": 30
           }
         ]

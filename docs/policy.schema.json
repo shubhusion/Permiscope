@@ -21,12 +21,33 @@
           "decision": { "enum": ["ALLOW", "BLOCK", "REQUIRE_APPROVAL", "SHADOW_BLOCK"] },
           "allowedPaths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
           "allowedCommands": { "type": "array", "items": { "type": "string" } },
+          "allowUnrestrictedCommands": { "type": "boolean" },
           "blockedCommandPatterns": {
             "type": "array",
             "items": { "type": "string", "minLength": 1 }
           },
           "roles": { "type": "array", "items": { "type": "string", "minLength": 1 } }
-        }
+        },
+        "allOf": [
+          {
+            "if": { "required": ["mode"] },
+            "then": { "required": ["id"] }
+          },
+          {
+            "if": { "not": { "required": ["id"] } },
+            "then": { "required": ["actionName", "decision"] }
+          },
+          {
+            "if": {
+              "required": ["id"],
+              "not": {
+                "required": ["mode"],
+                "properties": { "mode": { "const": "extend" } }
+              }
+            },
+            "then": { "required": ["decision"] }
+          }
+        ]
       }
     }
   }

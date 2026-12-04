@@ -49,16 +49,17 @@ should start with [CONTRIBUTING.md](./CONTRIBUTING.md).
 CI (`.github/workflows/ci.yml`) runs on Ubuntu and Windows with Node 24 and 26:
 
 - `npm ci`
-- `npm audit --audit-level=high` (high/critical advisories block; moderate dev-toolchain
-  advisories are tracked but do not block — see note below)
-- `npm run build`
-- `npm test` (coverage thresholds: 70% statements, 65% branches, 72% functions, 72% lines)
-- `npm run lint`
-- `npm run eval` (56-case adversarial corpus)
+- `npm audit --audit-level=moderate` (moderate and above advisories block)
+- `npm run verify` — build (CJS, ESM, OpenCode), typecheck web/plugins/tests, tests,
+  lint, format check, eval (62-case corpus), redteam, web and docs builds, package check
 - `npm run eval:fixture` and `npm run fixture:web`, followed by
   `git diff --exit-code -- eval/fixtures/rogue-agent.json web/public/fixtures/demo.json`
-- `npm run typecheck:web` and `npm run build:web`
+- generated docs and API drift checks
 - `npm run test:a11y` (Playwright + axe, WCAG 2.2 AA; browser install required once)
+- Python SDK tests (Linux), E2E (Linux) and the starter smoke tests (Linux)
+
+The release workflow calls the same `npm run verify` gate, then layers the accessibility
+scan, E2E, package smoke test and tag/version check on top before publishing.
 
 Node 24+ is required for both development and consumption; `engines.node` and CI agree.
 Node 18, 20 and 22 are not tested. `npm run audit:verify` is available locally but is

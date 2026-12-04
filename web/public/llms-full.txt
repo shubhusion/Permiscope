@@ -2438,7 +2438,13 @@ different address. Any non-loopback address also requires
 `PERMISCOPE_DASHBOARD_ALLOW_REMOTE=true`; there is no implicit public bind. The
 authenticated console loads no third-party JavaScript, even when the public marketing
 site has an analytics endpoint configured. `PERMISCOPE_DASHBOARD_DATA_DIR` overrides the
-directory used for `approvals.json` (default `./data`).
+directory used for `approvals.json` (default `./data`). `PERMISCOPE_DASHBOARD_WEB_DIR`
+overrides the built console directory (default `dist/web`).
+
+Build the console with `npm run build:web` before starting the dashboard. Without a built
+console, `/health`, `/ready` and `/api/*` still work, but non-API GET routes return a
+503 explaining how to build it. The legacy `src/dashboard/public` fallback page was
+removed so an unauthenticated, hardcoded-API page can never be served.
 
 ## Authentication
 
@@ -3087,9 +3093,13 @@ the repository URL. Version 2.2.2 includes the corrected plugin manifest.
 
    To retry from GitHub Actions, dispatch the relevant workflow against the existing tag.
 
-7. The workflow runs the full gate, verifies tag/version equality, publishes with
-   `npm publish --provenance`, and signs a Sigstore attestation.
-8. Verify what users get:
+7. The workflow runs the full gate and `npm run release:preflight`, which validates the tag,
+   all three manifests, the actual npm pack contents and repository metadata. It then
+   publishes with `npm publish --provenance` and signs a Sigstore attestation.
+8. After the GitHub release exists, `npm run release:verify` checks the npm versions and
+   provenance, the PyPI sdist and wheel, and the GitHub release tag and commit. The check
+   retries while registries propagate and prints artifact-specific recovery steps without
+   moving the tag. Verify what users get:
 
    ```bash
    npm view permiscope version
@@ -3133,8 +3143,17 @@ an older minor, first update `SECURITY.md` to promise that support, then:
 
 ## Release gates
 
-The workflow runs: `npm audit --audit-level=moderate`, build (CJS + ESM + web), typecheck,
-tests, lint, eval, E2E, package smoke, tag/version check, then publish with provenance.
+The workflow runs `npm audit --audit-level=moderate`, then the shared `npm run verify`
+gate (build CJS/ESM/OpenCode, typecheck web/plugins/tests, tests, lint, format check,
+eval, redteam, web and docs builds, package check), then the release-only accessibility
+scan, E2E and package smoke test. `npm run release:preflight` validates the tag, root and
+plugin npm manifests, actual packed files, repository metadata, and the Python manifest
+before publishing. After the GitHub release is created, `npm run release:verify` checks
+the core and plugin npm versions and provenance, the PyPI sdist and wheel, and the GitHub
+release tag and commit against the tagged commit. Each failing artifact prints its own
+recovery step; the tag is never moved. The plugin workflow runs the npm preflight for its
+own package, and the PyPI workflow checks the manifest and the built sdist and wheel
+before uploading.
 
 ---
 
@@ -3193,6 +3212,7 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0037](./0037-approval-claims-and-execution-outcomes.md) | Approval claims, execution outcomes and request-bound idempotency | Accepted |
 | [0038](./0038-searchable-documentation-site.md) | Searchable documentation site on GitHub Pages | Accepted |
 | [0039](./0039-light-first-web-identity.md) | Light-first web identity and decision-led landing page | Accepted |
+| [0040](./0040-pilot-evidence-gate.md) | Pilot evidence gates infrastructure expansion | Accepted |
 
 ---
 
@@ -3566,7 +3586,7 @@ In a new directory with Node.js 24 or newer, install these dependencies:
 
 ```bash
 npm init -y
-npm install --save-exact permiscope@2.2.0 @langchain/core@1.5.1 zod@4.6.7
+npm install --save-exact permiscope@2.2.2 @langchain/core@1.5.1 zod@4.6.7
 ```
 
 ## Wrap and invoke the tool
