@@ -43,8 +43,6 @@ issue before starting one. This sequencing is recorded in
 
 ### Release and trial operations
 
-- [#285](https://github.com/shubhusion/Permiscope/issues/285) Preflight and verify the
-  coordinated npm, plugin and Python artifacts before each release.
 - [#250](https://github.com/shubhusion/Permiscope/issues/250) Define a supported private
   deployment path for the live dashboard.
 - [#248](https://github.com/shubhusion/Permiscope/issues/248) Wire opt-in landing
@@ -103,6 +101,8 @@ Per-issue and per-artifact detail lives in the [CHANGELOG](./CHANGELOG.md) and
 - Landing, console and brand: #274, #275, #276, #277, #278, #292, #296, #299, #300.
 - Evidence and integrations: #289, #290, #297, #298.
 - Onboarding, probes and release docs: #268, #288, #294.
+- Release integrity and audit follow-ups: #285, #301, #302, #303, #304, #305, #306,
+  #307.
 
 ## Non-goals
 

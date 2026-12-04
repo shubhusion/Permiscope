@@ -12,11 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lead the landing page with an interactive policy example and a direct link to the demo scenario.
 - Add one `npm run verify` gate shared by CI and release, a `format:check` gate, lint coverage for tests/examples/config, and a Playwright typecheck; the release workflow now layers only release-specific checks on top.
 - Add `npm run release:preflight` before publishing and `npm run release:verify` after publishing. Preflight checks tag, manifest, packed-file and repository alignment for core npm, the OpenCode plugin and the Python SDK; verification checks npm provenance, PyPI distributions and the GitHub release commit with artifact-specific recovery steps (#285).
+- Reconcile example and issue-template version pins, the VitePress sidebar and the roadmap with the pilot evidence gate (#303, #305, #306).
 
 ### Fixed
 
 - Block gateway execution when the audit logger reports that the required INTENT write failed.
 - Return an actionable 503 from the dashboard when the built console is missing, instead of serving the unauthenticated legacy fallback page.
+- Align the declarative policy JSON schema with the fields the loader actually accepts, and add schema regression tests (#302).
 
 - Keep action names visible in the mobile audit list and reserve the live overview for operational data.
 - Show approval targets and expiry in the review queue, and keep decision feedback on each request.
@@ -27,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add opt-in typed execution and evidence results to the TypeScript adapter.
 
 - Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.
+
+### Removed
+
+- Remove generated architecture artifacts, unused scenarios, legacy dashboard assets and local Node fix-up scripts; keep generated API docs, fixtures and consumed SVG assets (#301).
 
 ## [2.2.2] - 2026-12-02
 
