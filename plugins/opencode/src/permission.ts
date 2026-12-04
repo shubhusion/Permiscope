@@ -1,13 +1,9 @@
-import {
-  defaultPolicy,
-  evaluateHookAction,
-  finalizeHookDecision,
-  unmappedDenyVerdict,
-} from 'permiscope';
+import { defaultPolicy, evaluateHookAction, unmappedDenyVerdict } from 'permiscope';
 import type {
   Action,
   HookEffect,
   HookVerdict,
+  HookVerdictDecision,
   Policy,
   HookAdapterOptions,
   HookDecision as HookDecisionEvent,
@@ -50,13 +46,12 @@ export interface PermissionOptions extends HookAdapterOptions {
   approvalMode?: ApprovalMode;
 }
 
-/** Map an OpenCode permission action to a governed Permiscope action. */
+/** Map an OpenCode permission action and a single resource to a governed action. */
 export function mapPermission(
   action: string,
-  resources: readonly string[],
+  resource: string,
   now: Date = new Date(),
 ): Action | null {
-  const resource = resources[0];
   const base = { agentId: 'opencode-hook', timestamp: now };
   if (!resource) return null;
 
@@ -101,6 +96,13 @@ export function mapPermission(
 
 /**
  * Apply Permiscope policy to an OpenCode permission decision.
+ *
+ * Every resource in the event is evaluated, not just the first. OpenCode can
+ * send several resources for one permission event (compound shell commands,
+ * multi-file patches). Verdicts combine with deny > ask > allow, so any denied
+ * resource blocks the whole event. Decision records name each evaluated
+ * resource so the log cannot imply full coverage when only part was checked.
+ *
  * Returns null when the host decision should be left unchanged.
  * Never upgrades an `ask` to `allow`.
  */
@@ -112,60 +114,99 @@ export async function evaluatePermission(
 ): Promise<PermissionVerdict | null> {
   if (event.effect === 'deny') return null;
 
-  // Direct callers do not inherit the host environment; invalid values fail closed.
   const mode = resolveApprovalMode(options.approvalMode, {}).mode;
   const recorder = options.recorder ?? null;
-  const finalize = (
-    record: HookDecisionEvent,
-    result: PermissionVerdict | null,
-  ): Promise<PermissionVerdict | null> =>
-    finalizeHookDecision({
-      decision: record,
-      output: result,
-      recorder,
-      isDeny: (value) => value !== null && value.effect === 'deny',
-      deny: (reason) => ({ effect: 'deny', message: reason }),
-    });
 
-  const action = mapPermission(event.action, event.resources ?? [], now);
-  if (!action) {
-    if (event.effect === 'allow') {
-      const verdict = unmappedDenyVerdict();
-      return finalize(decisionRecord(event, undefined, verdict, 'deny'), {
-        effect: 'deny',
-        message: verdict.reason,
-      });
+  const resources = event.resources ?? [];
+  if (resources.length === 0) return null;
+
+  // Evaluate every resource, not just the first. An unmapped tool is denied
+  // only when the host would allow it; an `ask` or `deny` host decision is
+  // left unchanged.
+  const evaluated: Array<{
+    resource: string;
+    action: Action | null;
+    verdict: HookVerdict;
+  }> = [];
+  for (const resource of resources) {
+    const action = mapPermission(event.action, resource, now);
+    if (!action) {
+      if (event.effect !== 'allow') continue;
+      evaluated.push({ resource, action: null, verdict: unmappedDenyVerdict() });
+      continue;
     }
-    return null;
+    const verdict = await evaluateHookAction(action, policy);
+    evaluated.push({ resource, action, verdict });
   }
 
-  const verdict = await evaluateHookAction(action, policy);
-  if (verdict.decision === 'deny') {
-    return finalize(decisionRecord(event, action, verdict, 'deny'), {
-      effect: 'deny',
-      message: verdict.reason,
-    });
+  if (evaluated.length === 0) return null;
+
+  // Combine verdicts: deny > ask > allow.
+  let combined: HookVerdictDecision = 'allow';
+  let combinedReason = '';
+  for (const { verdict } of evaluated) {
+    if (verdict.decision === 'deny') {
+      combined = 'deny';
+      combinedReason = verdict.reason;
+      break;
+    }
+    if (verdict.decision === 'ask' && combined === 'allow') {
+      combined = 'ask';
+      combinedReason = verdict.reason;
+    }
   }
-  if (verdict.decision === 'ask') {
+
+  // Determine the final host effect and result, applying the approval mode to
+  // the combined verdict. Every resource record carries this same final effect
+  // so the log reflects what the host will actually do, while the per-resource
+  // action/reason/reasonCode still identifies each subcommand/resource.
+  let recordEffect: HookEffect;
+  let finalResult: PermissionVerdict | null;
+  if (combined === 'deny') {
+    recordEffect = 'deny';
+    finalResult = { effect: 'deny', message: combinedReason };
+  } else if (combined === 'ask') {
     if (mode === 'ask') {
-      // Let the host publish its approval prompt. Under `opencode run --auto`
-      // this may be auto-approved; the plugin setup warns about that tradeoff.
-      return finalize(decisionRecord(event, action, verdict, 'ask'), {
-        effect: 'ask',
-        message: verdict.reason,
-      });
-    }
-    if (mode === 'passthrough') {
+      recordEffect = 'ask';
+      finalResult = { effect: 'ask', message: combinedReason };
+    } else if (mode === 'passthrough') {
       // The host's native rules decide; Permiscope still enforces BLOCK above.
-      return finalize(decisionRecord(event, action, verdict, event.effect), null);
+      recordEffect = event.effect as HookEffect;
+      finalResult = null;
+    } else {
+      // `deny` is the default: an `ask` is auto-approved by `opencode run --auto`,
+      // which would silently bypass approval. Fail closed and explain how to get
+      // a real human decision.
+      recordEffect = 'deny';
+      finalResult = {
+        effect: 'deny',
+        message: `${combinedReason}. Rerun without --auto or use an approval-capable host`,
+      };
     }
-    // `deny` is the default: an `ask` is auto-approved by `opencode run --auto`,
-    // which would silently bypass approval. Fail closed and explain how to get
-    // a real human decision.
-    return finalize(decisionRecord(event, action, verdict, 'deny'), {
-      effect: 'deny',
-      message: `${verdict.reason}. Rerun without --auto or use an approval-capable host`,
-    });
+  } else {
+    // allow
+    recordEffect = 'allow';
+    finalResult = null;
   }
-  return finalize(decisionRecord(event, action, verdict, event.effect), null);
+
+  // Record a decision for every evaluated resource so the log names each
+  // subcommand/resource instead of implying only the first was checked.
+  let recordingFailed = false;
+  for (const { action, verdict } of evaluated) {
+    const record = decisionRecord(event, action ?? undefined, verdict, recordEffect);
+    if (recorder) {
+      const result = await recorder.record(record);
+      if (!result.ok && recordEffect !== 'deny') recordingFailed = true;
+    }
+  }
+
+  // Fail closed: if an allow or ask decision could not be recorded, deny.
+  if (recordingFailed && recordEffect !== 'deny') {
+    return {
+      effect: 'deny',
+      message: 'Permiscope could not record all decisions; failing closed',
+    };
+  }
+
+  return finalResult;
 }
