@@ -38,4 +38,23 @@ describe('verification workflow parity', () => {
       expect(manifest.scripts.verify).toContain(`npm run ${gate}`);
     }
   });
+
+  test('publishers run the release preflight before publishing', () => {
+    expect(read('.github/workflows/release.yml')).toContain(
+      'npm run release:preflight -- --scope all',
+    );
+    expect(read('.github/workflows/opencode-plugin-release.yml')).toContain(
+      'npm run release:preflight -- --scope plugin',
+    );
+    expect(read('.github/workflows/pypi.yml')).toContain('Verify built distributions');
+  });
+
+  test('the release workflow verifies published artifacts', () => {
+    const release = read('.github/workflows/release.yml');
+    expect(release).toContain('npm run release:verify -- --scope all');
+    expect(release).toContain('--attempts 18 --delay 10');
+    expect(read('.github/workflows/opencode-plugin-release.yml')).toContain(
+      'npm run release:verify -- --scope plugin',
+    );
+  });
 });

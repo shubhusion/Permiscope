@@ -15,6 +15,8 @@
     "test": "jest",
     "test:a11y": "playwright test",
     "audit:verify": "ts-node src/cli/index.ts verify",
+    "release:preflight": "ts-node scripts/release/preflight.ts",
+    "release:verify": "ts-node scripts/release/verify.ts",
     "demo": "node dist/cli/index.js --demo",
     "dev:dashboard": "ts-node src/dashboard/server.ts",
     "serve": "ts-node src/cli/index.ts serve",

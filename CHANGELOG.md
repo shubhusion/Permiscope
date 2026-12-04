@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lead the landing page with an interactive policy example and a direct link to the demo scenario.
 - Add one `npm run verify` gate shared by CI and release, a `format:check` gate, lint coverage for tests/examples/config, and a Playwright typecheck; the release workflow now layers only release-specific checks on top.
+- Add `npm run release:preflight` before publishing and `npm run release:verify` after publishing. Preflight checks tag, manifest, packed-file and repository alignment for core npm, the OpenCode plugin and the Python SDK; verification checks npm provenance, PyPI distributions and the GitHub release commit with artifact-specific recovery steps (#285).
 
 ### Fixed
 
