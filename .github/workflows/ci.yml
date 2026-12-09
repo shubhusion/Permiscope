@@ -52,15 +52,29 @@ jobs:
     - name: End-to-end process checks
       if: runner.os == 'Linux' && matrix.node-version == '24.x'
       run: npm run e2e
-    - name: Smoke-test the published package in the starter
+    - name: Pack package for example smoke tests
+      if: runner.os == 'Linux' && matrix.node-version == '24.x'
+      id: package
+      run: |
+        npm pack --json --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/permiscope-pack.json"
+        node -e '
+          const fs = require("node:fs");
+          const [{ filename }] = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `tarball=${filename}\n`);
+        ' "$RUNNER_TEMP/permiscope-pack.json"
+    - name: Smoke-test the package in the starter
       if: runner.os == 'Linux' && matrix.node-version == '24.x'
       working-directory: examples/starter
+      env:
+        PACKAGE_TARBALL: ${{ steps.package.outputs.tarball }}
       run: |
-        npm install --ignore-scripts --no-audit --package-lock=false
+        npm install --ignore-scripts --no-audit --package-lock=false "$RUNNER_TEMP/$PACKAGE_TARBALL"
         npm run smoke
     - name: Smoke-test the approval-to-evidence starter
       if: runner.os == 'Linux' && matrix.node-version == '24.x'
       working-directory: examples/approval-to-evidence
+      env:
+        PACKAGE_TARBALL: ${{ steps.package.outputs.tarball }}
       run: |
-        npm ci --ignore-scripts --no-audit
+        npm install --ignore-scripts --no-audit --package-lock=false "$RUNNER_TEMP/$PACKAGE_TARBALL"
         npm run smoke
