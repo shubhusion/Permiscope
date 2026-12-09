@@ -12,7 +12,7 @@ pip install permiscope
 ## Start the sidecar
 
 ```bash
-PERMISCOPE_SIDECAR_TOKEN=dev-token PERMISCOPE_AUDIT_SECRET=dev-signing-key npx permiscope@2.2.2 serve
+PERMISCOPE_SIDECAR_TOKEN=dev-token PERMISCOPE_AUDIT_SECRET=dev-signing-key npx permiscope@2.2.3 serve
 ```
 
 It binds to `127.0.0.1:8787` by default. Override with `PERMISCOPE_SIDECAR_HOST`

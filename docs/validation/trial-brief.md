@@ -1,6 +1,6 @@
 # Trial brief
 
-This brief uses the published `permiscope@2.2.2` release so all five participants run
+This brief uses the published `permiscope@2.2.3` release so all five participants run
 the same version. See the [trial plan](./trial-plan.md) for recruitment and recording.
 ## Before you start
 
@@ -16,7 +16,7 @@ Use a fresh project directory and Node.js 24 or newer:
 
 ```bash
 npm init -y
-npm install --save-exact permiscope@2.2.2
+npm install --save-exact permiscope@2.2.3
 ```
 
 Claude Code users can also copy the [starter](../../examples/starter/README.md) as their
@@ -28,8 +28,8 @@ test project. Keep the pinned version for the duration of the trial.
 1. Run `npx permiscope --demo` and describe what was allowed and blocked.
 2. Run `npx --no-install permiscope init` for your host, review the diff and accept it.
    If the generated hook command uses `permiscope@latest`, change it to
-   `permiscope@2.2.2` for the trial. For OpenCode, install
-   `permiscope-opencode-plugin@2.2.2` alongside the pinned core.
+   `permiscope@2.2.3` for the trial. For OpenCode, install
+   `permiscope-opencode-plugin@2.2.3` alongside the pinned core.
    Python or MCP participants can use their [integration path](../integrations.md)
    for the same governed-action task.
 3. Govern one real but harmless action; if it is blocked, use `permiscope doctor --report` and

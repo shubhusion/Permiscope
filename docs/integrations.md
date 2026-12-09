@@ -4,7 +4,7 @@ Permiscope is designed as a **framework-agnostic trust layer**. It does not crea
 
 ## Choose a runtime
 
-The table describes the published 2.2.2 packages. Execution evidence refers to
+The table describes the published 2.2.3 packages. Execution evidence refers to
 actions invoked through the gateway. Enable HMAC signing with an audit key.
 
 | Runtime | What it governs | Human approval | Evidence and verification |
@@ -140,7 +140,7 @@ It requires a bearer token, binds to `127.0.0.1` by default, validates JSON bodi
 with zod, caps request size at 64 KB, and never waits for interactive approval.
 
 ```bash
-PERMISCOPE_SIDECAR_TOKEN=dev-token PERMISCOPE_AUDIT_SECRET=dev-signing-key npx permiscope@2.2.2 serve
+PERMISCOPE_SIDECAR_TOKEN=dev-token PERMISCOPE_AUDIT_SECRET=dev-signing-key npx permiscope@2.2.3 serve
 # optional: PERMISCOPE_SIDECAR_HOST / PERMISCOPE_SIDECAR_PORT
 ```
 

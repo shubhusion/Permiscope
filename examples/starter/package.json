@@ -10,6 +10,6 @@
     "smoke": "node smoke.cjs"
   },
   "devDependencies": {
-    "permiscope": "2.2.2"
+    "permiscope": "2.2.3"
   }
 }

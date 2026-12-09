@@ -50,7 +50,9 @@ describeBuilt('built web assets', () => {
     const content = bundles
       .map((name) => fs.readFileSync(path.join(assetsDir, name), 'utf-8'))
       .join('');
-    expect(content).toContain('Decide what your AI agent can do.');
+    expect(content).toContain(
+      'Permission hooks and audit logs for Claude Code, Cursor, Codex and OpenCode.',
+    );
     expect(content).toContain('install command');
     expect(content).toContain('Copy demo command');
     expect(content).toContain('agent setup prompt');
