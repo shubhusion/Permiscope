@@ -11,8 +11,7 @@ These are ready-to-copy configs for the native hook adapters. They use the publi
 ## Install
 
 ```bash
-npm install -g permiscope@2.2.2
-# or use npx without installing: npx -y permiscope@2.2.2 hook ...
+npm install --save-dev --save-exact permiscope@2.2.3
 ```
 
 The default policy allows only `echo`, `pwd`, `git status`, `git diff`, `git log`,
@@ -50,10 +49,10 @@ nothing when it has no verdict):
 
 ```bash
 echo '{"hook_event_name":"beforeShellExecution","command":"npm test"}' \
-  | npx -y permiscope@2.2.2 hook cursor
+  | npx --no-install permiscope hook cursor
 
 echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"rm -r -f /"}}' \
-  | npx -y permiscope@2.2.2 hook codex
+  | npx --no-install permiscope hook codex
 ```
 
 Expected: the first returns `permission: "allow"`; the second returns a `deny` decision

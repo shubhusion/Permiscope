@@ -2,7 +2,7 @@
 
 Preview a fictional operations report, request permission to write it, and
 verify the resulting audit records. This example uses the published
-`permiscope@2.2.2` gateway and the private console built from the checkout.
+`permiscope@2.2.3` gateway and the private console built from the checkout.
 
 ## Setup
 
