@@ -1,4 +1,4 @@
-import * as fs from 'fs';
+import { logDirectoryState } from './logDirectory';
 import * as path from 'path';
 import { AuditLogEntry } from '../core/types';
 import { AuditLogger } from '../logging/AuditLogger';
@@ -39,6 +39,8 @@ export interface ReportData {
   approvals: number;
   byHost: Record<string, number>;
   byReasonCode: Record<string, number>;
+  /** No history has been recorded in this directory yet. */
+  noHistory?: boolean;
   chainValid: boolean;
   chainErrors: string[];
   signatures: { verified: number; unsigned: number; missingKey: number; invalid: number };
@@ -291,15 +293,6 @@ function emptyVerification() {
   };
 }
 
-/** Segment files exist but their manifest anchor does not. */
-export function hasOrphanSegments(logDir: string): boolean {
-  try {
-    return fs.readdirSync(logDir).some((name) => /^segment-\d+\.(log|head)$/.test(name));
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Build a report from a hook log directory. A missing log is an empty report,
  * not an error: nothing governed yet is a valid state. The chain is verified
@@ -311,12 +304,14 @@ export function buildReportFromDir(logDir: string, options: ReportOptions = {}):
   const since = options.since ?? new Date(now.getTime() - 86_400_000);
   const raw = options.raw ?? false;
   const workspaceRoot = options.workspaceRoot ?? process.cwd();
-  const manifest = path.join(logDir, 'manifest.json');
+  const state = logDirectoryState(logDir);
 
   let rawEntries: AuditLogEntry[] = [];
   let verification = emptyVerification();
-  const manifestExists = fs.existsSync(manifest);
-  if (!manifestExists && hasOrphanSegments(logDir)) {
+  if (state === 'unreadable') {
+    verification.valid = false;
+    verification.errors.push('Hook log directory could not be read');
+  } else if (state === 'orphan') {
     // Segments without their manifest anchor were deleted or rolled back;
     // that is an invalid chain, not an empty log (#338).
     verification = {
@@ -324,7 +319,7 @@ export function buildReportFromDir(logDir: string, options: ReportOptions = {}):
       errors: ['Audit log segments present but manifest is missing'],
       signatures: { verified: 0, unsigned: 0, missingKey: 0, invalid: 0 },
     };
-  } else if (manifestExists) {
+  } else if (state === 'present') {
     try {
       const logger = new AuditLogger(logDir, false, {
         segmented: true,
@@ -402,6 +397,7 @@ export function buildReportFromDir(logDir: string, options: ReportOptions = {}):
     approvals,
     byHost,
     byReasonCode,
+    noHistory: state === 'empty' || undefined,
     chainValid: verification.valid,
     chainErrors: verification.errors,
     signatures: verification.signatures,
@@ -418,8 +414,10 @@ export function buildReport(options: ReportOptions = {}): ReportData {
 
 export function renderTextSummary(report: ReportData): string {
   if (report.total === 0) {
-    const base = `No hook decisions since ${report.since} — nothing governed yet.`;
-    return report.chainValid ? base : `${base} Chain INVALID ✗`;
+    if (!report.chainValid) return 'Activity unavailable. Chain INVALID ✗';
+    return report.noHistory
+      ? 'No hook history recorded yet.'
+      : `No hook decisions since ${report.since}.`;
   }
   const chain = report.chainValid ? 'chain verified ✓' : 'chain INVALID ✗';
   return `${report.total} actions · ${report.blocked} blocked · ${report.approvals} approval request${report.approvals === 1 ? '' : 's'} · ${chain}`;
@@ -451,6 +449,13 @@ export function renderHtml(report: ReportData): string {
   const invalidBanner = report.chainValid
     ? ''
     : `<p><strong>Chain verification failed.</strong></p><ul>${errors}</ul>\n`;
+  if (!report.chainValid && report.total === 0) {
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Permiscope report</title></head>
+<body><h1>Permiscope report</h1><p>${escapeHtml(renderTextSummary(report))}</p>
+<p>Generated <time>${escapeHtml(report.generatedAt)}</time></p>
+${invalidBanner}</body></html>`;
+  }
   const emptyRow = report.entries.length
     ? rows
     : '<tr><td colspan="5">No hook decisions in this window.</td></tr>';

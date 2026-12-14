@@ -1,3 +1,5 @@
+import { buildReportFromDir } from '../../cli/report';
+import nativeFs from 'fs';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -145,7 +147,7 @@ describe('doctor hook activity', () => {
     fs.writeFileSync(fileAsDir, 'x');
     const activity = readHookActivity(root, { PERMISCOPE_HOOK_LOG_DIR: fileAsDir });
     expect(activity.total).toBe(0);
-    expect(activity.unreadable).toBeUndefined();
+    expect(activity.unreadable).toBe(true);
   });
 
   test('doctor --report includes governor counts but no commands, paths or tokens', async () => {
@@ -163,5 +165,29 @@ describe('doctor hook activity', () => {
     buildReport(root, null);
     readHookActivity(root, {});
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('invalid hook log directory', () => {
+  test.each(['file', 'permission'])('%s errors are not empty histories', (mode) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'invalid-hooks-'));
+    const log = path.join(dir, 'private-file');
+    try {
+      fs.writeFileSync(log, '');
+      if (mode === 'permission')
+        jest.spyOn(nativeFs, 'readdirSync').mockImplementation(() => {
+          throw Object.assign(new Error(log), { code: 'EACCES' });
+        });
+      const report = buildReportFromDir(log);
+      expect(report.chainValid).toBe(false);
+      expect(report.chainErrors).toEqual(['Hook log directory could not be read']);
+      expect(readHookActivity(dir, { PERMISCOPE_HOOK_LOG_DIR: log })).toMatchObject({
+        unreadable: true,
+        chainValid: false,
+      });
+    } finally {
+      jest.restoreAllMocks();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
