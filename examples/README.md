@@ -11,7 +11,7 @@ These are ready-to-copy configs for the native hook adapters. They use the publi
 ## Install
 
 ```bash
-npm install --save-dev --save-exact permiscope@2.2.3
+npm install --save-dev --save-exact permiscope@2.2.2
 ```
 
 The default policy allows only `echo`, `pwd`, `git status`, `git diff`, `git log`,
