@@ -1,5 +1,4 @@
 import { logDirectoryState } from './logDirectory';
-import * as fs from 'fs';
 import * as path from 'path';
 import { AuditLogEntry } from '../core/types';
 import { AuditLogger } from '../logging/AuditLogger';
