@@ -317,38 +317,67 @@ async function main() {
   if (args[0] === 'report') {
     let since: Date | undefined;
     let out: string | undefined;
-    const json = args.includes('--json');
-    const raw = args.includes('--raw');
-    const flagValue = (name: string): string | undefined => {
-      const inline = args.find((arg) => arg.startsWith(`${name}=`));
-      if (inline) return inline.slice(name.length + 1);
-      const index = args.indexOf(name);
-      return index >= 0 ? args[index + 1] : undefined;
-    };
-    const unknown = args
-      .slice(1)
-      .find(
-        (arg, index, all) =>
-          arg.startsWith('-') &&
-          !['--json', '--raw', '--since', '--out'].includes(arg) &&
-          !all[index - 1]?.startsWith('--') &&
-          !arg.startsWith('--since=') &&
-          !arg.startsWith('--out='),
-      );
-    const sinceRaw = flagValue('--since');
-    out = flagValue('--out');
-    try {
-      if (unknown) throw new Error(`Unknown report option: ${unknown}`);
-      if (sinceRaw !== undefined && (sinceRaw === '' || sinceRaw.startsWith('-'))) {
-        throw new Error('Invalid --since value "": use e.g. 24h, 7d, 30d or an ISO date');
-      }
-      if (sinceRaw !== undefined) since = parseSince(sinceRaw);
-    } catch (error: any) {
-      console.error(`❌ ${error.message}`);
+    let json = false;
+    let raw = false;
+    // Strict parsing (#342): missing values, stray positionals, unknown flags,
+    // and --json+--out combinations are usage errors (exit 2), never silent.
+    const parseError = (message: string): void => {
+      console.error(`❌ ${message}`);
       console.error(
         'Usage: permiscope report [--since 24h|7d|30d|ISO-date] [--out report.html] [--json] [--raw]',
       );
       process.exit(2);
+    };
+    const rest = args.slice(1);
+    for (let i = 0; i < rest.length; i += 1) {
+      const arg = rest[i];
+      if (arg === '--json') {
+        json = true;
+      } else if (arg === '--raw') {
+        raw = true;
+      } else if (arg === '--since' || arg === '--out') {
+        const value = rest[i + 1];
+        if (value === undefined || value.startsWith('-')) {
+          parseError(`Option ${arg} requires a value`);
+          return;
+        }
+        if (arg === '--since') {
+          try {
+            since = parseSince(value);
+          } catch (error: any) {
+            parseError(error.message);
+            return;
+          }
+        } else {
+          out = value;
+        }
+        i += 1;
+      } else if (arg.startsWith('--since=')) {
+        const value = arg.slice('--since='.length);
+        if (!value) {
+          parseError('Option --since requires a value');
+          return;
+        }
+        try {
+          since = parseSince(value);
+        } catch (error: any) {
+          parseError(error.message);
+          return;
+        }
+      } else if (arg.startsWith('--out=')) {
+        const value = arg.slice('--out='.length);
+        if (!value) {
+          parseError('Option --out requires a value');
+          return;
+        }
+        out = value;
+      } else {
+        parseError(`Unknown report option: ${arg}`);
+        return;
+      }
+    }
+    if (json && out) {
+      parseError('Options --json and --out cannot be combined');
       return;
     }
     if (raw) {

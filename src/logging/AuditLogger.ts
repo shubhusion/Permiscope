@@ -8,14 +8,32 @@ import { AuditLogEntry } from '../core/types';
 
 const GENESIS = '0'.repeat(64);
 
-const SENSITIVE_KEY = /(token|secret|password|passwd|authorization|api[-_]?key|credential|bearer)/i;
+const SENSITIVE_KEY =
+  /(token|secret|password|passwd|authorization|api[-_]?key|credential|bearer|private[-_]?key|cookie|access[-_]?key)/i;
 const SECRET_VALUE = /^(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|Bearer\s+\S+)$/i;
+
+/** Redact secrets embedded in free text, not only whole-string values (#342). */
+function redactFreeText(value: string): string {
+  if (SECRET_VALUE.test(value)) return '[redacted]';
+  return value
+    .replace(/\bBearer\s+[^\s"']+/gi, 'Bearer [redacted]')
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[redacted]')
+    .replace(
+      /\b(token|api[-_]?key|secret|password|authorization)\b(\s*[:=]\s*)[^\s,;"']+/gi,
+      '$1$2[redacted]',
+    )
+    .replace(/(ghp_|gho_|github_pat_|sk-)[A-Za-z0-9_]+/g, '$1[redacted]');
+}
 
 export function redactSensitive(value: any, seen = new WeakSet<object>()): any {
   if (value === null || typeof value !== 'object') {
-    return typeof value === 'string' && SECRET_VALUE.test(value) ? '[redacted]' : value;
+    return typeof value === 'string' ? redactFreeText(value) : value;
   }
-  if (Array.isArray(value)) return value.map((item) => redactSensitive(item, seen));
+  if (Array.isArray(value)) {
+    if (seen.has(value)) return '[circular]';
+    seen.add(value);
+    return value.map((item) => redactSensitive(item, seen));
+  }
   // Preserve Date/Buffer and other non-plain objects; JSON.stringify handles them.
   if (value instanceof Date) return value;
   const proto = Object.getPrototypeOf(value);
@@ -624,16 +642,21 @@ export class AuditLogger {
       if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
         throw new Error('malformed audit entry');
       }
-    } catch (error) {
-      errors.push(`Line ${lineNumber}: parse error - ${error}`);
+    } catch {
+      // Sanitized (#342): parser errors embed raw line content.
+      errors.push(`Line ${lineNumber}: parse error`);
       return { hash, sequence };
     }
 
     // Legacy entries predate sequence numbers; the head check below already
     // reports that their integrity cannot be fully proven.
     if (entry.sequence !== undefined && entry.sequence !== expectedSequence) {
+      const shown =
+        typeof entry.sequence === 'number' && Number.isFinite(entry.sequence)
+          ? String(entry.sequence)
+          : 'invalid';
       errors.push(
-        `Line ${lineNumber}: sequence ${String(entry.sequence)} expected ${expectedSequence} (gap or truncation)`,
+        `Line ${lineNumber}: sequence ${shown} expected ${expectedSequence} (gap or truncation)`,
       );
     }
     if (entry.previousHash !== expectedHash) errors.push(`Line ${lineNumber}: hash chain broken`);
@@ -655,11 +678,15 @@ export class AuditLogger {
   ): void {
     const secret = this.secretFor(record.keyId);
     if (!secret) {
+      const shownKeyId =
+        typeof record.keyId === 'string' && /^[A-Za-z0-9._-]{1,32}$/.test(record.keyId)
+          ? record.keyId
+          : 'invalid';
       recordSignature(
         errors,
         coverage,
         'missingKey',
-        `${label}: no signing key for keyId ${String(record.keyId)}`,
+        `${label}: no signing key for keyId ${shownKeyId}`,
       );
       return;
     }
@@ -716,9 +743,11 @@ export class AuditLogger {
           signature?: unknown;
         };
         if (record.sequence !== lineCount) {
-          errors.push(
-            `Tail truncated: head says ${String(record.sequence)} entries, log has ${lineCount}`,
-          );
+          const shown =
+            typeof record.sequence === 'number' && Number.isFinite(record.sequence)
+              ? String(record.sequence)
+              : 'invalid';
+          errors.push(`Tail truncated: head says ${shown} entries, log has ${lineCount}`);
         }
         if (record.hash !== expectedHash) errors.push('Head hash does not match the log');
         if (typeof record.signature === 'string') {
@@ -748,8 +777,8 @@ export class AuditLogger {
             this.secret ? 'Head record is unsigned' : undefined,
           );
         }
-      } catch (error) {
-        errors.push(`Head record unreadable: ${error}`);
+      } catch {
+        errors.push('Head record unreadable');
       }
     }
   }
@@ -767,7 +796,7 @@ export class AuditLogger {
     try {
       manifest = this.readManifest();
     } catch {
-      // Sanitized: parser errors echo raw file content (#342 finishes the rest).
+      // Sanitized: parser errors echo raw file content.
       errors.push('Segment manifest is not valid JSON');
       return;
     }
@@ -816,8 +845,8 @@ export class AuditLogger {
       let head: SegmentHead;
       try {
         head = JSON.parse(fs.readFileSync(paths.head, 'utf-8')) as SegmentHead;
-      } catch (error) {
-        errors.push(`Segment ${number} head unreadable: ${error}`);
+      } catch {
+        errors.push(`Segment ${number} head unreadable`);
         return;
       }
       this.verifyRecord(
@@ -831,9 +860,11 @@ export class AuditLogger {
         errors.push(`Segment ${number}: firstHash does not anchor the previous segment`);
       }
       if (head.firstSequence !== expectedSequence) {
-        errors.push(
-          `Segment ${number}: firstSequence ${String(head.firstSequence)} expected ${expectedSequence}`,
-        );
+        const shown =
+          typeof head.firstSequence === 'number' && Number.isFinite(head.firstSequence)
+            ? String(head.firstSequence)
+            : 'invalid';
+        errors.push(`Segment ${number}: firstSequence ${shown} expected ${expectedSequence}`);
       }
 
       let lastHash = GENESIS;

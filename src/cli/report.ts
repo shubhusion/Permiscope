@@ -77,15 +77,40 @@ const UNIT_MS: Record<string, number> = {
 /** Parse `--since` values such as `24h`, `7d`, `30d` or an ISO date/datetime. */
 export function parseSince(value: string, now: Date = new Date()): Date {
   const trimmed = value.trim();
+  const invalid = () =>
+    new Error(`Invalid --since value "${value}": use e.g. 24h, 7d, 30d or an ISO date`);
   const relative = RELATIVE_SINCE.exec(trimmed);
   if (relative) {
-    return new Date(now.getTime() - Number(relative[1]) * UNIT_MS[relative[2].toLowerCase()]);
+    const amount = Number(relative[1]);
+    const result = new Date(now.getTime() - amount * UNIT_MS[relative[2].toLowerCase()]);
+    // Reject absurd magnitudes (Invalid Date / year underflow) instead of
+    // silently producing an empty report (#342).
+    if (!Number.isFinite(amount) || Number.isNaN(result.getTime()) || result.getTime() < 0) {
+      throw invalid();
+    }
+    return result;
   }
-  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) {
+  const iso =
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(
+      trimmed,
+    );
+  if (iso) {
     const parsed = new Date(trimmed);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
+    if (Number.isNaN(parsed.getTime())) throw invalid();
+    // Calendar round-trip: 2026-02-30 must not silently roll into March.
+    const expectedUtc = Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+    const check = new Date(expectedUtc);
+    if (
+      check.getUTCFullYear() !== Number(iso[1]) ||
+      check.getUTCMonth() !== Number(iso[2]) - 1 ||
+      check.getUTCDate() !== Number(iso[3])
+    ) {
+      throw invalid();
+    }
+    if (parsed.getTime() > now.getTime()) throw invalid();
+    return parsed;
   }
-  throw new Error(`Invalid --since value "${value}": use e.g. 24h, 7d, 30d or an ISO date`);
+  throw invalid();
 }
 
 function escapeHtml(value: string): string {
@@ -97,36 +122,83 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/** Split a command string on unquoted whitespace (quote-aware, #342). */
+function tokenizeForLabel(command: string): string[] {
+  const tokens: string[] = [];
+  let current = '';
+  let quote: string | null = null;
+  for (const ch of command) {
+    if (quote) {
+      current += ch;
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+    } else if (/\s/.test(ch)) {
+      if (current) tokens.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current) tokens.push(current);
+  return tokens;
+}
+
+const SECRET_SHAPE =
+  /(ghp_|gho_|github_pat_|sk-[A-Za-z0-9]|AKIA[0-9A-Z]{12}|Bearer\s|-----BEGIN|\beyJ)/i;
+
+function looksLikeSecret(label: string): boolean {
+  return SECRET_SHAPE.test(label) || label.length > 48;
+}
+
+/** A short, safe label for a free-text field in non-raw output, else 'unknown'. */
+function safeLabel(value: string | undefined): string {
+  if (!value) return 'unknown';
+  const label = value.trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(label) || looksLikeSecret(label)) {
+    return 'unknown';
+  }
+  return label;
+}
+
 /** Executable name of a logged command, e.g. `git` for `git -C x status`. */
 export function commandLabel(command: string | undefined): string {
   if (!command) return 'unknown';
-  const tokens = command.trim().split(/\s+/).filter(Boolean);
+  const tokens = tokenizeForLabel(command.trim());
   let index = 0;
+  // Skip whole env assignments, including quoted multi-word values
+  // (`TOKEN="correct horse" curl …` must not label the command "horse").
   while (index < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[index])) index += 1;
   const executable = (tokens[index] ?? '').replace(/^['"]|['"]$/g, '');
   if (!executable) return 'unknown';
-  return executable.split(/[\\/]/).pop() ?? executable;
+  const name = executable.split(/[\\/]/).pop() ?? executable;
+  return safeLabel(name);
 }
 
 function relativeOrBasename(filePath: string, workspaceRoot: string): string {
   const relative = path.relative(path.resolve(workspaceRoot), path.resolve(filePath));
-  if (
+  const shown =
     relative &&
     relative !== '..' &&
     !relative.startsWith('..' + path.sep) &&
     !path.isAbsolute(relative)
-  ) {
-    return relative.split(path.sep).join('/');
-  }
-  return path.basename(filePath);
+      ? relative.split(path.sep).join('/')
+      : path.basename(filePath);
+  // Secret-shaped file/dir names are not disclosed in default output (#342);
+  // ordinary names (including `.env`) stay informative.
+  return shown.split('/').some(looksLikeSecret) ? 'unknown' : shown;
 }
 
 function urlLabel(url: string | undefined): string {
   if (!url) return 'unknown';
   try {
-    return new URL(url).host;
+    // Host only — never userinfo, path, or query (#342).
+    return safeLabel(new URL(url).host);
   } catch {
-    return url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[/?#]/)[0] || 'unknown';
+    // Malformed URLs can smuggle userinfo (`https://user:pass@host:bad/`);
+    // never fall back to the raw input.
+    return 'unknown';
   }
 }
 
@@ -154,39 +226,45 @@ export function summarizeEntry(
       break;
     }
     case 'call_api': {
-      const target =
-        typeof parameters.url === 'string'
-          ? parameters.url
-          : typeof parameters.serverName === 'string'
-            ? parameters.serverName
-            : typeof parameters.toolName === 'string'
-              ? parameters.toolName
-              : '';
+      const url = typeof parameters.url === 'string' ? parameters.url : undefined;
+      const serverOrTool =
+        typeof parameters.serverName === 'string' && parameters.serverName
+          ? parameters.serverName
+          : typeof parameters.toolName === 'string'
+            ? parameters.toolName
+            : '';
       summary = raw
-        ? `call_api (${target})`
-        : `call_api (${target ? urlLabel(target) : 'unknown'})`;
+        ? `call_api (${url ?? serverOrTool})`
+        : `call_api (${url ? urlLabel(url) : safeLabel(serverOrTool)})`;
       break;
     }
     case 'host_capability': {
       const target = typeof parameters.action === 'string' ? parameters.action : '';
-      summary = `host_capability (${target || 'unknown'})`;
+      summary = raw
+        ? `host_capability (${target || 'unknown'})`
+        : `host_capability (${safeLabel(target)})`;
       break;
     }
     default: {
       const tool = entry.hook?.tool ?? actionName;
-      summary = `${actionName} (${tool})`;
+      summary = raw ? `${actionName} (${tool})` : `${safeLabel(actionName)} (${safeLabel(tool)})`;
     }
   }
   return {
     timestamp: entry.timestamp,
-    host: entry.hook?.host ?? 'unknown',
-    tool: entry.hook?.tool ?? actionName,
-    actionName,
+    host: raw ? (entry.hook?.host ?? 'unknown') : safeLabel(entry.hook?.host),
+    tool: raw ? (entry.hook?.tool ?? actionName) : safeLabel(entry.hook?.tool ?? actionName),
+    actionName: raw ? actionName : safeLabel(actionName),
     decision: entry.decision,
     verdict: entry.hook?.verdict,
     effect: entry.hook?.hostEffect,
-    reasonCode: entry.hook?.reasonCode,
-    reason: entry.hook?.reason ? entry.hook.reason.slice(0, 200) : undefined,
+    reasonCode:
+      entry.hook?.reasonCode && /^[A-Z0-9_]+$/.test(entry.hook.reasonCode)
+        ? entry.hook.reasonCode
+        : undefined,
+    // Free-text reason is dropped in default output: policy/validator error
+    // messages flow into it and can carry logged content (#342). --raw only.
+    reason: raw && entry.hook?.reason ? entry.hook.reason.slice(0, 200) : undefined,
     summary,
   };
 }
@@ -201,7 +279,7 @@ export function buildEntries(
       const at = Date.parse(entry.timestamp);
       return !Number.isNaN(at) && at >= options.since.getTime() && at <= options.now.getTime();
     })
-    .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
     .map((entry) => summarizeEntry(entry, options.raw, options.workspaceRoot));
 }
 
@@ -254,13 +332,35 @@ export function buildReportFromDir(logDir: string, options: ReportOptions = {}):
         readOnly: true,
         env: options.env ?? process.env,
       });
-      const report = logger.verifyReport();
-      verification = {
-        valid: report.valid,
-        errors: report.errors,
-        signatures: report.signatures,
-      };
-      rawEntries = logger.readEntries();
+      // Verify-and-read snapshot (#342): a concurrent append (or tamper swap)
+      // between passes must not label T2 entries with T1 verification. Retry
+      // until two consecutive verifications agree with the entries read; if the
+      // log keeps changing underneath us, report it as invalid.
+      let stable = false;
+      for (let attempt = 0; attempt < 3 && !stable; attempt += 1) {
+        const first = logger.verifyReport();
+        const entries = logger.readEntries();
+        const second = logger.verifyReport();
+        const reread = logger.readEntries();
+        verification = {
+          valid: first.valid,
+          errors: first.errors,
+          signatures: first.signatures,
+        };
+        rawEntries = entries;
+        stable =
+          second.valid === first.valid &&
+          second.entries === first.entries &&
+          JSON.stringify(second.errors) === JSON.stringify(first.errors) &&
+          JSON.stringify(reread) === JSON.stringify(entries);
+        if (!stable && attempt === 2) {
+          verification = {
+            valid: false,
+            errors: ['Audit log changed while reading the report'],
+            signatures: first.signatures,
+          };
+        }
+      }
     } catch {
       // Never echo parser/exception text (it can contain raw log content);
       // the CLI turns chainValid:false into exit 2 (#338).
@@ -318,7 +418,8 @@ export function buildReport(options: ReportOptions = {}): ReportData {
 
 export function renderTextSummary(report: ReportData): string {
   if (report.total === 0) {
-    return `No hook decisions since ${report.since} — nothing governed yet.`;
+    const base = `No hook decisions since ${report.since} — nothing governed yet.`;
+    return report.chainValid ? base : `${base} Chain INVALID ✗`;
   }
   const chain = report.chainValid ? 'chain verified ✓' : 'chain INVALID ✗';
   return `${report.total} actions · ${report.blocked} blocked · ${report.approvals} approvals · ${chain}`;
