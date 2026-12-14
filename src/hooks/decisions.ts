@@ -50,6 +50,11 @@ function resolveLogDir(options: HookRecorderOptions): string {
   return path.isAbsolute(override) ? override : path.resolve(root, override);
 }
 
+/** Hook log directory for a workspace, honouring PERMISCOPE_HOOK_LOG_DIR. */
+export function resolveHookLogDir(options: HookRecorderOptions = {}): string {
+  return resolveLogDir(options);
+}
+
 function verdictToDecision(verdict: HookVerdictDecision): PermissionDecision {
   switch (verdict) {
     case 'allow':

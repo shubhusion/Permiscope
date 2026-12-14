@@ -1811,6 +1811,28 @@ permiscope audit show .permiscope/logs/hooks --json
 `verify` checks sequence numbers, hash links, head records and signatures. `audit show` is
 read-only and prints the most recent decisions first.
 
+## Report: a shareable summary
+
+```bash
+permiscope report                    # last 24h, terminal summary
+permiscope report --since 7d --out report.html
+permiscope report --json             # one JSON document on stdout
+```
+
+```text
+184 actions · 3 blocked · 2 approvals · chain verified ✓
+```
+
+`report` is read-only over the same log directory (honouring
+`PERMISCOPE_HOOK_LOG_DIR`) and writes nothing except the `--out` file. The HTML is
+self-contained (no scripts, no external requests), so it can be attached to a PR or incident
+review. Output is **redacted by default**: commands appear as `run_command (git)` and URLs as
+`call_api (example.com)`, because the log stores the full command string. `--raw` opts into the
+logged text verbatim and prints a warning — review raw output before sharing it. `--since`
+accepts `24h`, `7d`, `30d` (also `m`/`w`) or an ISO date. The chain is verified over the whole
+log: a tampered record exits `2` and the report is labelled INVALID, never "verified". An
+empty log is an empty report with exit `0` (ADR-0043).
+
 ## Fail-closed behavior
 
 If a record cannot be written (for example an unwritable directory or a missing key in strict
@@ -3244,6 +3266,7 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0040](./0040-pilot-evidence-gate.md) | Pilot evidence gates infrastructure expansion | Accepted |
 | [0041](./0041-project-local-pinned-hooks.md) | Project-local, pinned hook commands | Accepted |
 | [0042](./0042-host-hook-default-policy.md) | Host hooks get their own default policy | Accepted |
+| [0043](./0043-permiscope-report.md) | `permiscope report` turns hook decisions into a shareable artifact | Accepted |
 
 ---
 

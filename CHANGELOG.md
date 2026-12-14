@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Report audit-chain integrity and signature coverage separately in the CLI and dashboard.
 - Add opt-in typed execution and evidence results to the TypeScript adapter.
 - Export `createHookPolicy`, `protectedRoots`, `isProtectedPath` and `PROTECTED_RELATIVE_PATHS` for host integrations that build their own hook entry point.
+- Add `permiscope report`: a redacted, shareable summary of hook decisions (terminal line, self-contained HTML via `--out`, or `--json`), verified over the whole log and exiting `2` when the chain does not verify (ADR-0043).
 
 - Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.
 
