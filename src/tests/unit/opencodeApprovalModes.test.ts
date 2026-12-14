@@ -152,7 +152,7 @@ describe('OpenCode approval modes', () => {
     try {
       await plugin.setup(ctx);
       expect(captured).toBeDefined();
-      const asking = event('allow', 'read', ['.env']);
+      const asking = event('allow', 'read', [path.join(dir, '.env')]);
       await captured!(asking);
       expect(asking.effect).toBe('ask');
 
@@ -160,7 +160,7 @@ describe('OpenCode approval modes', () => {
       process.env.PERMISCOPE_APPROVAL_MODE = 'passthrough';
       ctx.options = {};
       await plugin.setup(ctx);
-      const passed = event('allow', 'read', ['.env']);
+      const passed = event('allow', 'read', [path.join(dir, '.env')]);
       await captured!(passed);
       expect(passed.effect).toBe('allow');
     } finally {

@@ -81,13 +81,19 @@ never write, whatever a scope allows.
 
 - The engine checks them before any scope, so an `ALLOW` scope and a declarative policy file
   cannot re-enable the write. The decision reason is `GUARDRAIL_PROTECTED_PATH`.
+- The check applies to every action carrying a string `parameters.path` except the read-only
+  `read_file` and `host_capability` actions, so renaming a write action does not escape it
+  (ADR-0048). The gateway re-checks the canonical path immediately before execution.
 - `createHookPolicy()` sets them for `.permiscope`, `.claude`, `.cursor`, `.codex`,
-  `.opencode` and `opencode.json`, so a coding agent cannot rewrite the policy, audit log or
-  hook configuration that governs it. The library default leaves the field unset.
+  `.opencode`, `opencode.json`, `opencode.jsonc`, `.git/config`, `.git/hooks` and the default
+  audit log (`logs/audit.log`), so a coding agent cannot rewrite the policy, audit log or
+  hook configuration that governs it. The library default sets the same roots for its
+  import-time workspace.
 - Writes are refused; reads are not. Inspecting the configuration is not a privilege
   escalation.
-- The check resolves the nearest existing ancestor, so a path that does not exist yet (a new
-  file in a protected directory) and a symlinked parent are both handled.
+- Canonicalization is component-wise and kernel-ordered (`canonicalizePath`): symlinks —
+  including dangling ones — are resolved before `..` is applied, and a path that does not
+  exist yet (a new file in a protected directory) is handled by appending the missing tail.
 
 ### Command Allowlist
 

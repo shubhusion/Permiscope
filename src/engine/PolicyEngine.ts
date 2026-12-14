@@ -18,6 +18,9 @@ const VALID_DECISIONS = new Set<PermissionDecision>([
   'SHADOW_BLOCK',
 ]);
 
+/** Actions that cannot modify a protected path, so the invariant does not apply. */
+const PROTECTED_EXEMPT_ACTIONS = new Set(['read_file', 'host_capability']);
+
 export class PolicyEngine {
   private policy: Policy;
   private patternCache = new Map<string, RegExp | null>();
@@ -48,14 +51,24 @@ export class PolicyEngine {
     return (await this.evaluateDetailed(action)).decision;
   }
 
+  /** Protected roots enforced for this policy, if any (used by the gateway re-check). */
+  getProtectedPaths(): readonly string[] | undefined {
+    return this.policy.protectedPaths;
+  }
+
   /** Same decision as evaluate(), plus why it was made and how to proceed. */
   async evaluateDetailed(action: Action): Promise<DecisionExplanation> {
     // A hard invariant, checked before any scope. An agent that can rewrite the
     // policy, audit log or hook config that governs it has left the gate, so no
     // ALLOW scope and no declarative file may re-enable these writes.
+    // Applies to every action carrying a path except known read-only actions:
+    // reading the configuration is not a privilege escalation (ADR-0042), but
+    // a custom write-shaped action must not slip past by renaming itself (#339).
+    const candidatePath = action.parameters?.path;
     if (
-      action.actionName === 'write_file' &&
-      isProtectedPath(action.parameters.path, this.policy.protectedPaths)
+      !PROTECTED_EXEMPT_ACTIONS.has(action.actionName) &&
+      typeof candidatePath === 'string' &&
+      isProtectedPath(candidatePath, this.policy.protectedPaths)
     ) {
       return {
         decision: 'BLOCK',

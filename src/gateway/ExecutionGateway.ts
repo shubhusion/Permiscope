@@ -5,6 +5,7 @@ import { spawn } from 'child_process';
 import { Action, PermissionDecision, Postcondition } from '../core/types';
 import { parseCommand } from '../engine/commandPolicy';
 import { resolveGuardedPath } from '../engine/pathGuard';
+import { isProtectedPath } from '../defaults/protectedPaths';
 import { PolicyEngine } from '../engine/PolicyEngine';
 import { AuditLogger } from '../logging/AuditLogger';
 import { ApprovalCache } from './ApprovalCache';
@@ -359,6 +360,20 @@ export class ExecutionGateway {
     const guarded = resolveGuardedPath(action.parameters.path, roots);
     if (!guarded.ok) {
       return { action, decision: 'BLOCK', reasonCode: 'GUARDRAIL_PATH', error: guarded.reason };
+    }
+    // Re-check the protected invariant on the canonical path (#339): a swap
+    // between evaluation and execution can redirect an in-workspace target
+    // into .permiscope/ (or .git/config, …), which containment alone allows.
+    if (
+      action.actionName === 'write_file' &&
+      isProtectedPath(guarded.path, this.policyEngine.getProtectedPaths())
+    ) {
+      return {
+        action,
+        decision: 'BLOCK',
+        reasonCode: 'GUARDRAIL_PROTECTED_PATH',
+        error: 'Resolved path is protected',
+      };
     }
     return {
       action: { ...action, parameters: { ...action.parameters, path: guarded.path } },

@@ -37,8 +37,18 @@ export function createHookPolicy(workspaceRoot: string = process.cwd()): Policy 
     throw new Error('defaultPolicy is missing a scope the hook policy builds on');
   }
 
+  // Rebuild the read scopes against THIS workspace (#339): the library scopes
+  // carry allowedPaths pinned to the import-time cwd, which is wrong whenever
+  // a host (e.g. OpenCode) passes an explicit project directory.
+  const readRoots = [workspace, temp];
+  const sensitiveReadForWorkspace: PermissionScope = {
+    ...sensitiveRead,
+    allowedPaths: readRoots,
+  };
+  const readableForWorkspace: PermissionScope = { ...readable, allowedPaths: readRoots };
+
   const scopes: PermissionScope[] = [
-    sensitiveRead,
+    sensitiveReadForWorkspace,
     commandScope,
     {
       // A sensitive file inside the workspace asks; the scope is ordered before
@@ -56,7 +66,7 @@ export function createHookPolicy(workspaceRoot: string = process.cwd()): Policy 
       // The workspace, plus the temp/log roots the library default documents.
       allowedPaths: [workspace, temp, path.join(workspace, 'temp'), path.join(workspace, 'logs')],
     },
-    readable,
+    readableForWorkspace,
     {
       // The Claude matcher includes WebFetch, so this action must have a
       // decision. Denying it by absence blocked every fetch; asking is honest.

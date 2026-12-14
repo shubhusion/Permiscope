@@ -319,8 +319,9 @@ to hooks cannot be governed anywhere.
 
 - Hooks run the **host hook policy**, not the library default. It allows writes inside the
   workspace (the normal work of a coding agent), asks for sensitive files and network calls,
-  and refuses writes to `.permiscope/`, `.claude/`, `.cursor/`, `.codex/`, `.opencode/` and
-  `opencode.json` (ADR-0042). `run_command` keeps the same allowlist as the library default.
+  and refuses writes to `.permiscope/`, `.claude/`, `.cursor/`, `.codex/`, `.opencode/`,
+  `opencode.json`, `.git/config` and the default audit log (ADR-0042, ADR-0048).
+  `run_command` keeps the same allowlist as the library default.
 - Hooks write decision records, not execution results. Use the `ExecutionGateway`, sidecar or
   MCP wrapper when you need signed INTENT/RESULT evidence for the execution itself.
 - `ask` requires a human; it does not create a cached approval.

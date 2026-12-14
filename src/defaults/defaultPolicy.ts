@@ -1,12 +1,17 @@
 import { Policy } from '../core/types';
 import * as os from 'os';
 import { isSensitivePath } from './sensitivePaths';
+import { protectedRoots } from './protectedPaths';
 
 const TEMP_DIR = os.tmpdir();
 const WORKSPACE = process.cwd();
 const READ_ROOTS = [WORKSPACE, TEMP_DIR];
 
 export const defaultPolicy: Policy = {
+  // The governor-out-of-reach invariant also holds for library/sidecar callers
+  // (#339): a declarative replace of the write scope to a repo root must not
+  // make the policy/audit/hook paths writable. Roots are import-time cwd.
+  protectedPaths: protectedRoots(WORKSPACE),
   scopes: [
     // 1. Specific Sensitive Files -> Require Approval (MUST COME FIRST)
     // This scope ONLY matches when the predicate says the file is sensitive.
