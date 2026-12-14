@@ -1,10 +1,10 @@
 /** Static onboarding snippets. The Vite plugin highlights these at build time. */
 
 export const INSTALL = {
-  npm: 'npm install permiscope@latest',
-  pnpm: 'pnpm add permiscope@latest',
-  yarn: 'yarn add permiscope@latest',
-  bun: 'bun add permiscope@latest',
+  npm: 'npm install --save-dev --save-exact permiscope@latest',
+  pnpm: 'pnpm add --save-dev --save-exact permiscope@latest',
+  yarn: 'yarn add --dev --exact permiscope@latest',
+  bun: 'bun add --dev --exact permiscope@latest',
 } as const;
 export type Manager = keyof typeof INSTALL;
 
@@ -21,7 +21,7 @@ const CLAUDE_CONFIG = {
           {
             type: 'command',
             command: 'npx',
-            args: ['-y', 'permiscope@latest', 'hook'],
+            args: ['--no-install', 'permiscope', 'hook'],
             timeout: 30,
           },
         ],
@@ -36,15 +36,15 @@ const CURSOR_CONFIG = {
     beforeShellExecution: [
       {
         // No matcher: without one, Cursor fires the hook for every shell command.
-        command: 'npx -y permiscope@latest hook cursor',
+        command: 'npx --no-install permiscope hook cursor',
         timeout: 30,
         failClosed: true,
       },
     ],
-    beforeReadFile: [{ command: 'npx -y permiscope@latest hook cursor', failClosed: true }],
+    beforeReadFile: [{ command: 'npx --no-install permiscope hook cursor', failClosed: true }],
     preToolUse: [
       {
-        command: 'npx -y permiscope@latest hook cursor',
+        command: 'npx --no-install permiscope hook cursor',
         matcher: 'Shell|Read|Write|Edit|Delete|Grep|MCP:',
         failClosed: true,
       },
@@ -60,7 +60,7 @@ const CODEX_CONFIG = {
         hooks: [
           {
             type: 'command',
-            command: 'npx -y permiscope@latest hook codex',
+            command: 'npx --no-install permiscope hook codex',
             timeout: 30,
             statusMessage: 'Checking Permiscope policy',
           },
@@ -73,7 +73,7 @@ const CODEX_CONFIG = {
         hooks: [
           {
             type: 'command',
-            command: 'npx -y permiscope@latest hook codex',
+            command: 'npx --no-install permiscope hook codex',
           },
         ],
       },
@@ -91,11 +91,14 @@ const OPENCODE_CONFIG = {
 };
 
 const PROMPT_INTRO =
-  'Install permiscope@latest in this project. Detect which coding agent host this ' +
+  'Install permiscope in this project as a pinned (exact) dev dependency — e.g. ' +
+  '"npm install --save-dev --save-exact permiscope" or the equivalent for this ' +
+  "project's package manager — so the hooks below run the local copy and never " +
+  'download code inside a tool call. Detect which coding agent host this ' +
   'workspace uses by checking for .claude/, .cursor/, .codex/, .opencode/ or ' +
   "opencode.json. Write the matching config below into that host's config file. " +
   'If the file exists, merge the Permiscope entry and keep every other hook. ' +
-  'Do not commit anything. Then run "npx permiscope@latest --demo" and summarize ' +
+  'Do not commit anything. Then run "npx permiscope --demo" and summarize ' +
   'the allowed and blocked actions. Ask before changing files outside the host ' +
   'config directory or package.json.';
 
@@ -104,8 +107,9 @@ const OPENCODE_PREFLIGHT =
   'If it reports 1.x, stop and ask the user to upgrade OpenCode.';
 
 const OPENCODE_NOTE =
-  'Install permiscope@latest and permiscope-opencode-plugin@latest in this project. ' +
-  'Then write this opencode.json:';
+  'Install permiscope and permiscope-opencode-plugin in this project as pinned ' +
+  '(exact) dev dependencies — e.g. "npm install --save-dev --save-exact permiscope ' +
+  'permiscope-opencode-plugin". Then write this opencode.json:';
 
 function prompt(config: object, heading: string, note?: string): string {
   return [

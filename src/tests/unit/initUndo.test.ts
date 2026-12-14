@@ -78,7 +78,7 @@ describe('init --undo', () => {
     const text = `${JSON.stringify(edited, null, 2)}\n`;
     fs.writeFileSync(file, text);
     const expectedLine =
-      text.split('\n').findIndex((line) => line.includes('permiscope@latest hook cursor')) + 1;
+      text.split('\n').findIndex((line) => line.includes('permiscope hook cursor')) + 1;
 
     expect(() => planUndo(root, 'cursor')).toThrow(new RegExp(`line ${expectedLine}`));
     expect(() => planUndo(root, 'cursor')).toThrow(/edited by hand/);
