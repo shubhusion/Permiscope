@@ -168,3 +168,16 @@ adoption where available.
 
 See [limitations](./docs/limitations.md). Permiscope is not a process sandbox, does not
 provide distributed coordination, and its dashboard has no user management by default.
+
+### Reviewing package growth
+
+Run `npm run check:package-size` after both module builds. The check prints
+the five largest files and remaining unpacked bytes. At 432b71e the package
+used 537,554 of 550,000 bytes. The largest contributors were the ESM bundle
+(127,176 bytes), CLI setup (~36 KB), audit logger (~35 KB), CLI entry
+(~29 KB) and gateway (~27 KB). The ESM bundle and CommonJS modules support
+different import paths (ADR-0014). Keep both, their type declarations and
+the evaluation corpus. No removable asset was identified among these files.
+
+Review `npm pack --dry-run --json` for new assets before increasing the limit.
+Recheck `npm run check:package` and `npm run smoke:package` after any exclusions.
