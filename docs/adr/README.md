@@ -58,3 +58,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0045](./0045-cursor-shell-matcher.md) | Cursor shell hook drops its command matcher | Accepted |
 | [0046](./0046-init-undo-exact-match.md) | `init --undo` removes only byte-identical entries | Accepted |
 | [0047](./0047-engine-decisions-fail-closed.md) | Engine decisions fail closed (`SHADOW_BLOCK`, unknown decisions rejected) | Accepted |
+| [0048](./0048-protected-path-invariant-completed.md) | Protected-path invariant completed (any write-shaped action, gateway re-check) | Accepted |

@@ -148,7 +148,9 @@ describe('createHookPolicy', () => {
     });
     expect(result.decision).toBe('BLOCK');
     expect(result.reasonCode).toBe('GUARDRAIL_PATH');
-    expect(defaultPolicy.protectedPaths).toBeUndefined();
+    // The library default now also carries the protected invariant (#339);
+    // it still refuses the workspace write via containment, not protection.
+    expect(defaultPolicy.protectedPaths).toContain(path.join(ROOT, '.permiscope'));
   });
 
   test('a declarative policy cannot remove the protected paths', async () => {

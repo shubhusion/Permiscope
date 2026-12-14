@@ -67,7 +67,7 @@ redacted by default; `?raw=1` exposes them to administrators.
 | Wildcards | Suffix wildcards such as `mcp:*` work; other names match exactly |
 | No inheritance | Each scope is independent |
 | Grouping | Use `roles` or a `when` predicate for conditions |
-| Protected paths are a fixed list | `protectedPaths` covers the governor paths Permiscope knows. A host that stores its configuration elsewhere needs a code change, not a policy change |
+| Protected paths are a fixed list | `protectedPaths` covers the governor paths Permiscope knows (host configs, `.git/config`/`hooks`, the default audit log). A host that stores its configuration elsewhere needs a code change, not a policy change |
 | Two defaults | Library callers get `defaultPolicy` (writes in temp/logs only); host hooks get `createHookPolicy` (writes in the workspace). See [ADR-0042](./adr/0042-host-hook-default-policy.md) |
 
 ## Host integrations

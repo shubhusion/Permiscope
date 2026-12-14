@@ -16,9 +16,12 @@
 <div class="tsd-signature tsd-anchor-link" id="isprotectedpath"><span class="tsd-kind-call-signature">isProtectedPath</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">candidate</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">protectedPathRoots</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#isprotectedpath" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
 <div class="tsd-comment tsd-typography"><p>True when the candidate resolves inside one of the protected roots.</p>
-<p>Fails open: when a path cannot be resolved it is not reported as protected.
-That is safe because every caller also enforces an allowed-roots containment
-check, which fails closed on the same unresolved path.</p>
+<p>Canonicalization is component-wise and dangling-link aware
+(<code>canonicalizePath</code>): a broken symlink pointing into a protected directory
+still resolves to its target and is reported protected (#339).</p>
+<p>Fails open only when a path cannot be resolved at all (e.g. a symlink loop):
+every caller also enforces an allowed-roots containment check, which fails
+closed on the same unresolved path.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
