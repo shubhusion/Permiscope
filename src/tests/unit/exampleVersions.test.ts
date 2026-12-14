@@ -7,6 +7,10 @@ const rootManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'),
 };
 const version = rootManifest.version;
 
+const published = JSON.parse(
+  fs.readFileSync(path.join(root, 'examples/starter/package.json'), 'utf8'),
+).devDependencies.permiscope as string;
+
 const pinnedFiles = [
   'examples/README.md',
   'examples/claude-code/settings.json',
@@ -22,11 +26,11 @@ const pinnedFiles = [
 const pinPattern = /permiscope@(\d+\.\d+\.\d+)/g;
 
 describe('current-release example pins', () => {
-  test.each(pinnedFiles)('%s uses the root package version', (file) => {
+  test.each(pinnedFiles)('%s uses the published starter pin', (file) => {
     const text = fs.readFileSync(path.join(root, file), 'utf-8');
     const pins = Array.from(text.matchAll(pinPattern), (match) => match[1]);
     expect(pins.length).toBeGreaterThan(0);
-    expect(new Set(pins)).toEqual(new Set([version]));
+    expect(new Set(pins)).toEqual(new Set([published]));
   });
 
   test('public starters match their published documentation and resolved locks', () => {
@@ -69,11 +73,11 @@ describe('current-release example pins', () => {
     expect(pyproject).toContain(`version = "${version}"`);
   });
 
-  test('integrations example pins the root major-minor as a caret range', () => {
+  test('integrations example pins the published version as a caret range', () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(root, 'examples/integrations/package.json'), 'utf-8'),
     ) as { dependencies?: Record<string, string> };
-    expect(manifest.dependencies?.permiscope).toBe(`^${version}`);
+    expect(manifest.dependencies?.permiscope).toBe(`^${published}`);
   });
 
   test('examples do not describe shipped features as unreleased', () => {
