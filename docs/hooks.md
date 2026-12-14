@@ -15,12 +15,15 @@ payloads and verdicts.
 
 ## One-command setup
 
-Run `npx --no-install permiscope init` in a project with Permiscope 2.2.3 installed. It detects Claude Code,
+The generated hooks, activity counts and undo steps here describe the 2.2.3
+source checkout. For published 2.2.2, use the [pinned example configurations](../examples/README.md).
+Review older generated commands for floating version references before enabling them.
+
+With the checkout build installed in your project, run `npx --no-install permiscope init`. It detects Claude Code,
 Cursor, Codex or OpenCode, prints the config it proposes and writes it only after confirmation.
 Pass `--host=<name>` when more than one host marker exists, and `--yes` for automation. Existing
 hooks are preserved. Follow with `permiscope doctor` to check Node, policy, signing and host
-wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. These
-commands are available in the published package. See [ADR-0032](./adr/0032-cli-host-detection.md) and
+wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. See [ADR-0032](./adr/0032-cli-host-detection.md) and
 [feedback](./feedback.md).
 
 Generated hooks run `npx --no-install permiscope hook …`: the local, lockfile-pinned copy

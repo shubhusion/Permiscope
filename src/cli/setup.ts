@@ -1,3 +1,4 @@
+import { logDirectoryState } from './logDirectory';
 import * as fs from 'fs';
 import * as path from 'path';
 import stringify from 'fast-json-stable-stringify';
@@ -640,18 +641,9 @@ export function readHookActivity(root: string, env?: NodeJS.ProcessEnv): HookAct
   const empty: HookActivity = { total: 0, allowed: 0, blocked: 0, approvals: 0 };
   try {
     const logDir = resolveHookLogDir({ directory: root, env: env ?? process.env });
-    const manifestPath = path.join(logDir, 'manifest.json');
-    if (!fs.existsSync(manifestPath)) {
-      // Orphan segments without their anchor = deleted/rolled-back evidence,
-      // not "nothing governed yet" (#338).
-      let orphan = false;
-      try {
-        orphan = fs.readdirSync(logDir).some((name) => /^segment-\d+\.(log|head)$/.test(name));
-      } catch {
-        orphan = false;
-      }
-      return orphan ? { ...empty, unreadable: true, chainValid: false } : empty;
-    }
+    const state = logDirectoryState(logDir);
+    if (state === 'empty') return empty;
+    if (state !== 'present') return { ...empty, unreadable: true, chainValid: false };
     const logger = new AuditLogger(logDir, false, {
       segmented: true,
       logDir,
@@ -692,14 +684,26 @@ export function readHookActivity(root: string, env?: NodeJS.ProcessEnv): HookAct
 
 export function formatHookActivity(activity: HookActivity): string {
   if (activity.unreadable) {
-    return 'hook log unreadable — run `permiscope verify .permiscope/logs/hooks`';
+    return 'hook log unreadable — check PERMISCOPE_HOOK_LOG_DIR (default .permiscope/logs/hooks) and run `permiscope verify <log-directory>`';
   }
   if (activity.total === 0) {
     return 'none yet — add a host config with permiscope init';
   }
   const since = activity.firstSeenAt ? activity.firstSeenAt.slice(0, 10) : 'unknown date';
-  const base = `${activity.total} actions governed since ${since} · ${activity.blocked} blocked · ${activity.approvals} approvals`;
+  const base = `${activity.total} actions governed since ${since} · ${activity.blocked} blocked · ${activity.approvals} approval request${activity.approvals === 1 ? '' : 's'}`;
   return activity.chainValid === false ? `${base} · chain INVALID — run permiscope verify` : base;
+}
+
+function cliVersion(): string {
+  try {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'),
+    );
+    if (typeof manifest.version === 'string' && manifest.version) return manifest.version;
+  } catch {
+    /* Keep diagnostics usable when CLI metadata is unavailable. */
+  }
+  return 'unknown';
 }
 
 export interface DoctorCheck {
@@ -708,7 +712,11 @@ export interface DoctorCheck {
   detail: string;
 }
 
-export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
+export function runDoctor(
+  root: string,
+  host: Host | null,
+  hookActivity = readHookActivity(root),
+): DoctorCheck[] {
   const checks: DoctorCheck[] = [];
   const major = Number(process.versions.node.split('.')[0]);
   checks.push({
@@ -718,29 +726,21 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
   });
 
   const packagePath = path.join(root, 'package.json');
-  let version: string | undefined;
-  let packageUnreadable = false;
+  const version = cliVersion();
+  let detail = 'Permiscope ' + version;
+  let status: DoctorCheck['status'] = version === 'unknown' ? 'fail' : 'ok';
   if (fs.existsSync(packagePath)) {
     try {
-      const parsed: unknown = JSON.parse(fs.readFileSync(packagePath, 'utf-8'));
-      const rawVersion =
-        parsed && typeof parsed === 'object'
-          ? (parsed as { version?: unknown }).version
-          : undefined;
-      version = typeof rawVersion === 'string' ? rawVersion : undefined;
+      JSON.parse(fs.readFileSync(packagePath, 'utf-8'));
     } catch {
-      packageUnreadable = true;
+      status = 'fail';
+      detail += ' — project package.json is not valid JSON';
     }
+  } else {
+    detail += ' — no project package.json in this directory';
+    if (status === 'ok') status = 'warn';
   }
-  checks.push({
-    name: 'package',
-    status: packageUnreadable ? 'fail' : version ? 'ok' : 'warn',
-    detail: packageUnreadable
-      ? 'package.json is not valid JSON'
-      : version
-        ? `Permiscope ${version}`
-        : 'No package.json in this directory',
-  });
+  checks.push({ name: 'package', status, detail });
 
   const policyFile = path.join(root, '.permiscope', 'policy.json');
   if (fs.existsSync(policyFile)) {
@@ -810,7 +810,6 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
     }
   }
 
-  const hookActivity = readHookActivity(root);
   checks.push({
     name: 'hooks',
     status: hookActivity.total > 0 && hookActivity.chainValid !== false ? 'ok' : 'warn',
@@ -869,17 +868,10 @@ function readReasonCodes(root: string): string[] {
 
 /** Redacted diagnostics the user can paste into a GitHub issue. */
 export function buildReport(root: string, host: Host | null): string {
-  const packagePath = path.resolve(__dirname, '../../package.json');
-  let version = 'unknown';
-  try {
-    version =
-      (JSON.parse(fs.readFileSync(packagePath, 'utf-8')) as { version?: string }).version ??
-      'unknown';
-  } catch {
-    // The report must still work when package metadata is unavailable.
-  }
+  const version = cliVersion();
 
-  const checks = runDoctor(root, host);
+  const hooks = readHookActivity(root);
+  const checks = runDoctor(root, host, hooks);
   const policyFile = path.join(root, '.permiscope', 'policy.json');
   let policyScopes = 'default';
   if (fs.existsSync(policyFile)) {
@@ -902,7 +894,7 @@ export function buildReport(root: string, host: Host | null): string {
     `- host: ${host ?? 'not detected'}`,
     `- policy scopes: ${policyScopes}`,
     `- telemetry opt-in: ${process.env.PERMISCOPE_TELEMETRY === '1' && !!process.env.PERMISCOPE_TELEMETRY_URL}`,
-    `- hooks governed: ${formatHookActivity(readHookActivity(root))}`,
+    `- hooks governed: ${formatHookActivity(hooks)}`,
     '',
     '### Checks',
     '',
