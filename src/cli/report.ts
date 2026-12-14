@@ -213,6 +213,15 @@ function emptyVerification() {
   };
 }
 
+/** Segment files exist but their manifest anchor does not. */
+export function hasOrphanSegments(logDir: string): boolean {
+  try {
+    return fs.readdirSync(logDir).some((name) => /^segment-\d+\.(log|head)$/.test(name));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Build a report from a hook log directory. A missing log is an empty report,
  * not an error: nothing governed yet is a valid state. The chain is verified
@@ -228,20 +237,40 @@ export function buildReportFromDir(logDir: string, options: ReportOptions = {}):
 
   let rawEntries: AuditLogEntry[] = [];
   let verification = emptyVerification();
-  if (fs.existsSync(manifest)) {
-    const logger = new AuditLogger(logDir, false, {
-      segmented: true,
-      logDir,
-      readOnly: true,
-      env: options.env ?? process.env,
-    });
-    const report = logger.verifyReport();
+  const manifestExists = fs.existsSync(manifest);
+  if (!manifestExists && hasOrphanSegments(logDir)) {
+    // Segments without their manifest anchor were deleted or rolled back;
+    // that is an invalid chain, not an empty log (#338).
     verification = {
-      valid: report.valid,
-      errors: report.errors,
-      signatures: report.signatures,
+      valid: false,
+      errors: ['Audit log segments present but manifest is missing'],
+      signatures: { verified: 0, unsigned: 0, missingKey: 0, invalid: 0 },
     };
-    rawEntries = logger.readEntries();
+  } else if (manifestExists) {
+    try {
+      const logger = new AuditLogger(logDir, false, {
+        segmented: true,
+        logDir,
+        readOnly: true,
+        env: options.env ?? process.env,
+      });
+      const report = logger.verifyReport();
+      verification = {
+        valid: report.valid,
+        errors: report.errors,
+        signatures: report.signatures,
+      };
+      rawEntries = logger.readEntries();
+    } catch {
+      // Never echo parser/exception text (it can contain raw log content);
+      // the CLI turns chainValid:false into exit 2 (#338).
+      verification = {
+        valid: false,
+        errors: ['Audit log could not be read; treating the chain as invalid'],
+        signatures: { verified: 0, unsigned: 0, missingKey: 0, invalid: 0 },
+      };
+      rawEntries = [];
+    }
   }
 
   const decisions = rawEntries.filter(
