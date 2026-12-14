@@ -86,6 +86,12 @@ describe('doctor hook activity', () => {
     });
   }
 
+  test('doctor uses the supplied snapshot even if the directory has no records', () => {
+    const snapshot = { allowed: 4, total: 4, approvals: 0, blocked: 0 };
+    expect(runDoctor(root, null, snapshot).find((c) => c.name === 'hooks')?.detail).toBe(
+      formatHookActivity(snapshot),
+    );
+  });
   test('zero state: no log yet is reported as none, not an error', () => {
     const activity = readHookActivity(root, {});
     expect(activity).toMatchObject({ total: 0, allowed: 0, blocked: 0, approvals: 0 });
@@ -105,7 +111,7 @@ describe('doctor hook activity', () => {
     expect(activity.approvals).toBe(1);
     expect(activity.firstSeenAt).toBe('2026-12-14T12:00:00.000Z');
     expect(formatHookActivity(activity)).toBe(
-      '3 actions governed since 2026-12-14 · 1 blocked · 1 approvals',
+      '3 actions governed since 2026-12-14 · 1 blocked · 1 approval request',
     );
     const check = runDoctor(root, null).find((entry) => entry.name === 'hooks');
     expect(check?.status).toBe('ok');
