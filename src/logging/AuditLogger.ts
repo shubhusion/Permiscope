@@ -135,7 +135,14 @@ function redactResult(result: any, allowed: Set<string>): any {
 export function readEnvKeyRing(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
   try {
     const parsed: unknown = JSON.parse(env.PERMISCOPE_AUDIT_KEY_RING || '{}');
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    // Only non-empty string secrets are usable; anything else would make
+    // createHmac throw mid-verification (#338).
+    const ring: Record<string, string> = {};
+    for (const [keyId, secret] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof secret === 'string' && secret.length > 0) ring[keyId] = secret;
+    }
+    return ring;
   } catch {
     return {};
   }
@@ -169,6 +176,8 @@ export class AuditLogger {
   private maxSegmentEntries: number;
   private maxSegmentBytes: number;
   private readOnly: boolean;
+  /** Set instead of throwing when a read-only logger meets a corrupt manifest (#338). */
+  private manifestReadError: string | undefined;
 
   constructor(
     baseDir: string = './logs',
@@ -182,10 +191,17 @@ export class AuditLogger {
     this.headPath = `${this.logPath}.head`;
     this.strictMode = strictMode;
     this.keyId = options.keyId ?? env.PERMISCOPE_AUDIT_KEY_ID ?? 'default';
-    this.keyRing = new Map(Object.entries(options.keyRing ?? readEnvKeyRing(env)));
+    this.keyRing = new Map(
+      Object.entries(options.keyRing ?? readEnvKeyRing(env)).filter(
+        ([, secret]) => typeof secret === 'string' && secret.length > 0,
+      ),
+    );
     this.allowedOutputKeys = new Set(options.allowedOutputKeys ?? []);
     this.secret =
-      options.secret ?? this.keyRing.get(this.keyId) ?? env.PERMISCOPE_AUDIT_SECRET ?? null;
+      (typeof options.secret === 'string' && options.secret.length > 0 ? options.secret : null) ??
+      this.keyRing.get(this.keyId) ??
+      env.PERMISCOPE_AUDIT_SECRET ??
+      null;
     this.requireSignature = options.requireSignature ?? false;
     if (this.requireSignature && !this.secret) {
       throw new Error(
@@ -213,7 +229,17 @@ export class AuditLogger {
         }
       }
       // Recovery is explicit: constructing a logger must not rewrite evidence.
-      this.lastHash = fs.existsSync(this.manifestPath) ? this.readManifest().lastHash : GENESIS;
+      // A corrupt manifest in read-only mode is a verification result, not a
+      // constructor throw; writers keep failing closed at construction (#338).
+      if (fs.existsSync(this.manifestPath)) {
+        try {
+          const manifest = this.readManifest();
+          this.lastHash = typeof manifest.lastHash === 'string' ? manifest.lastHash : GENESIS;
+        } catch {
+          if (!this.readOnly) throw new Error('Segment manifest is not valid JSON');
+          this.manifestReadError = 'Segment manifest is not valid JSON';
+        }
+      }
     } else {
       if (!this.readOnly && !fs.existsSync(this.logPath)) fs.writeFileSync(this.logPath, '');
       this.lastHash = this.recoverHead();
@@ -729,6 +755,10 @@ export class AuditLogger {
   }
 
   private verifySegmented(errors: string[], coverage: VerificationCoverage): void {
+    if (this.manifestReadError) {
+      errors.push(this.manifestReadError);
+      return;
+    }
     if (!fs.existsSync(this.manifestPath)) {
       errors.push('Segment manifest missing');
       return;
@@ -736,8 +766,9 @@ export class AuditLogger {
     let manifest: AuditManifest;
     try {
       manifest = this.readManifest();
-    } catch (error) {
-      errors.push(`Segment manifest unreadable: ${error}`);
+    } catch {
+      // Sanitized: parser errors echo raw file content (#342 finishes the rest).
+      errors.push('Segment manifest is not valid JSON');
       return;
     }
     this.verifySegmentedWith(manifest, errors, coverage);
@@ -748,6 +779,25 @@ export class AuditLogger {
     errors: string[],
     coverage?: VerificationCoverage,
   ): void {
+    // Schema first: a forged/rolled-back manifest (e.g. activeSegment 0 over a
+    // genesis hash) must not verify as a valid empty log (#338). Messages name
+    // fields only, never values.
+    const schemaErrors: string[] = [];
+    if (manifest?.version !== 1) schemaErrors.push('Segment manifest version is invalid');
+    if (!Number.isInteger(manifest?.activeSegment) || manifest.activeSegment < 1) {
+      schemaErrors.push('Segment manifest activeSegment is invalid');
+    }
+    if (!Number.isInteger(manifest?.lastSequence) || manifest.lastSequence < 0) {
+      schemaErrors.push('Segment manifest lastSequence is invalid');
+    }
+    if (typeof manifest?.lastHash !== 'string' || !/^[0-9a-f]{64}$/i.test(manifest.lastHash)) {
+      schemaErrors.push('Segment manifest lastHash is invalid');
+    }
+    if (schemaErrors.length > 0) {
+      errors.push(...schemaErrors);
+      return;
+    }
+
     this.verifyRecord(
       manifest as unknown as Record<string, unknown>,
       'Segment manifest',
@@ -880,9 +930,16 @@ export class AuditLogger {
       });
     };
     if (this.segmented) {
-      if (!fs.existsSync(this.manifestPath)) return entries;
-      const active = this.readManifest().activeSegment;
-      for (let number = 1; number <= active; number += 1) {
+      if (this.manifestReadError || !fs.existsSync(this.manifestPath)) return entries;
+      let active: unknown;
+      try {
+        active = this.readManifest().activeSegment;
+      } catch {
+        return entries;
+      }
+      if (!Number.isInteger(active) || (active as number) < 1) return entries;
+      const activeSegment = active as number;
+      for (let number = 1; number <= activeSegment; number += 1) {
         const paths = segmentPaths(this.segmentDir, number);
         if (fs.existsSync(paths.log)) collect(paths.log);
       }

@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { loadPolicyFile } from '../policy/loadPolicy';
+import { createHookPolicy } from '../defaults/hookPolicy';
 import { AuditLogger } from '../logging/AuditLogger';
 import { resolveHookLogDir } from '../hooks/decisions';
 
@@ -454,24 +455,48 @@ export interface HookActivity {
   lastHookAt?: string;
   /** The log exists but could not be read (e.g. a corrupt manifest). */
   unreadable?: boolean;
+  /** False when the chain does not verify (counts are present but untrusted). */
+  chainValid?: boolean;
 }
 
 export function readHookActivity(root: string, env?: NodeJS.ProcessEnv): HookActivity {
   const empty: HookActivity = { total: 0, allowed: 0, blocked: 0, approvals: 0 };
   try {
     const logDir = resolveHookLogDir({ directory: root, env: env ?? process.env });
-    if (!fs.existsSync(path.join(logDir, 'manifest.json'))) return empty;
+    const manifestPath = path.join(logDir, 'manifest.json');
+    if (!fs.existsSync(manifestPath)) {
+      // Orphan segments without their anchor = deleted/rolled-back evidence,
+      // not "nothing governed yet" (#338).
+      let orphan = false;
+      try {
+        orphan = fs.readdirSync(logDir).some((name) => /^segment-\d+\.(log|head)$/.test(name));
+      } catch {
+        orphan = false;
+      }
+      return orphan ? { ...empty, unreadable: true, chainValid: false } : empty;
+    }
     const logger = new AuditLogger(logDir, false, {
       segmented: true,
       logDir,
       readOnly: true,
       env: env ?? process.env,
     });
+    const verification = logger.verifyReport();
     const entries = logger
       .readEntries()
       .filter((entry) => entry.phase === undefined || entry.phase === 'DECISION')
       .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-    const activity: HookActivity = { total: entries.length, allowed: 0, blocked: 0, approvals: 0 };
+    const manifestProblem = verification.errors.some((error) =>
+      /Segment manifest (is|missing|version|activeSegment|lastSequence|lastHash)/.test(error),
+    );
+    const activity: HookActivity = {
+      total: entries.length,
+      allowed: 0,
+      blocked: 0,
+      approvals: 0,
+      chainValid: verification.valid,
+      unreadable: manifestProblem || undefined,
+    };
     for (const entry of entries) {
       if (entry.decision === 'ALLOW') activity.allowed += 1;
       else if (entry.decision === 'BLOCK') activity.blocked += 1;
@@ -484,7 +509,7 @@ export function readHookActivity(root: string, env?: NodeJS.ProcessEnv): HookAct
     return activity;
   } catch {
     // Doctor is diagnostic: an unreadable log is reported, never thrown into the CLI.
-    return { ...empty, unreadable: true };
+    return { ...empty, unreadable: true, chainValid: false };
   }
 }
 
@@ -496,7 +521,8 @@ export function formatHookActivity(activity: HookActivity): string {
     return 'none yet — add a host config with permiscope init';
   }
   const since = activity.firstSeenAt ? activity.firstSeenAt.slice(0, 10) : 'unknown date';
-  return `${activity.total} actions governed since ${since} · ${activity.blocked} blocked · ${activity.approvals} approvals`;
+  const base = `${activity.total} actions governed since ${since} · ${activity.blocked} blocked · ${activity.approvals} approvals`;
+  return activity.chainValid === false ? `${base} · chain INVALID — run permiscope verify` : base;
 }
 
 export interface DoctorCheck {
@@ -515,19 +541,35 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
   });
 
   const packagePath = path.join(root, 'package.json');
-  const version = fs.existsSync(packagePath)
-    ? (JSON.parse(fs.readFileSync(packagePath, 'utf-8')) as { version?: string }).version
-    : undefined;
+  let version: string | undefined;
+  let packageUnreadable = false;
+  if (fs.existsSync(packagePath)) {
+    try {
+      const parsed: unknown = JSON.parse(fs.readFileSync(packagePath, 'utf-8'));
+      const rawVersion =
+        parsed && typeof parsed === 'object'
+          ? (parsed as { version?: unknown }).version
+          : undefined;
+      version = typeof rawVersion === 'string' ? rawVersion : undefined;
+    } catch {
+      packageUnreadable = true;
+    }
+  }
   checks.push({
     name: 'package',
-    status: version ? 'ok' : 'warn',
-    detail: version ? `Permiscope ${version}` : 'No package.json in this directory',
+    status: packageUnreadable ? 'fail' : version ? 'ok' : 'warn',
+    detail: packageUnreadable
+      ? 'package.json is not valid JSON'
+      : version
+        ? `Permiscope ${version}`
+        : 'No package.json in this directory',
   });
 
   const policyFile = path.join(root, '.permiscope', 'policy.json');
   if (fs.existsSync(policyFile)) {
     try {
-      loadPolicyFile(policyFile, { baseDir: root });
+      // Doctor validates against the policy hooks actually run (#338).
+      loadPolicyFile(policyFile, { baseDir: root, basePolicy: createHookPolicy(root) });
       checks.push({ name: 'policy', status: 'ok', detail: policyFile });
     } catch (error) {
       checks.push({ name: 'policy', status: 'fail', detail: (error as Error).message });
@@ -577,7 +619,7 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
   const hookActivity = readHookActivity(root);
   checks.push({
     name: 'hooks',
-    status: hookActivity.total > 0 ? 'ok' : 'warn',
+    status: hookActivity.total > 0 && hookActivity.chainValid !== false ? 'ok' : 'warn',
     detail: formatHookActivity(hookActivity),
   });
 
@@ -585,30 +627,50 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
 }
 
 function readReasonCodes(root: string): string[] {
-  const override = process.env.PERMISCOPE_HOOK_LOG_DIR;
-  const dir = override
-    ? path.isAbsolute(override)
-      ? override
-      : path.resolve(root, override)
-    : path.join(root, '.permiscope', 'logs', 'hooks');
-  if (!fs.existsSync(dir)) return [];
-
-  const codes: string[] = [];
-  for (const name of fs.readdirSync(dir).filter((entry) => entry.endsWith('.jsonl'))) {
-    const content = fs.readFileSync(path.join(dir, name), 'utf-8');
-    for (const line of content.split('\n')) {
-      if (!line.trim()) continue;
+  // Real hook logs are segmented AuditLogger logs with the code nested under
+  // `hook.reasonCode` (#338); read them through the logger, never raw files.
+  try {
+    const logDir = resolveHookLogDir({ directory: root, env: process.env });
+    if (!fs.existsSync(path.join(logDir, 'manifest.json'))) {
+      // Legacy flat *.jsonl hook logs (pre-segmentation) — codes only.
+      const codes: string[] = [];
       try {
-        const value = JSON.parse(line) as { reasonCode?: unknown };
-        if (typeof value.reasonCode === 'string' && /^[A-Z0-9_]+$/.test(value.reasonCode)) {
-          codes.push(value.reasonCode);
+        for (const name of fs.readdirSync(logDir).filter((entry) => entry.endsWith('.jsonl'))) {
+          const content = fs.readFileSync(path.join(logDir, name), 'utf-8');
+          for (const line of content.split('\n')) {
+            if (!line.trim()) continue;
+            try {
+              const value = JSON.parse(line) as {
+                reasonCode?: unknown;
+                hook?: { reasonCode?: unknown };
+              };
+              const code = value.hook?.reasonCode ?? value.reasonCode;
+              if (typeof code === 'string' && /^[A-Z0-9_]+$/.test(code)) codes.push(code);
+            } catch {
+              // Malformed lines are ignored; the report must not echo raw content.
+            }
+          }
         }
       } catch {
-        // Malformed lines are ignored; the report must not echo raw content.
+        return [];
       }
+      return [...new Set(codes)].slice(-5);
     }
+    const logger = new AuditLogger(logDir, false, {
+      segmented: true,
+      logDir,
+      readOnly: true,
+      env: process.env,
+    });
+    const codes: string[] = [];
+    for (const entry of logger.readEntries()) {
+      const code = entry.hook?.reasonCode;
+      if (typeof code === 'string' && /^[A-Z0-9_]+$/.test(code)) codes.push(code);
+    }
+    return [...new Set(codes)].slice(-5);
+  } catch {
+    return [];
   }
-  return [...new Set(codes)].slice(-5);
 }
 
 /** Redacted diagnostics the user can paste into a GitHub issue. */
@@ -628,7 +690,10 @@ export function buildReport(root: string, host: Host | null): string {
   let policyScopes = 'default';
   if (fs.existsSync(policyFile)) {
     try {
-      policyScopes = String(loadPolicyFile(policyFile, { baseDir: root }).policy.scopes.length);
+      policyScopes = String(
+        loadPolicyFile(policyFile, { baseDir: root, basePolicy: createHookPolicy(root) }).policy
+          .scopes.length,
+      );
     } catch {
       policyScopes = 'invalid';
     }

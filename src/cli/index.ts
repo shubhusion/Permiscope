@@ -356,7 +356,14 @@ async function main() {
         'warning: --raw includes logged command text and paths; review before sharing.',
       );
     }
-    const report = buildReport({ since, raw });
+    let report;
+    try {
+      report = buildReport({ since, raw });
+    } catch {
+      console.error('❌ Audit log could not be read; treating the chain as invalid');
+      process.exit(2);
+      return;
+    }
     if (!report.chainValid) {
       for (const error of report.chainErrors.slice(0, 10)) console.error(`  - ${error}`);
     }
@@ -477,12 +484,22 @@ async function main() {
       process.exit(2);
       return;
     }
-    const logger = new AuditLogger(path.dirname(resolved.target), false, {
-      ...resolved.loggerOptions,
-      readOnly: true,
-    });
+    let result;
+    try {
+      const logger = new AuditLogger(path.dirname(resolved.target), false, {
+        ...resolved.loggerOptions,
+        readOnly: true,
+      });
+      result = logger.verifyReport();
+    } catch {
+      // Input-derived failures (corrupt manifest/keys) are an invalid chain,
+      // not a stack trace with exit 0 (#338). No raw content is echoed.
+      console.error(`❌ Audit chain invalid: ${resolved.label}`);
+      console.error('  - Audit log could not be read; treating the chain as invalid');
+      process.exit(1);
+      return;
+    }
     const label = resolved.label;
-    const result = logger.verifyReport();
     if (result.valid) {
       console.log(`✅ Audit chain valid: ${label}`);
     } else {
