@@ -1,6 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { loadPolicyFile } from '../policy/loadPolicy';
+import { AuditLogger } from '../logging/AuditLogger';
+import { resolveHookLogDir } from '../hooks/decisions';
 
 export type Host = 'claude' | 'cursor' | 'codex' | 'opencode';
 
@@ -224,6 +226,61 @@ export async function runInit(root: string, options: InitOptions): Promise<void>
   writeLine(`Verify with: permiscope doctor --host=${host}`);
 }
 
+/** Aggregate hook activity derived from the decision log (ADR-0044). Counts and dates only. */
+export interface HookActivity {
+  total: number;
+  allowed: number;
+  blocked: number;
+  approvals: number;
+  firstSeenAt?: string;
+  lastHookAt?: string;
+  /** The log exists but could not be read (e.g. a corrupt manifest). */
+  unreadable?: boolean;
+}
+
+export function readHookActivity(root: string, env?: NodeJS.ProcessEnv): HookActivity {
+  const empty: HookActivity = { total: 0, allowed: 0, blocked: 0, approvals: 0 };
+  try {
+    const logDir = resolveHookLogDir({ directory: root, env: env ?? process.env });
+    if (!fs.existsSync(path.join(logDir, 'manifest.json'))) return empty;
+    const logger = new AuditLogger(logDir, false, {
+      segmented: true,
+      logDir,
+      readOnly: true,
+      env: env ?? process.env,
+    });
+    const entries = logger
+      .readEntries()
+      .filter((entry) => entry.phase === undefined || entry.phase === 'DECISION')
+      .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    const activity: HookActivity = { total: entries.length, allowed: 0, blocked: 0, approvals: 0 };
+    for (const entry of entries) {
+      if (entry.decision === 'ALLOW') activity.allowed += 1;
+      else if (entry.decision === 'BLOCK') activity.blocked += 1;
+      else if (entry.decision === 'REQUIRE_APPROVAL') activity.approvals += 1;
+    }
+    if (entries.length > 0) {
+      activity.firstSeenAt = entries[0].timestamp;
+      activity.lastHookAt = entries[entries.length - 1].timestamp;
+    }
+    return activity;
+  } catch {
+    // Doctor is diagnostic: an unreadable log is reported, never thrown into the CLI.
+    return { ...empty, unreadable: true };
+  }
+}
+
+export function formatHookActivity(activity: HookActivity): string {
+  if (activity.unreadable) {
+    return 'hook log unreadable — run `permiscope verify .permiscope/logs/hooks`';
+  }
+  if (activity.total === 0) {
+    return 'none yet — add a host config with permiscope init';
+  }
+  const since = activity.firstSeenAt ? activity.firstSeenAt.slice(0, 10) : 'unknown date';
+  return `${activity.total} actions governed since ${since} · ${activity.blocked} blocked · ${activity.approvals} approvals`;
+}
+
 export interface DoctorCheck {
   name: string;
   status: 'ok' | 'warn' | 'fail';
@@ -299,6 +356,13 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
     }
   }
 
+  const hookActivity = readHookActivity(root);
+  checks.push({
+    name: 'hooks',
+    status: hookActivity.total > 0 ? 'ok' : 'warn',
+    detail: formatHookActivity(hookActivity),
+  });
+
   return checks;
 }
 
@@ -361,6 +425,7 @@ export function buildReport(root: string, host: Host | null): string {
     `- host: ${host ?? 'not detected'}`,
     `- policy scopes: ${policyScopes}`,
     `- telemetry opt-in: ${process.env.PERMISCOPE_TELEMETRY === '1' && !!process.env.PERMISCOPE_TELEMETRY_URL}`,
+    `- hooks governed: ${formatHookActivity(readHookActivity(root))}`,
     '',
     '### Checks',
     '',

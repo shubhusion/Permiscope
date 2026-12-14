@@ -54,3 +54,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0041](./0041-project-local-pinned-hooks.md) | Project-local, pinned hook commands | Accepted |
 | [0042](./0042-host-hook-default-policy.md) | Host hooks get their own default policy | Accepted |
 | [0043](./0043-permiscope-report.md) | `permiscope report` turns hook decisions into a shareable artifact | Accepted |
+| [0044](./0044-doctor-hook-activity.md) | Doctor derives hook activity from the decision log | Accepted |

@@ -238,7 +238,10 @@ show the preview and leave files untouched.
    Claude Code uses `.claude/settings.json`, Cursor uses `.cursor/hooks.json`, Codex uses
    `.codex/hooks.json`, and OpenCode uses `opencode.json`. Review host trust settings,
    matchers, and the [host-specific instructions](./hooks.md). For OpenCode, check that
-   `permiscope-opencode-plugin` is installed locally.
+   `permiscope-opencode-plugin` is installed locally. Doctor's `hooks` check derives counts
+   from the local decision log — `41 actions governed since 2026-12-01 · 3 blocked ·
+   2 approvals`, or `none yet` when no hook has fired (ADR-0044). `doctor --json` prints
+   the same counts as structured data.
 3. **Policy fails to load.** Run `permiscope policy validate`. Expect a valid policy
    message, then re-run the original action. Correct the reported file or override.
 4. **Signing or evidence fails.** Run `permiscope doctor --host=<host>` to check signing
@@ -1809,7 +1812,9 @@ permiscope audit show .permiscope/logs/hooks --json
 ```
 
 `verify` checks sequence numbers, hash links, head records and signatures. `audit show` is
-read-only and prints the most recent decisions first.
+read-only and prints the most recent decisions first. `permiscope doctor` also derives a
+`hooks` check from this log (actions governed, blocked and approvals since the first record),
+and `doctor --report` includes those counts without any command or path content (ADR-0044).
 
 ## Report: a shareable summary
 
@@ -3267,6 +3272,7 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0041](./0041-project-local-pinned-hooks.md) | Project-local, pinned hook commands | Accepted |
 | [0042](./0042-host-hook-default-policy.md) | Host hooks get their own default policy | Accepted |
 | [0043](./0043-permiscope-report.md) | `permiscope report` turns hook decisions into a shareable artifact | Accepted |
+| [0044](./0044-doctor-hook-activity.md) | Doctor derives hook activity from the decision log | Accepted |
 
 ---
 

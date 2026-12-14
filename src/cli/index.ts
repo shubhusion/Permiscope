@@ -202,13 +202,20 @@ async function main() {
   }
 
   if (args[0] === 'init' || args[0] === 'doctor') {
-    const { detectHost, runInit, runDoctor, buildReport } = await import('./setup');
+    const { detectHost, runInit, runDoctor, buildReport, readHookActivity } =
+      await import('./setup');
     const hostFlag = args.find((arg) => arg.startsWith('--host='))?.slice('--host='.length);
     const host = detectHost(process.cwd(), hostFlag);
 
     if (args[0] === 'doctor') {
       if (args.includes('--report')) {
         process.stdout.write(buildReport(process.cwd(), host));
+        return;
+      }
+      if (args[0] === 'doctor' && args.includes('--json')) {
+        const checks = runDoctor(process.cwd(), host);
+        console.log(JSON.stringify({ checks, hooks: readHookActivity(process.cwd()) }, null, 2));
+        if (checks.some((check) => check.status === 'fail')) process.exit(1);
         return;
       }
       const checks = runDoctor(process.cwd(), host);
@@ -492,7 +499,9 @@ async function main() {
     console.log('Example: permiscope run_command "echo hello"');
     console.log('         permiscope read_file "C:/Safe/data.txt"');
     console.log('         permiscope init [--host=claude|cursor|codex|opencode] [--yes]');
-    console.log('         permiscope doctor [--host=...] [--report]  (redacted issue diagnostics)');
+    console.log(
+      '         permiscope doctor [--host=...] [--report] [--json]  (redacted issue diagnostics)',
+    );
     console.log('         permiscope eval [cases.json]');
     console.log(
       '         permiscope hook [cursor|codex]  (hook JSON on stdin; default: Claude Code)',

@@ -82,7 +82,9 @@ permiscope audit show .permiscope/logs/hooks --json
 ```
 
 `verify` checks sequence numbers, hash links, head records and signatures. `audit show` is
-read-only and prints the most recent decisions first.
+read-only and prints the most recent decisions first. `permiscope doctor` also derives a
+`hooks` check from this log (actions governed, blocked and approvals since the first record),
+and `doctor --report` includes those counts without any command or path content (ADR-0044).
 
 ## Report: a shareable summary
 
