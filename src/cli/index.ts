@@ -412,7 +412,8 @@ async function main() {
     } else {
       console.log(renderTextSummary(report));
     }
-    process.exit(report.chainValid ? 0 : 2);
+    process.exitCode = report.chainValid ? 0 : 2;
+    return;
   }
 
   if (args[0] === 'eval') {
