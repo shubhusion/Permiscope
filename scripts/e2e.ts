@@ -1,3 +1,4 @@
+import { createHookDecisionRecorder } from '../src/hooks/decisions';
 import { spawn, execSync, execFileSync, ChildProcess } from 'child_process';
 import { setTimeout as delay } from 'timers/promises';
 import * as fs from 'fs';
@@ -18,6 +19,73 @@ const dashboardUrl = 'http://127.0.0.1:3100';
 const sidecarUrl = 'http://127.0.0.1:8788';
 const token = 'e2e-token';
 const auditSecret = 'e2e-audit-secret';
+async function checkSlowReader(): Promise<void> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'report pipe '));
+  try {
+    const env = {
+      ...process.env,
+      PERMISCOPE_HOOK_LOG_DIR: dir,
+      PERMISCOPE_HOOK_LOG: 'on',
+      PERMISCOPE_AUDIT_SECRET: auditSecret,
+    };
+    const recorder = createHookDecisionRecorder({ env })!;
+    // Exceed socket buffers even when Node uses a socket pair for child stdout.
+    const expected = Array.from({ length: 1200 }, (_, i) => 'ROW_' + i + '_' + 'X'.repeat(720));
+    for (const reasonCode of expected) {
+      const result = await recorder.record({
+        host: 'codex',
+        verdict: 'ask',
+        effect: 'none',
+        reason: 'fixture',
+        reasonCode,
+      });
+      if (!result.ok) throw new Error(result.error);
+    }
+    for (const status of [0, 2]) {
+      if (status === 2) {
+        const file = path.join(dir, 'segment-000001.log');
+        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('fixture', 'changed'));
+      }
+      const child = spawn(
+        process.execPath,
+        [path.join(root, 'dist/cli/index.js'), 'report', '--json'],
+        { env, cwd: dir },
+      );
+      child.stdin.end();
+      let errors = '';
+      child.stderr.on('data', (chunk) => {
+        errors += chunk;
+      });
+      const done = new Promise<number | null>((resolve, reject) => {
+        child.on('error', reject);
+        child.on('close', resolve);
+      });
+      // Let the writer encounter backpressure before draining the pipe.
+      await delay(600);
+      let json = '';
+      for await (const chunk of child.stdout.setEncoding('utf8')) {
+        json += chunk;
+        await delay(15);
+      }
+      const code = await done;
+      check(Buffer.byteLength(json) > 1024 * 1024, 'received a full-size JSON report');
+      const report = JSON.parse(json) as {
+        entries: Array<{ reasonCode: string }>;
+        chainValid: boolean;
+      };
+      check(
+        code === status &&
+          report.chainValid === (status === 0) &&
+          report.entries.length === expected.length &&
+          report.entries.every((row, index) => row.reasonCode === expected[index]) &&
+          Boolean(errors) === (status === 2),
+        'slow consumer receives every decision in order with status ' + status,
+      );
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 function check(condition: boolean, message: string): void {
   if (!condition) throw new Error(`E2E FAILED: ${message}`);
@@ -333,6 +401,7 @@ async function main(): Promise<void> {
     );
     fs.rmSync(policyDir, { recursive: true, force: true });
 
+    await checkSlowReader();
     console.log('E2E PASSED');
   } finally {
     for (const child of children) child.kill('SIGTERM');

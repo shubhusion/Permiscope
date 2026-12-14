@@ -7,12 +7,15 @@ const rootManifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'),
 };
 const version = rootManifest.version;
 
+const published = JSON.parse(
+  fs.readFileSync(path.join(root, 'examples/starter/package.json'), 'utf8'),
+).devDependencies.permiscope as string;
+
 const pinnedFiles = [
   'examples/README.md',
   'examples/claude-code/settings.json',
   'examples/codex/hooks.json',
   'examples/cursor/hooks.json',
-  'docs/approval-starter.md',
   'docs/integrations.md',
   'docs/langchain-example.md',
   'docs/migration.md',
@@ -23,14 +26,18 @@ const pinnedFiles = [
 const pinPattern = /permiscope@(\d+\.\d+\.\d+)/g;
 
 describe('current-release example pins', () => {
-  test.each(pinnedFiles)('%s uses the root package version', (file) => {
+  test.each(pinnedFiles)('%s uses the published starter pin', (file) => {
     const text = fs.readFileSync(path.join(root, file), 'utf-8');
     const pins = Array.from(text.matchAll(pinPattern), (match) => match[1]);
     expect(pins.length).toBeGreaterThan(0);
-    expect(new Set(pins)).toEqual(new Set([version]));
+    expect(new Set(pins)).toEqual(new Set([published]));
   });
 
-  test('example package manifests use the root package version', () => {
+  test('public starters match their published documentation and resolved locks', () => {
+    const guide = fs.readFileSync(path.join(root, 'docs/approval-starter.md'), 'utf8');
+    const pins = Array.from(guide.matchAll(pinPattern), (match) => match[1]);
+    expect(pins.length).toBeGreaterThan(0);
+    expect(new Set(pins).size).toBe(1);
     for (const file of [
       'examples/starter/package.json',
       'examples/approval-to-evidence/package.json',
@@ -40,8 +47,12 @@ describe('current-release example pins', () => {
         devDependencies?: Record<string, string>;
       };
       expect(manifest.devDependencies?.permiscope ?? manifest.dependencies?.permiscope).toBe(
-        version,
+        pins[0],
       );
+      const lock = JSON.parse(
+        fs.readFileSync(path.join(root, path.dirname(file), 'package-lock.json'), 'utf8'),
+      );
+      expect(lock.packages['node_modules/permiscope'].version).toBe(pins[0]);
     }
   });
 
@@ -62,11 +73,11 @@ describe('current-release example pins', () => {
     expect(pyproject).toContain(`version = "${version}"`);
   });
 
-  test('integrations example pins the root major-minor as a caret range', () => {
+  test('integrations example pins the published version as a caret range', () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(root, 'examples/integrations/package.json'), 'utf-8'),
     ) as { dependencies?: Record<string, string> };
-    expect(manifest.dependencies?.permiscope).toBe(`^${version}`);
+    expect(manifest.dependencies?.permiscope).toBe(`^${published}`);
   });
 
   test('examples do not describe shipped features as unreleased', () => {

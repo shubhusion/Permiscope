@@ -1,3 +1,4 @@
+import { checkStarterLocks } from './starters';
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -141,6 +142,7 @@ function main(): void {
   const tag = options.tag ?? defaultTag();
   const npmArtifacts: NpmArtifact[] = [];
   if (options.scope === 'all' || options.scope === 'core') {
+    checkStarterLocks();
     npmArtifacts.push(
       npmArtifact('core npm', root, 'permiscope', [
         'dist/index.js',

@@ -111,7 +111,7 @@ describe('doctor hook activity', () => {
     expect(activity.approvals).toBe(1);
     expect(activity.firstSeenAt).toBe('2026-12-14T12:00:00.000Z');
     expect(formatHookActivity(activity)).toBe(
-      '3 actions governed since 2026-12-14 · 1 blocked · 1 approvals',
+      '3 actions governed since 2026-12-14 · 1 blocked · 1 approval request',
     );
     const check = runDoctor(root, null).find((entry) => entry.name === 'hooks');
     expect(check?.status).toBe('ok');
