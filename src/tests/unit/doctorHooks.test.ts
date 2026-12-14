@@ -86,6 +86,12 @@ describe('doctor hook activity', () => {
     });
   }
 
+  test('doctor uses the supplied snapshot even if the directory has no records', () => {
+    const snapshot = { allowed: 4, total: 4, approvals: 0, blocked: 0 };
+    expect(runDoctor(root, null, snapshot).find((c) => c.name === 'hooks')?.detail).toBe(
+      formatHookActivity(snapshot),
+    );
+  });
   test('zero state: no log yet is reported as none, not an error', () => {
     const activity = readHookActivity(root, {});
     expect(activity).toMatchObject({ total: 0, allowed: 0, blocked: 0, approvals: 0 });

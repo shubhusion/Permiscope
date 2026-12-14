@@ -720,7 +720,11 @@ export interface DoctorCheck {
   detail: string;
 }
 
-export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
+export function runDoctor(
+  root: string,
+  host: Host | null,
+  hookActivity = readHookActivity(root),
+): DoctorCheck[] {
   const checks: DoctorCheck[] = [];
   const major = Number(process.versions.node.split('.')[0]);
   checks.push({
@@ -814,7 +818,6 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
     }
   }
 
-  const hookActivity = readHookActivity(root);
   checks.push({
     name: 'hooks',
     status: hookActivity.total > 0 && hookActivity.chainValid !== false ? 'ok' : 'warn',
@@ -875,7 +878,8 @@ function readReasonCodes(root: string): string[] {
 export function buildReport(root: string, host: Host | null): string {
   const version = cliVersion();
 
-  const checks = runDoctor(root, host);
+  const hooks = readHookActivity(root);
+  const checks = runDoctor(root, host, hooks);
   const policyFile = path.join(root, '.permiscope', 'policy.json');
   let policyScopes = 'default';
   if (fs.existsSync(policyFile)) {
@@ -898,7 +902,7 @@ export function buildReport(root: string, host: Host | null): string {
     `- host: ${host ?? 'not detected'}`,
     `- policy scopes: ${policyScopes}`,
     `- telemetry opt-in: ${process.env.PERMISCOPE_TELEMETRY === '1' && !!process.env.PERMISCOPE_TELEMETRY_URL}`,
-    `- hooks governed: ${formatHookActivity(readHookActivity(root))}`,
+    `- hooks governed: ${formatHookActivity(hooks)}`,
     '',
     '### Checks',
     '',
