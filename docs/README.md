@@ -46,6 +46,7 @@ Try the [approval-to-evidence starter](./approval-starter.md) for a guided run w
 
 - [Audit logging](./audit-logging.md) — chain, signatures, segments and verification
 - [Hook decision records](./hook-decisions.md) — signed verdicts from native hooks
+- [Host coverage matrix](./hook-coverage.md) — what each host hands to Permiscope, and how it was verified
 - [Dashboard](./dashboard.md) — approvals and audit API
 - [Hosting the demo](./hosting.md) — local console and static deployment
 - [Concurrency model](./concurrency-model.md) — locks, budgets and idempotency

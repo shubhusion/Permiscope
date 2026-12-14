@@ -51,7 +51,7 @@ command text), so it can be attached to a PR or incident review. See
 
 | Your setup | Start here |
 | --- | --- |
-| Claude Code, Cursor, Codex, or OpenCode | [Hooks and plugins](./docs/hooks.md) |
+| Claude Code, Cursor, Codex, or OpenCode | [Hooks and plugins](./docs/hooks.md) · [Host coverage matrix](./docs/hook-coverage.md) |
 | Node.js or TypeScript agent | [TypeScript adapter](./docs/getting-started.md) · [Structured outcomes](./docs/integrations.md#read-structured-typescript-execution-outcomes) |
 | Python, HTTP, or MCP | [Integration guide](./docs/integrations.md) |
 

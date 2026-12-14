@@ -177,6 +177,222 @@ export function applyInit(plan: InitPlan): void {
   fs.writeFileSync(plan.file, plan.after, 'utf-8');
 }
 
+export interface UndoPlan {
+  host: Host;
+  file: string;
+  before: string;
+  /** File content after undo; `null` removes the file (init created it). */
+  after: string | null;
+  /** Descriptions of Permiscope entries removed. */
+  removed: string[];
+  /** Descriptions of entries left behind, e.g. a teammate's own hooks. */
+  kept: string[];
+}
+
+const PERMISCOPE_MARKERS = ['permiscope@latest', 'permiscope hook', 'permiscope-opencode-plugin'];
+
+function deepStringValues(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(deepStringValues);
+  if (isObject(value)) return Object.values(value).flatMap(deepStringValues);
+  return [];
+}
+
+function containsPermiscopeMarker(value: unknown): boolean {
+  return deepStringValues(value).some((entry) =>
+    PERMISCOPE_MARKERS.some((marker) => entry.includes(marker)),
+  );
+}
+
+/** Every array element the templates would write, serialised for exact matching. */
+function templateEntries(config: Record<string, unknown>): Set<string> {
+  const entries = new Set<string>();
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        entries.add(JSON.stringify(item));
+        visit(item);
+      }
+    } else if (isObject(value)) {
+      for (const item of Object.values(value)) visit(item);
+    }
+  };
+  visit(config);
+  return entries;
+}
+
+function markerLineNumber(raw: string, item: unknown): number {
+  const lines = raw.split('\n');
+  const marker =
+    deepStringValues(item).find((entry) => PERMISCOPE_MARKERS.some((m) => entry.includes(m))) ??
+    'permiscope';
+  const index = lines.findIndex((line) => line.includes(marker));
+  return index >= 0 ? index + 1 : 1;
+}
+
+/**
+ * Plan an exact undo of `init` (ADR-0046): remove array entries that are byte-identical
+ * (as parsed JSON) to what the templates write, keep everything else, and refuse when an
+ * entry looks like Permiscope's but was edited by hand.
+ */
+export function planUndo(root: string, host: Host): UndoPlan {
+  const config = HOST_CONFIGS[host];
+  const filePath = path.join(root, config.file);
+  if (!fs.existsSync(filePath)) {
+    return { host, file: filePath, before: '', after: null, removed: [], kept: [] };
+  }
+  const raw = fs.readFileSync(filePath, 'utf-8');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw.trim() || '{}');
+  } catch {
+    throw new Error(`Cannot parse ${config.file}; refusing to undo`);
+  }
+  if (!isObject(parsed)) throw new Error(`Cannot parse ${config.file}; refusing to undo`);
+
+  const templates = templateEntries(config.config);
+  const removed: string[] = [];
+  const kept: string[] = [];
+  const handEdited: unknown[] = [];
+
+  const prune = (value: unknown, trail: string): { value: unknown; changed: boolean } => {
+    if (Array.isArray(value)) {
+      let changed = false;
+      const next: unknown[] = [];
+      for (const item of value) {
+        if (templates.has(JSON.stringify(item))) {
+          changed = true;
+          removed.push(`${trail}: removed Permiscope entry`);
+          continue;
+        }
+        if (containsPermiscopeMarker(item)) handEdited.push(item);
+        const child = prune(item, trail);
+        if (child.changed) changed = true;
+        if (
+          child.changed &&
+          ((Array.isArray(child.value) && child.value.length === 0) ||
+            (isObject(child.value) && Object.keys(child.value).length === 0))
+        ) {
+          continue;
+        }
+        next.push(child.value);
+      }
+      if (changed && next.length > 0)
+        kept.push(`${trail}: ${next.length} entr${next.length === 1 ? 'y' : 'ies'} kept`);
+      return { value: next, changed };
+    }
+    if (isObject(value)) {
+      let changed = false;
+      const next: Record<string, unknown> = {};
+      for (const [key, item] of Object.entries(value)) {
+        const child = prune(item, trail ? `${trail}.${key}` : key);
+        if (child.changed) changed = true;
+        const emptyContainer =
+          child.changed &&
+          ((Array.isArray(child.value) && child.value.length === 0) ||
+            (isObject(child.value) && Object.keys(child.value).length === 0));
+        if (emptyContainer) continue;
+        next[key] = child.value;
+      }
+      return { value: next, changed };
+    }
+    return { value, changed: false };
+  };
+
+  const { value, changed } = prune(parsed, '');
+  if (handEdited.length > 0) {
+    const line = markerLineNumber(raw, handEdited[0]);
+    throw new Error(
+      `Refusing to undo ${config.file}: the Permiscope entry at line ${line} does not match what init wrote (it may have been edited by hand). Remove or restore that entry manually, then rerun undo.`,
+    );
+  }
+  const result = value as Record<string, unknown>;
+  // A file init created may retain template scaffolding scalars (Cursor's
+  // `"version": 1`). When only that skeleton remains, undo deletes the file.
+  const skeleton = (node: unknown): unknown => {
+    if (Array.isArray(node)) return [];
+    if (isObject(node)) {
+      const entries = Object.entries(node)
+        .map(([key, item]) => [key, skeleton(item)] as const)
+        .filter(
+          ([, item]) =>
+            !(Array.isArray(item) && item.length === 0) &&
+            !(isObject(item) && Object.keys(item).length === 0),
+        );
+      return Object.fromEntries(entries);
+    }
+    return node;
+  };
+  const onlySkeleton = JSON.stringify(result) === JSON.stringify(skeleton(config.config));
+  const after = !changed ? raw : onlySkeleton ? null : `${JSON.stringify(result, null, 2)}\n`;
+  return { host, file: filePath, before: raw, after, removed, kept };
+}
+
+export function applyUndo(plan: UndoPlan): void {
+  if (plan.after === null) {
+    if (plan.before !== '') fs.rmSync(plan.file, { force: true });
+    return;
+  }
+  fs.writeFileSync(plan.file, plan.after, 'utf-8');
+}
+
+export async function runInitUndo(
+  root: string,
+  options: InitOptions & { undo?: boolean },
+): Promise<void> {
+  const { hostFlag, yes, writeLine, ask } = options;
+  const hosts = Object.keys(HOST_CONFIGS).join('|');
+  let host = detectHost(root, hostFlag);
+  if (!host) {
+    if (hostFlag !== undefined || yes || !ask) {
+      throw new Error(`Choose a supported host with --host=${hosts}.`);
+    }
+    const detected = detectHosts(root);
+    writeLine(
+      detected.length ? `Detected multiple hosts: ${detected.join(', ')}.` : 'No host detected.',
+    );
+    const answer = (await ask(`Choose a host (${hosts}) or press Enter to cancel: `))?.trim();
+    if (!answer) {
+      writeLine('No files changed.');
+      return;
+    }
+    host = detectHost(root, answer);
+    if (!host) throw new Error(`Choose a supported host with --host=${hosts}.`);
+  }
+
+  const plan = planUndo(root, host);
+  if (plan.before === '') {
+    writeLine(`No ${plan.file} found; nothing to undo.`);
+    return;
+  }
+  writeLine(`Host: ${host}. Config: ${plan.file}`);
+  if (plan.removed.length === 0) {
+    writeLine('No Permiscope entry found; nothing to undo.');
+    return;
+  }
+  for (const entry of plan.removed) writeLine(`- ${entry}`);
+  for (const entry of plan.kept) writeLine(`- kept: ${entry}`);
+  writeLine(plan.after === null ? '--- proposed: delete file ---' : '--- proposed ---');
+  writeLine(plan.after === null ? '(file removed)' : plan.after.trimEnd());
+  if (!yes) {
+    if (!ask) {
+      writeLine('No files changed. Rerun with --yes to apply this undo.');
+      return;
+    }
+    const answer = await ask('Remove the Permiscope entries? [y/N] ');
+    if (!/^(y|yes)$/i.test(answer?.trim() ?? '')) {
+      writeLine('No files changed.');
+      return;
+    }
+  }
+  applyUndo(plan);
+  writeLine(
+    plan.after === null
+      ? `Removed ${plan.file}.`
+      : `Updated ${plan.file}. Review the diff before committing.`,
+  );
+}
+
 interface InitOptions {
   hostFlag?: string;
   yes: boolean;

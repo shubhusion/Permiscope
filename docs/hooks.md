@@ -303,27 +303,17 @@ By default, evaluated hook decisions write a
 `permiscope verify .permiscope/logs/hooks`. Set `PERMISCOPE_AUDIT_SECRET` for HMAC signatures,
 `PERMISCOPE_HOOK_LOG_DIR` to move the log, or `PERMISCOPE_HOOK_LOG=off` to disable recording.
 
-## Host coverage: what reaches the hook, and how it was verified
+## Host coverage
 
-"Governed" below means the host hands the call to Permiscope before it runs. Every adapter
-is unit-tested with recorded host payloads in CI; **no row is live-tested against a real host
-session in CI** (the OpenCode row has a manual
-[live smoke test](./live-agent-smoke.md)). Matcher behaviour quoted for Cursor follows the
-[Cursor hooks documentation](https://cursor.com/docs/hooks).
-
-| Host / event | Tools handed to Permiscope | `ask` enforced? | Verified here |
-|---|---|---|---|
-| Claude Code `PreToolUse` | `Bash`/`PowerShell` → `run_command`; `Write`/`Edit` → `write_file`; `Read`/`Glob`/`Grep` → `read_file`; `WebFetch` → `call_api` | Yes (`ask`) | Unit tests with recorded payloads |
-| Cursor `beforeShellExecution` (no matcher) | **Every** shell command string → `run_command`, including `bash -c`, `pwsh`, `bun`, `deno` | Yes (`ask`) | Unit tests; matcher semantics per Cursor docs |
-| Cursor `preToolUse` | `Shell`, `Read`, `Write`, `Edit`, `Delete`, `Grep`, `MCP:*` (matched by tool name) | No — `ask` becomes `deny` | Unit tests with recorded payloads |
-| Cursor `beforeReadFile` / `beforeMCPExecution` | `Read`; MCP tools → `call_api` | Yes (`ask`) | Unit tests with recorded payloads |
-| Codex `PreToolUse` | `Bash`; `apply_patch`/`Write`/`Edit` (a path is required); `mcp__*` → `call_api` | No — approval is left to Codex's native prompt | Unit tests with recorded payloads |
-| OpenCode permission `evaluate` | `bash`, `read`, `write`, `edit`, `webfetch`, `external_directory`; harmless capabilities allowed | Depends on approval mode (default `deny`) | Unit tests + manual live smoke test |
-| Kilo Code | Nothing — advisory instructions only, no hook | — | Not enforcement (ADR-0025) |
-
-Not covered anywhere: tools a host does not hand to hooks at all, background/terminal
-commands run outside the agent's tool calls, and any action taken after a user disables or
-removes the hook. Hooks are cooperative governance, not a sandbox (ADR-0001).
+Which tools each host hands to Permiscope, whether `ask` is enforced there, and how each
+claim was verified (recorded-payload unit tests in CI; live host sessions are **not** run
+in CI, except a manual OpenCode smoke test) is published in the
+[host coverage matrix](./hook-coverage.md). Short version: Claude Code governs
+shell/file/read/`WebFetch` with `ask`; Cursor governs every shell command (no matcher,
+ADR-0045) plus file/MCP tools, with `ask` only on its `before*` hooks; Codex governs
+shell/patch/MCP and leaves approval to its native prompt; OpenCode governs its permission
+actions with mode-dependent approval; Kilo Code is advisory only. Tools a host never hands
+to hooks cannot be governed anywhere.
 
 ## Limitations
 

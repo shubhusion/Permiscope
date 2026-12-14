@@ -202,7 +202,7 @@ async function main() {
   }
 
   if (args[0] === 'init' || args[0] === 'doctor') {
-    const { detectHost, runInit, runDoctor, buildReport, readHookActivity } =
+    const { detectHost, runInit, runInitUndo, runDoctor, buildReport, readHookActivity } =
       await import('./setup');
     const hostFlag = args.find((arg) => arg.startsWith('--host='))?.slice('--host='.length);
     const host = detectHost(process.cwd(), hostFlag);
@@ -247,13 +247,13 @@ async function main() {
       closed = true;
     });
     try {
-      await runInit(process.cwd(), {
+      const initOptions = {
         hostFlag,
         yes,
-        writeLine: (line) => console.log(line),
+        writeLine: (line: string) => console.log(line),
         ask:
           rl &&
-          ((prompt) =>
+          ((prompt: string) =>
             new Promise<string | undefined>((resolve) => {
               if (closed) {
                 resolve(undefined);
@@ -261,12 +261,17 @@ async function main() {
               }
               const onClose = () => resolve(undefined);
               rl.once('close', onClose);
-              rl.question(prompt, (answer) => {
+              rl.question(prompt, (answer: string) => {
                 rl.removeListener('close', onClose);
                 resolve(answer);
               });
             })),
-      });
+      };
+      if (args[0] === 'init' && args.includes('--undo')) {
+        await runInitUndo(process.cwd(), initOptions);
+      } else {
+        await runInit(process.cwd(), initOptions);
+      }
     } catch (error) {
       console.error(`❌ ${(error as Error).message}`);
       console.error(`\n${reportHint()}`);
@@ -498,7 +503,7 @@ async function main() {
     console.log('Usage: permiscope <command> [args...]');
     console.log('Example: permiscope run_command "echo hello"');
     console.log('         permiscope read_file "C:/Safe/data.txt"');
-    console.log('         permiscope init [--host=claude|cursor|codex|opencode] [--yes]');
+    console.log('         permiscope init [--host=claude|cursor|codex|opencode] [--yes] [--undo]');
     console.log(
       '         permiscope doctor [--host=...] [--report] [--json]  (redacted issue diagnostics)',
     );
