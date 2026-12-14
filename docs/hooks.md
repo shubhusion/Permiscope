@@ -23,6 +23,16 @@ wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug
 commands are available in the published package. See [ADR-0032](./adr/0032-cli-host-detection.md) and
 [feedback](./feedback.md).
 
+Generated hooks run `npx --no-install permiscope hook …`: the local, lockfile-pinned copy
+only, never a download inside the permission path
+([ADR-0041](./adr/0041-project-local-pinned-hooks.md)). Claude/Cursor/Codex `init` therefore
+fails closed when `node_modules/permiscope` is missing and prints the pinned install command
+for your package manager (detected by lockfile). `doctor` fails a host config that still uses
+`permiscope@latest` or whose local package is missing. Configs generated before this change
+keep their `@latest` entry until you remove it (rerunning `init` merges and never removes
+keys) — delete the old entry, then rerun `init`. Ephemeral commands such as
+`npx permiscope@latest --demo` are unaffected: they are not installed into a host's tool path.
+
 ## Claude Code
 
 Add a `PreToolUse` hook to `.claude/settings.json`:
@@ -37,7 +47,7 @@ Add a `PreToolUse` hook to `.claude/settings.json`:
           {
             "type": "command",
             "command": "npx",
-            "args": ["-y", "permiscope", "hook"],
+            "args": ["--no-install", "permiscope", "hook"],
             "timeout": 30
           }
         ]
@@ -82,17 +92,17 @@ fail open:
   "hooks": {
     "beforeShellExecution": [
       {
-        "command": "npx -y permiscope hook cursor",
+        "command": "npx --no-install permiscope hook cursor",
         "timeout": 30,
         "failClosed": true
       }
     ],
     "beforeReadFile": [
-      { "command": "npx -y permiscope hook cursor", "failClosed": true }
+      { "command": "npx --no-install permiscope hook cursor", "failClosed": true }
     ],
     "preToolUse": [
       {
-        "command": "npx -y permiscope hook cursor",
+        "command": "npx --no-install permiscope hook cursor",
         "matcher": "Shell|Read|Write|Edit|Delete|Grep|MCP:",
         "failClosed": true
       }
@@ -150,7 +160,7 @@ left undecided and the native permission prompt handles them.
         "hooks": [
           {
             "type": "command",
-            "command": "npx -y permiscope hook codex",
+            "command": "npx --no-install permiscope hook codex",
             "timeout": 30,
             "statusMessage": "Checking Permiscope policy"
           }
@@ -161,7 +171,7 @@ left undecided and the native permission prompt handles them.
       {
         "matcher": "Bash|apply_patch|Write|Edit",
         "hooks": [
-          { "type": "command", "command": "npx -y permiscope hook codex" }
+          { "type": "command", "command": "npx --no-install permiscope hook codex" }
         ]
       }
     ]

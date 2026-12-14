@@ -38,6 +38,9 @@ describe('CLI host setup', () => {
   test('guides ambiguous host selection, previews and verifies after one write', async () => {
     fs.mkdirSync(path.join(dir, '.claude'));
     fs.mkdirSync(path.join(dir, '.cursor'));
+    // ADR-0041: init fails closed without a local permiscope install.
+    fs.mkdirSync(path.join(dir, 'node_modules', 'permiscope'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'node_modules', 'permiscope', 'package.json'), '{}');
     const ask = jest.fn().mockResolvedValueOnce('cursor').mockResolvedValueOnce('yes');
     const writeLine = jest.fn();
     await runInit(dir, { yes: false, ask, writeLine });
@@ -67,6 +70,8 @@ describe('CLI host setup', () => {
     await expect(runInit(dir, { yes: true, hostFlag: 'constructor', writeLine })).rejects.toThrow(
       /supported host/,
     );
+    fs.mkdirSync(path.join(dir, 'node_modules', 'permiscope'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'node_modules', 'permiscope', 'package.json'), '{}');
     await runInit(dir, { yes: true, hostFlag: 'claude', writeLine });
     expect(fs.existsSync(path.join(dir, '.claude', 'settings.json'))).toBe(true);
   });
@@ -82,7 +87,8 @@ describe('CLI host setup', () => {
     const written = JSON.parse(fs.readFileSync(plan.file, 'utf-8'));
     expect(written.theme).toBe('dark');
     expect(written.hooks.PreToolUse).toHaveLength(2);
-    expect(JSON.stringify(written.hooks.PreToolUse)).toContain('permiscope@latest');
+    expect(JSON.stringify(written.hooks.PreToolUse)).toContain('--no-install');
+    expect(JSON.stringify(written.hooks.PreToolUse)).not.toContain('@latest');
   });
 
   test('writes a valid config for every host', () => {

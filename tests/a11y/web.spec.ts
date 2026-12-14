@@ -39,7 +39,7 @@ test('quick start command buttons copy the install and demo commands', async ({
     .getByRole('button', { name: /Copy npm install command/i })
     .click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
-    'npm install permiscope@latest',
+    'npm install --save-dev --save-exact permiscope@latest',
   );
 
   await page
@@ -70,7 +70,7 @@ test('install tabs and copy buttons work with the keyboard', async ({ page, cont
 
   await quickstart.getByRole('button', { name: /Copy yarn install command/i }).click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toContain('yarn add permiscope@latest');
+  expect(copied).toContain('yarn add --dev --exact permiscope@latest');
 });
 
 test('sample approval shows both audit outcomes and can reset', async ({ page }) => {

@@ -22,7 +22,7 @@ const CLAUDE_CONFIG = {
           {
             type: 'command',
             command: 'npx',
-            args: ['-y', 'permiscope@latest', 'hook'],
+            args: ['--no-install', 'permiscope', 'hook'],
             timeout: 30,
           },
         ],
@@ -39,15 +39,15 @@ const CURSOR_CONFIG = {
         // No matcher: Cursor tests a matcher against the full command string, and
         // without one the hook fires for every shell command. A substring list
         // missed bash/sh/pwsh/bun/deno/go/cargo/perl/ruby entirely (#329).
-        command: 'npx -y permiscope@latest hook cursor',
+        command: 'npx --no-install permiscope hook cursor',
         timeout: 30,
         failClosed: true,
       },
     ],
-    beforeReadFile: [{ command: 'npx -y permiscope@latest hook cursor', failClosed: true }],
+    beforeReadFile: [{ command: 'npx --no-install permiscope hook cursor', failClosed: true }],
     preToolUse: [
       {
-        command: 'npx -y permiscope@latest hook cursor',
+        command: 'npx --no-install permiscope hook cursor',
         matcher: 'Shell|Read|Write|Edit|Delete|Grep|MCP:',
         failClosed: true,
       },
@@ -63,7 +63,7 @@ const CODEX_CONFIG = {
         hooks: [
           {
             type: 'command',
-            command: 'npx -y permiscope@latest hook codex',
+            command: 'npx --no-install permiscope hook codex',
             timeout: 30,
             statusMessage: 'Checking Permiscope policy',
           },
@@ -73,7 +73,7 @@ const CODEX_CONFIG = {
     PermissionRequest: [
       {
         matcher: 'Bash|apply_patch|Write|Edit',
-        hooks: [{ type: 'command', command: 'npx -y permiscope@latest hook codex' }],
+        hooks: [{ type: 'command', command: 'npx --no-install permiscope hook codex' }],
       },
     ],
   },
@@ -109,6 +109,38 @@ export function detectHost(root: string, explicit?: string): Host | null {
   if (explicit !== undefined) return isHost(explicit) ? explicit : null;
   const found = detectHosts(root);
   return found.length === 1 ? found[0] : null;
+}
+
+export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
+
+/** True when the project has the local permiscope package hooks will execute. */
+export function hasLocalPermiscope(root: string): boolean {
+  return fs.existsSync(path.join(root, 'node_modules', 'permiscope', 'package.json'));
+}
+
+/** Package manager detection by lockfile, defaulting to npm (ADR-0041). */
+export function detectPackageManager(root: string): PackageManager {
+  if (fs.existsSync(path.join(root, 'pnpm-lock.yaml'))) return 'pnpm';
+  if (fs.existsSync(path.join(root, 'yarn.lock'))) return 'yarn';
+  if (fs.existsSync(path.join(root, 'bun.lockb')) || fs.existsSync(path.join(root, 'bun.lock'))) {
+    return 'bun';
+  }
+  return 'npm';
+}
+
+/** Exact pinned dev-dependency install command for this workspace (ADR-0041). */
+export function localInstallCommand(root: string, host?: Host): string {
+  const packages = host === 'opencode' ? 'permiscope permiscope-opencode-plugin' : 'permiscope';
+  switch (detectPackageManager(root)) {
+    case 'pnpm':
+      return `pnpm add --save-dev --save-exact ${packages}`;
+    case 'yarn':
+      return `yarn add --dev --exact ${packages}`;
+    case 'bun':
+      return `bun add --dev --exact ${packages}`;
+    default:
+      return `npm install --save-dev --save-exact ${packages}`;
+  }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -158,12 +190,19 @@ export function planInit(root: string, host: Host): InitPlan {
     }
   }
   const merged = mergeConfig(parsed, config.config) as Record<string, unknown>;
-  const warning =
-    host === 'opencode' &&
-    !fs.existsSync(path.join(root, '.opencode', 'plugins', 'permiscope')) &&
-    !fs.existsSync(path.join(root, 'node_modules', 'permiscope-opencode-plugin'))
-      ? 'Install permiscope-opencode-plugin locally before starting OpenCode.'
-      : undefined;
+  let warning: string | undefined;
+  if (host === 'opencode') {
+    if (
+      !fs.existsSync(path.join(root, '.opencode', 'plugins', 'permiscope')) &&
+      !fs.existsSync(path.join(root, 'node_modules', 'permiscope-opencode-plugin'))
+    ) {
+      warning = 'Install permiscope-opencode-plugin locally before starting OpenCode.';
+    }
+  } else if (!hasLocalPermiscope(root)) {
+    // ADR-0041: generated hooks run the local copy only (--no-install), so a
+    // missing local install would fail closed at hook time. Say so up front.
+    warning = `Permiscope is not installed locally; install it pinned first: ${localInstallCommand(root, host)}`;
+  }
   return {
     host,
     file: filePath,
@@ -192,6 +231,19 @@ export interface UndoPlan {
 
 const PERMISCOPE_MARKERS = ['permiscope@latest', 'permiscope hook', 'permiscope-opencode-plugin'];
 
+/**
+ * A string belongs to a Permiscope hook entry when it names the package as a
+ * standalone token — pinned (`permiscope@2.2.3 hook …`), unversioned
+ * (`--no-install permiscope hook …`, Claude `args: ['permiscope']`), or the
+ * OpenCode plugin. A teammate's unrelated `my-permiscope-thing` does not match.
+ */
+function hasPermiscopeMarker(entry: string): boolean {
+  return (
+    PERMISCOPE_MARKERS.some((marker) => entry.includes(marker)) ||
+    /(^|[\s/"'])permiscope(@[\w.+-]+)?($|[\s/"'])/.test(entry)
+  );
+}
+
 function deepStringValues(value: unknown): string[] {
   if (typeof value === 'string') return [value];
   if (Array.isArray(value)) return value.flatMap(deepStringValues);
@@ -200,18 +252,25 @@ function deepStringValues(value: unknown): string[] {
 }
 
 function containsPermiscopeMarker(value: unknown): boolean {
-  return deepStringValues(value).some((entry) =>
-    PERMISCOPE_MARKERS.some((marker) => entry.includes(marker)),
-  );
+  return deepStringValues(value).some(hasPermiscopeMarker);
 }
 
-/** Every array element the templates would write, serialised for exact matching. */
+/**
+ * Every array element the templates would write, serialised for exact matching.
+ * Version tokens are normalized away (`permiscope@2.2.3` ≡ `permiscope`): the
+ * examples pin an exact version while templates stay unversioned, and both are
+ * the same reviewed local install for undo purposes (#340).
+ */
+function normalizeEntryJson(json: string): string {
+  return json.replace(/permiscope@[A-Za-z0-9.+-]+/g, 'permiscope');
+}
+
 function templateEntries(config: Record<string, unknown>): Set<string> {
   const entries = new Set<string>();
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) {
       for (const item of value) {
-        entries.add(JSON.stringify(item));
+        entries.add(normalizeEntryJson(JSON.stringify(item)));
         visit(item);
       }
     } else if (isObject(value)) {
@@ -224,9 +283,7 @@ function templateEntries(config: Record<string, unknown>): Set<string> {
 
 function markerLineNumber(raw: string, item: unknown): number {
   const lines = raw.split('\n');
-  const marker =
-    deepStringValues(item).find((entry) => PERMISCOPE_MARKERS.some((m) => entry.includes(m))) ??
-    'permiscope';
+  const marker = deepStringValues(item).find(hasPermiscopeMarker) ?? 'permiscope';
   const index = lines.findIndex((line) => line.includes(marker));
   return index >= 0 ? index + 1 : 1;
 }
@@ -261,7 +318,7 @@ export function planUndo(root: string, host: Host): UndoPlan {
       let changed = false;
       const next: unknown[] = [];
       for (const item of value) {
-        if (templates.has(JSON.stringify(item))) {
+        if (templates.has(normalizeEntryJson(JSON.stringify(item)))) {
           changed = true;
           removed.push(`${trail}: removed Permiscope entry`);
           continue;
@@ -440,6 +497,15 @@ export async function runInit(root: string, options: InitOptions): Promise<void>
       return;
     }
   }
+  // ADR-0041: generated hooks run `npx --no-install permiscope …` — they never
+  // download. Without a local package the hook would fail at agent-action time,
+  // so init fails closed here (after preview/confirmation) with the exact
+  // pinned install command. OpenCode keeps its warning-only plugin check above.
+  if (host !== 'opencode' && !hasLocalPermiscope(root)) {
+    throw new Error(
+      `Permiscope is not installed locally in ${root}; generated hooks run the local copy only and never download. Install it pinned first:\n  ${localInstallCommand(root, host)}\nThen rerun: permiscope init --host=${host} --yes`,
+    );
+  }
   applyInit(plan);
   writeLine(`Wrote ${plan.file}. Review the diff before committing.`);
   writeLine(`Verify with: permiscope doctor --host=${host}`);
@@ -601,11 +667,28 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
       try {
         const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as unknown;
         const text = JSON.stringify(parsed);
-        checks.push({
-          name: 'host config',
-          status: text.includes('permiscope') ? 'ok' : 'warn',
-          detail: `${config.file} parsed; ${text.includes('permiscope') ? 'Permiscope entry found' : 'no Permiscope entry'}`,
-        });
+        const hasEntry = text.includes('permiscope');
+        // ADR-0041: a generated entry must run the local pinned copy. `@latest`
+        // in the permission path and a missing local package both fail (#340).
+        if (hasEntry && host !== 'opencode' && text.includes('permiscope@latest')) {
+          checks.push({
+            name: 'host config',
+            status: 'fail',
+            detail: `${config.file} still uses permiscope@latest; hooks must run the local pinned copy — remove the old entry and rerun permiscope init --host=${host} --yes`,
+          });
+        } else if (hasEntry && host !== 'opencode' && !hasLocalPermiscope(root)) {
+          checks.push({
+            name: 'host config',
+            status: 'fail',
+            detail: `${config.file} parsed; Permiscope entry found but node_modules/permiscope is missing — install pinned: ${localInstallCommand(root, host)}`,
+          });
+        } else {
+          checks.push({
+            name: 'host config',
+            status: hasEntry ? 'ok' : 'warn',
+            detail: `${config.file} parsed; ${hasEntry ? 'Permiscope entry found' : 'no Permiscope entry'}`,
+          });
+        }
       } catch {
         checks.push({
           name: 'host config',

@@ -62,19 +62,19 @@ Copy this into Claude Code, Cursor, Codex or OpenCode. It installs the package, 
 writes the matching hook config, runs the demo, and leaves changes uncommitted:
 
 ```text
-Install permiscope@latest in this project. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/, .codex/, .opencode/ or opencode.json. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope@latest --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
+Install permiscope in this project as a pinned (exact) dev dependency — e.g. "npm install --save-dev --save-exact permiscope" or the equivalent for this project's package manager — so the hooks below run the local copy and never download code inside a tool call. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/, .codex/, .opencode/ or opencode.json. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
 
 Claude Code (.claude/settings.json):
-{"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Write|Edit|Read|WebFetch","hooks":[{"type":"command","command":"npx","args":["-y","permiscope@latest","hook"],"timeout":30}]}]}}
+{"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Write|Edit|Read|WebFetch","hooks":[{"type":"command","command":"npx","args":["--no-install","permiscope","hook"],"timeout":30}]}]}}
 
 Cursor (.cursor/hooks.json):
-{"version":1,"hooks":{"beforeShellExecution":[{"command":"npx -y permiscope@latest hook cursor","timeout":30,"failClosed":true}],"beforeReadFile":[{"command":"npx -y permiscope@latest hook cursor","failClosed":true}],"preToolUse":[{"command":"npx -y permiscope@latest hook cursor","matcher":"Shell|Read|Write|Edit|Delete|Grep|MCP:","failClosed":true}]}}
+{"version":1,"hooks":{"beforeShellExecution":[{"command":"npx --no-install permiscope hook cursor","timeout":30,"failClosed":true}],"beforeReadFile":[{"command":"npx --no-install permiscope hook cursor","failClosed":true}],"preToolUse":[{"command":"npx --no-install permiscope hook cursor","matcher":"Shell|Read|Write|Edit|Delete|Grep|MCP:","failClosed":true}]}}
 
 Codex (.codex/hooks.json):
-{"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx -y permiscope@latest hook codex"}]}]}}
+{"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx --no-install permiscope hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx --no-install permiscope hook codex"}]}]}}
 
 OpenCode (permiscope-opencode-plugin + opencode.json):
-Install permiscope@latest and permiscope-opencode-plugin@latest in this project. The plugin is a separate npm package and imports only the public permiscope API, so no repository checkout is needed. If the plugin is not published yet, build it with "npm run build:opencode" from a Permiscope checkout and copy plugins/opencode into .opencode/plugins/permiscope. Then write this opencode.json:
+Install permiscope and permiscope-opencode-plugin in this project as pinned (exact) dev dependencies — e.g. "npm install --save-dev --save-exact permiscope permiscope-opencode-plugin". The plugin is a separate npm package and imports only the public permiscope API, so no repository checkout is needed. If the plugin is not published yet, build it with "npm run build:opencode" from a Permiscope checkout and copy plugins/opencode into .opencode/plugins/permiscope. Then write this opencode.json:
 {"plugins":[{"package":"permiscope-opencode-plugin","options":{"approvalMode":"deny"}}]}
 See https://github.com/shubhusion/Permiscope/blob/main/docs/hooks.md#opencode for details.
 ```
