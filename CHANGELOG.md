@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Export `createHookPolicy`, `protectedRoots`, `isProtectedPath` and `PROTECTED_RELATIVE_PATHS` for host integrations that build their own hook entry point.
 - Add `permiscope report`: a redacted, shareable summary of hook decisions (terminal line, self-contained HTML via `--out`, or `--json`), verified over the whole log and exiting `2` when the chain does not verify (ADR-0043).
 - `permiscope doctor` now shows whether the hooks have ever governed anything, deriving counts from the local decision log; `doctor --json` and the redacted `doctor --report` include them (ADR-0044).
+- Add `permiscope init --undo`: removes only the entries `init` wrote (exact match), keeps teammates' hooks, and refuses — naming the line — when a Permiscope entry was edited by hand (ADR-0046). Publish the host coverage matrix in `docs/hook-coverage.md`, with unverified claims marked unverified.
 
 - Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.
 

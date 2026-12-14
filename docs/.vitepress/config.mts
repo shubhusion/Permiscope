@@ -96,6 +96,7 @@ export default defineConfig({
         items: [
           { text: 'Audit logging', link: '/audit-logging' },
           { text: 'Hook decision records', link: '/hook-decisions' },
+          { text: 'Host coverage matrix', link: '/hook-coverage' },
           { text: 'Dashboard', link: '/dashboard' },
           { text: 'Hosting', link: '/hosting' },
           { text: 'Concurrency model', link: '/concurrency-model' },

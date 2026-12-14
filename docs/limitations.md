@@ -74,7 +74,7 @@ redacted by default; `?raw=1` exposes them to administrators.
 
 | Limitation | Notes |
 |---|---|
-| Coverage is per host event, not universal | See the host coverage table in [hooks](./hooks.md#host-coverage-what-reaches-the-hook-and-how-it-was-verified). Tools a host never hands to hooks cannot be governed |
+| Coverage is per host event, not universal | See the [host coverage matrix](./hook-coverage.md). Tools a host never hands to hooks cannot be governed |
 | Cursor `ask` is not enforced on `preToolUse` | Approval decisions become denials there; use a dedicated `before*` hook for `ask` |
 | Cursor configs generated before #329 keep the old shell matcher | The generated `curl\|wget\|rm\|…` matcher misses `bash -c`, `pwsh`, `bun`, `deno` and other interpreters. Delete the `matcher` line from `.cursor/hooks.json` (or regenerate the file); `init` merges and never removes existing keys |
 | Adapters are tested with recorded payloads, not live host sessions in CI | OpenCode additionally has a manual live smoke test; treat other hosts' live behaviour as verified by docs, not by CI |
