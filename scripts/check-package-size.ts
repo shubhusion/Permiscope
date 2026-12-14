@@ -4,8 +4,9 @@ import * as path from 'path';
 const root = path.resolve(__dirname, '..');
 // Budgets guard against accidental inclusions (web builds, stray artifacts);
 // the byte budget was reviewed in #343 after report/doctor/undo features grew
-// dist legitimately (~501 KB unpacked). Revisit when contents change shape.
-const MAX_UNPACKED_BYTES = 525_000;
+// dist legitimately (~501 KB unpacked), and again after the audit-remediation
+// stack landed (~538 KB). Revisit when contents change shape.
+const MAX_UNPACKED_BYTES = 550_000;
 const MAX_FILES = 500;
 const FORBIDDEN_PREFIXES = ['dist/web/', 'dist/web-live/'];
 
