@@ -146,7 +146,7 @@ show the preview and leave files untouched.
    matchers, and the [host-specific instructions](./hooks.md). For OpenCode, check that
    `permiscope-opencode-plugin` is installed locally. Doctor's `hooks` check derives counts
    from the local decision log — `41 actions governed since 2026-12-01 · 3 blocked ·
-   2 approvals`, or `none yet` when no hook has fired (ADR-0044). `doctor --json` prints
+   2 approval requests`, or `none yet` when no hook has fired (ADR-0044). `doctor --json` prints
    the same counts as structured data.
 3. **Policy fails to load.** Run `permiscope policy validate`. Expect a valid policy
    message, then re-run the original action. Correct the reported file or override.

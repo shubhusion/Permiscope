@@ -241,7 +241,7 @@ show the preview and leave files untouched.
    matchers, and the [host-specific instructions](./hooks.md). For OpenCode, check that
    `permiscope-opencode-plugin` is installed locally. Doctor's `hooks` check derives counts
    from the local decision log — `41 actions governed since 2026-12-01 · 3 blocked ·
-   2 approvals`, or `none yet` when no hook has fired (ADR-0044). `doctor --json` prints
+   2 approval requests`, or `none yet` when no hook has fired (ADR-0044). `doctor --json` prints
    the same counts as structured data.
 3. **Policy fails to load.** Run `permiscope policy validate`. Expect a valid policy
    message, then re-run the original action. Correct the reported file or override.
@@ -1874,7 +1874,7 @@ permiscope report --json             # one JSON document on stdout
 ```
 
 ```text
-184 actions · 3 blocked · 2 approvals · chain verified ✓
+184 actions · 3 blocked · 2 approval requests · chain verified ✓
 ```
 
 `report` is read-only over the same log directory (honouring
@@ -1907,6 +1907,10 @@ directory rather than deleting individual files.
   A user can remove the hook or bypass it entirely.
 - Decision records are local files. They are not a centralized or multi-host audit service.
 - A record proves a decision, not the tool's resulting side effects.
+
+The JSON field `approvals` in report and doctor counts decisions marked
+`REQUIRE_APPROVAL`. A host may prompt, defer or deny. This counter alone
+cannot establish human authorization or execution.
 
 ---
 

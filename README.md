@@ -40,7 +40,7 @@ about — and verify the chain behind it — with one command:
 
 ```bash
 npx permiscope@latest report --since 7d --out report.html
-# 184 actions · 3 blocked · 2 approvals · chain verified ✓
+# 184 actions · 3 blocked · 2 approval requests · chain verified ✓
 ```
 
 The HTML is self-contained and redacted by default (`run_command (git)`, never the logged
