@@ -7,7 +7,7 @@ version and resolves the project's installed CLI in the Claude Code hook.
 From your copy:
 
 ```bash
-npm install
+npm ci
 npm run demo
 npm run smoke
 mkdir -p .permiscope
