@@ -59,6 +59,8 @@ export const defaultPolicy: Policy = {
         '^npm .*--pre',
         '^npm .*--work',
         '^npm .* -w ',
+        '^npm .* -w=',
+        '^npm .* -w$',
         '^npm .*--script-s',
         '^npm .*--reg',
         '^npm .*--user',

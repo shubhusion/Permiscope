@@ -3304,6 +3304,7 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0044](./0044-doctor-hook-activity.md) | Doctor derives hook activity from the decision log | Accepted |
 | [0045](./0045-cursor-shell-matcher.md) | Cursor shell hook drops its command matcher | Accepted |
 | [0046](./0046-init-undo-exact-match.md) | `init --undo` removes only byte-identical entries | Accepted |
+| [0047](./0047-engine-decisions-fail-closed.md) | Engine decisions fail closed (`SHADOW_BLOCK`, unknown decisions rejected) | Accepted |
 
 ---
 
