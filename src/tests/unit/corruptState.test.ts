@@ -140,6 +140,21 @@ describe('corrupt audit state (#338)', () => {
     }
   });
 
+  test('doctor reads the CLI version independently of the project', () => {
+    const root = tempRoot();
+    try {
+      fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '99.88.77' }));
+      const cli = JSON.parse(
+        fs.readFileSync(path.resolve(__dirname, '../../../package.json'), 'utf8'),
+      );
+      expect(runDoctor(root, null).find((c) => c.name === 'package')?.detail).toBe(
+        'Permiscope ' + cli.version,
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test('doctor survives a corrupt package.json as a failed check', () => {
     const root = tempRoot();
     try {
