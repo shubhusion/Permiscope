@@ -29,12 +29,15 @@ async function checkSlowReader(): Promise<void> {
       PERMISCOPE_AUDIT_SECRET: auditSecret,
     };
     const recorder = createHookDecisionRecorder({ env })!;
-    for (let i = 0; i < 500; i++) {
+    // Exceed socket buffers even when Node uses a socket pair for child stdout.
+    const expected = Array.from({ length: 1200 }, (_, i) => 'ROW_' + i + '_' + 'X'.repeat(720));
+    for (const reasonCode of expected) {
       const result = await recorder.record({
         host: 'codex',
         verdict: 'ask',
         effect: 'none',
         reason: 'fixture',
+        reasonCode,
       });
       if (!result.ok) throw new Error(result.error);
     }
@@ -57,16 +60,26 @@ async function checkSlowReader(): Promise<void> {
         child.on('error', reject);
         child.on('close', resolve);
       });
+      // Let the writer encounter backpressure before draining the pipe.
+      await delay(600);
       let json = '';
       for await (const chunk of child.stdout.setEncoding('utf8')) {
         json += chunk;
-        await delay(100);
+        await delay(15);
       }
+      const code = await done;
+      check(Buffer.byteLength(json) > 1024 * 1024, 'received a full-size JSON report');
+      const report = JSON.parse(json) as {
+        entries: Array<{ reasonCode: string }>;
+        chainValid: boolean;
+      };
       check(
-        (await done) === status &&
-          JSON.parse(json).entries.length === 500 &&
+        code === status &&
+          report.chainValid === (status === 0) &&
+          report.entries.length === expected.length &&
+          report.entries.every((row, index) => row.reasonCode === expected[index]) &&
           Boolean(errors) === (status === 2),
-        'slow consumer receives all 500 decisions with status ' + status,
+        'slow consumer receives every decision in order with status ' + status,
       );
     }
   } finally {
