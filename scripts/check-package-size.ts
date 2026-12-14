@@ -43,6 +43,13 @@ const pack = output[0];
 if (!pack) fail('npm pack returned no package');
 
 const files = pack.files ?? [];
+const largest = [...files].sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, 5);
+console.log(
+  'Largest packed files (bytes)',
+  largest.map((file) => [file.path, file.size]),
+);
+if (pack.unpackedSize !== undefined)
+  console.log('Unpacked budget remaining (bytes)', MAX_UNPACKED_BYTES - pack.unpackedSize);
 const forbidden = files.filter((file) =>
   FORBIDDEN_PREFIXES.some((prefix) => file.path.startsWith(prefix)),
 );
