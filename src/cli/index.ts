@@ -7,6 +7,7 @@ import { resolvePolicy } from '../policy/loadPolicy';
 import { createHookPolicy } from '../defaults/hookPolicy';
 import { Policy } from '../core/types';
 import { reportHint } from './hints';
+import { buildReport, parseSince, renderHtml, renderTextSummary } from './report';
 import { enabled, flush, record, recordError } from '../telemetry';
 
 /**
@@ -269,6 +270,71 @@ async function main() {
     return;
   }
 
+  if (args[0] === 'report') {
+    let since: Date | undefined;
+    let out: string | undefined;
+    const json = args.includes('--json');
+    const raw = args.includes('--raw');
+    const flagValue = (name: string): string | undefined => {
+      const inline = args.find((arg) => arg.startsWith(`${name}=`));
+      if (inline) return inline.slice(name.length + 1);
+      const index = args.indexOf(name);
+      return index >= 0 ? args[index + 1] : undefined;
+    };
+    const unknown = args
+      .slice(1)
+      .find(
+        (arg, index, all) =>
+          arg.startsWith('-') &&
+          !['--json', '--raw', '--since', '--out'].includes(arg) &&
+          !all[index - 1]?.startsWith('--') &&
+          !arg.startsWith('--since=') &&
+          !arg.startsWith('--out='),
+      );
+    const sinceRaw = flagValue('--since');
+    out = flagValue('--out');
+    try {
+      if (unknown) throw new Error(`Unknown report option: ${unknown}`);
+      if (sinceRaw !== undefined && (sinceRaw === '' || sinceRaw.startsWith('-'))) {
+        throw new Error('Invalid --since value "": use e.g. 24h, 7d, 30d or an ISO date');
+      }
+      if (sinceRaw !== undefined) since = parseSince(sinceRaw);
+    } catch (error: any) {
+      console.error(`❌ ${error.message}`);
+      console.error(
+        'Usage: permiscope report [--since 24h|7d|30d|ISO-date] [--out report.html] [--json] [--raw]',
+      );
+      process.exit(2);
+      return;
+    }
+    if (raw) {
+      console.error(
+        'warning: --raw includes logged command text and paths; review before sharing.',
+      );
+    }
+    const report = buildReport({ since, raw });
+    if (!report.chainValid) {
+      for (const error of report.chainErrors.slice(0, 10)) console.error(`  - ${error}`);
+    }
+    if (json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else if (out) {
+      const target = path.resolve(out);
+      try {
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, renderHtml(report));
+      } catch (error: any) {
+        console.error(`❌ Could not write report: ${error.message}`);
+        process.exit(2);
+        return;
+      }
+      console.log(`${renderTextSummary(report)} · wrote ${out}`);
+    } else {
+      console.log(renderTextSummary(report));
+    }
+    process.exit(report.chainValid ? 0 : 2);
+  }
+
   if (args[0] === 'eval') {
     const { runEval } = await import('../eval/runner');
     const result = await runEval(args[1]);
@@ -434,6 +500,9 @@ async function main() {
     console.log('         permiscope policy show | policy validate');
     console.log('         permiscope verify [audit.log|segment-dir|manifest.json]');
     console.log('         permiscope audit show [hook-log-dir] [--limit N] [--json]');
+    console.log(
+      '         permiscope report [--since 24h|7d|30d|ISO] [--out report.html] [--json] [--raw]',
+    );
     console.log('         permiscope audit migrate [audit.log] [segment-dir]');
     console.log('         permiscope audit recover [segment-dir|manifest.json]');
     console.log('         permiscope serve  (needs PERMISCOPE_SIDECAR_TOKEN)');

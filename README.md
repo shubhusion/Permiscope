@@ -35,6 +35,18 @@ The demo shows an allowed command and a policy block. It requires Node.js 24+ an
 To try human approval and verify the resulting audit records, use the
 [approval-to-evidence starter](./docs/approval-starter.md).
 
+After a coding agent has run under a hook, summarise what it was allowed, blocked and asked
+about — and verify the chain behind it — with one command:
+
+```bash
+npx permiscope@latest report --since 7d --out report.html
+# 184 actions · 3 blocked · 2 approvals · chain verified ✓
+```
+
+The HTML is self-contained and redacted by default (`run_command (git)`, never the logged
+command text), so it can be attached to a PR or incident review. See
+[Hook decision records](./docs/hook-decisions.md#report-a-shareable-summary).
+
 ## Choose your integration
 
 | Your setup | Start here |
