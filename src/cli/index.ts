@@ -55,9 +55,8 @@ const OBSERVATIONAL_HOOK_EVENTS = new Set([
 
 type HookTarget = 'claude' | 'cursor' | 'codex';
 
-/** An invalid policy file must produce a host-shaped deny, never an implicit allow. */
-function policyDenyOutput(host: HookTarget, raw: string, message: string): unknown | null {
-  const reason = `Permiscope blocked: POLICY_FILE_INVALID: ${message}`;
+/** A host-shaped deny for the given reason, or null for observational events. */
+function hostDenyOutput(host: HookTarget, raw: string, reason: string): unknown | null {
   let event = 'PreToolUse';
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -88,6 +87,36 @@ function policyDenyOutput(host: HookTarget, raw: string, message: string): unkno
       permissionDecisionReason: reason,
     },
   };
+}
+
+/** An invalid policy file must produce a host-shaped deny, never an implicit allow. */
+function policyDenyOutput(host: HookTarget, raw: string, message: string): unknown | null {
+  return hostDenyOutput(host, raw, `Permiscope blocked: POLICY_FILE_INVALID: ${message}`);
+}
+
+/**
+ * Run a host hook adapter fail-closed (#337): an unexpected throw must produce
+ * a host-shaped deny (or a non-zero exit for observational events), never
+ * no-output-plus-exit-0, which hosts may treat as an implicit allow.
+ */
+async function dispatchHook(
+  host: HookTarget,
+  raw: string,
+  run: () => Promise<unknown>,
+): Promise<void> {
+  try {
+    const output = await run();
+    if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
+  } catch (error: any) {
+    const message = String(error?.message ?? error).slice(0, 300);
+    console.error(`❌ Hook error: ${message}`);
+    const output = hostDenyOutput(host, raw, `Permiscope blocked: HOOK_ERROR: ${message}`);
+    if (output) {
+      process.stdout.write(`${JSON.stringify(output)}\n`);
+    } else {
+      process.exitCode = 1;
+    }
+  }
 }
 
 function readHookPolicy(host: HookTarget, raw: string): Policy | null {
@@ -169,9 +198,10 @@ async function main() {
     const raw = fs.readFileSync(0, 'utf-8');
     const policy = readHookPolicy('cursor', raw);
     if (!policy) return;
-    const { runCursorHook } = await import('../hooks/cursor');
-    const output = await runCursorHook(raw, policy);
-    if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
+    await dispatchHook('cursor', raw, async () => {
+      const { runCursorHook } = await import('../hooks/cursor');
+      return runCursorHook(raw, policy);
+    });
     return;
   }
 
@@ -179,9 +209,10 @@ async function main() {
     const raw = fs.readFileSync(0, 'utf-8');
     const policy = readHookPolicy('codex', raw);
     if (!policy) return;
-    const { runCodexHook } = await import('../hooks/codex');
-    const output = await runCodexHook(raw, policy);
-    if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
+    await dispatchHook('codex', raw, async () => {
+      const { runCodexHook } = await import('../hooks/codex');
+      return runCodexHook(raw, policy);
+    });
     return;
   }
 
@@ -195,9 +226,10 @@ async function main() {
     const raw = fs.readFileSync(0, 'utf-8');
     const policy = readHookPolicy('claude', raw);
     if (!policy) return;
-    const { runHook } = await import('../hooks/claude');
-    const output = await runHook(raw, policy);
-    if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
+    await dispatchHook('claude', raw, async () => {
+      const { runHook } = await import('../hooks/claude');
+      return runHook(raw, policy);
+    });
     return;
   }
 
@@ -577,5 +609,8 @@ async function main() {
 }
 
 if (require.main === module) {
-  main().catch(console.error);
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }

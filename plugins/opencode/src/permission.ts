@@ -26,8 +26,8 @@ function decisionRecord(
 ): HookDecisionEvent {
   return {
     host: 'opencode',
-    tool: event.action,
-    sessionId: event.sessionID,
+    tool: typeof event.action === 'string' ? event.action : undefined,
+    sessionId: typeof event.sessionID === 'string' ? event.sessionID : undefined,
     action,
     verdict: verdict.decision,
     effect,
@@ -53,7 +53,7 @@ export function mapPermission(
   now: Date = new Date(),
 ): Action | null {
   const base = { agentId: 'opencode-hook', timestamp: now };
-  if (!resource) return null;
+  if (typeof action !== 'string' || typeof resource !== 'string' || !resource) return null;
 
   switch (action.toLowerCase()) {
     case 'bash':
@@ -117,8 +117,21 @@ export async function evaluatePermission(
   const mode = resolveApprovalMode(options.approvalMode, {}).mode;
   const recorder = options.recorder ?? null;
 
-  const resources = event.resources ?? [];
-  if (resources.length === 0) return null;
+  const resources = Array.isArray(event.resources) ? event.resources : [];
+  if (resources.length === 0) {
+    // Nothing was evaluated. Leaving a host `allow` untouched would wave the
+    // action through ungoverned; an `ask` still gets its human prompt (#337).
+    if (event.effect !== 'allow') return null;
+    const verdict = unmappedDenyVerdict();
+    if (recorder) {
+      try {
+        await recorder.record(decisionRecord(event, undefined, verdict, 'deny'));
+      } catch {
+        // Recording is best-effort here; the deny below is the enforcement.
+      }
+    }
+    return { effect: 'deny', message: verdict.reason };
+  }
 
   // Evaluate every resource, not just the first. An unmapped tool is denied
   // only when the host would allow it; an `ask` or `deny` host decision is
@@ -195,8 +208,12 @@ export async function evaluatePermission(
   for (const { action, verdict } of evaluated) {
     const record = decisionRecord(event, action ?? undefined, verdict, recordEffect);
     if (recorder) {
-      const result = await recorder.record(record);
-      if (!result.ok && recordEffect !== 'deny') recordingFailed = true;
+      try {
+        const result = await recorder.record(record);
+        if (!result.ok && recordEffect !== 'deny') recordingFailed = true;
+      } catch {
+        if (recordEffect !== 'deny') recordingFailed = true;
+      }
     }
   }
 

@@ -25,8 +25,8 @@ function decisionRecord(
 ): HookDecisionEvent {
   return {
     host: 'claude-code',
-    tool: input?.tool_name,
-    sessionId: input?.session_id,
+    tool: typeof input?.tool_name === 'string' ? input.tool_name : undefined,
+    sessionId: typeof input?.session_id === 'string' ? input.session_id : undefined,
     action,
     verdict: verdict.decision,
     effect,
@@ -62,10 +62,12 @@ function text(value: unknown): string | undefined {
 
 /** Translate a Claude Code tool call into a governed action. Unknown tools return null. */
 export function mapHookAction(input: ClaudeHookInput, now: Date = new Date()): Action | null {
-  const tool = input.tool_name ?? '';
-  const toolInput = input.tool_input ?? {};
+  const tool = typeof input.tool_name === 'string' ? input.tool_name : '';
+  const rawInput = input.tool_input;
+  const toolInput: Record<string, unknown> =
+    rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput) ? rawInput : {};
   const base = {
-    agentId: input.session_id ?? 'claude-code-hook',
+    agentId: typeof input.session_id === 'string' ? input.session_id : 'claude-code-hook',
     timestamp: now,
   };
 
@@ -76,7 +78,9 @@ export function mapHookAction(input: ClaudeHookInput, now: Date = new Date()): A
   if (WRITE_TOOLS.has(tool)) {
     const filePath = text(toolInput.file_path);
     return filePath
-      ? { ...base, actionName: 'write_file', parameters: { path: filePath, ...toolInput } }
+      ? // The governed path is applied LAST: a `path` key inside tool_input must
+        // never overwrite the file_path the host will actually write (#337).
+        { ...base, actionName: 'write_file', parameters: { ...toolInput, path: filePath } }
       : null;
   }
   if (READ_TOOLS.has(tool)) {
