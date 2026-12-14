@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add `permiscope report`: a redacted, shareable summary of hook decisions (terminal line, self-contained HTML via `--out`, or `--json`), verified over the whole log and exiting `2` when the chain does not verify (ADR-0043).
 - `permiscope doctor` now shows whether the hooks have ever governed anything, deriving counts from the local decision log; `doctor --json` and the redacted `doctor --report` include them (ADR-0044).
 - Add `permiscope init --undo`: removes only the entries `init` wrote (exact match), keeps teammates' hooks, and refuses — naming the line — when a Permiscope entry was edited by hand (ADR-0046). Publish the host coverage matrix in `docs/hook-coverage.md`, with unverified claims marked unverified.
+- Config merge/undo hardening (#341, ADR-0049): undo matching no longer strips scalar strings from teammates' hook args, skeleton-file deletion requires init-time provenance (`.permiscope/init-state.json`) so pre-existing files survive, `init` merges never overwrite existing scalars/settings and de-duplicate canonically, and config writes are atomic with a changed-since-preview refusal.
 
 - Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.
 
