@@ -1,4 +1,4 @@
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -91,6 +91,43 @@ createAgent()
   fs.writeFileSync(path.join(temp, 'quick-start.js'), quickStart);
   const output = runNode(['quick-start.js'], temp);
   check(output.includes('quick-start ok'), 'README quick-start governs a real action');
+  const env = {
+    ...process.env,
+    PERMISCOPE_AUDIT_SECRET: 'temporary-package-test',
+    PERMISCOPE_HOOK_LOG_DIR: path.join(temp, 'empty logs'),
+  };
+  function invoke(args: string[], expected = 0) {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd: temp,
+      env,
+      encoding: 'utf8',
+    });
+    check(
+      result.status === expected,
+      'CLI ' +
+        args.join(' ') +
+        ' exits ' +
+        expected +
+        ' ' +
+        (result.status !== expected ? result.stderr : ''),
+    );
+    if (expected === 0) check(!result.stderr, 'clean stderr');
+    else check(Boolean(result.stderr) && !result.stdout, 'failure diagnostics on stderr only');
+    return result.stdout;
+  }
+  const host = ['--host=claude', '--yes'];
+  invoke(['init', ...host]);
+  const config = path.join(temp, '.claude', 'settings.json');
+  check(fs.existsSync(config), 'created Claude configuration');
+  const doctor = JSON.parse(invoke(['doctor', '--host=claude', '--json']));
+  check(doctor.hooks.total === 0 && Array.isArray(doctor.checks), 'doctor JSON');
+  check(JSON.parse(invoke(['report', '--json'])).total === 0, 'report JSON');
+  const html = path.join(temp, 'export folder', 'activity report.html');
+  invoke(['report', '--out', html]);
+  check(fs.readFileSync(html, 'utf8').includes('</html>'), 'complete HTML report');
+  invoke(['report', '--out', path.join(html, 'invalid.html')], 2);
+  invoke(['init', '--undo', ...host]);
+  check(!fs.existsSync(config), 'removed generated configuration');
 
   console.log('PACKAGE SMOKE PASSED');
 } finally {
