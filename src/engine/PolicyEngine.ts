@@ -11,6 +11,13 @@ import { normalizeCommandName, parseCommand } from './commandPolicy';
 import { isPathWithin } from './pathGuard';
 import { isProtectedPath } from '../defaults/protectedPaths';
 
+const VALID_DECISIONS = new Set<PermissionDecision>([
+  'ALLOW',
+  'BLOCK',
+  'REQUIRE_APPROVAL',
+  'SHADOW_BLOCK',
+]);
+
 export class PolicyEngine {
   private policy: Policy;
   private patternCache = new Map<string, RegExp | null>();
@@ -20,7 +27,14 @@ export class PolicyEngine {
     this.policy = policy;
     // Fail closed at construction time. A skipped block rule is worse than a
     // policy that refuses to start, because the author believes it is active.
+    // An unknown decision (typo, wrong case, JS caller) must never reach the
+    // evaluator, where it would fall through to ALLOW (#336).
     for (const scope of policy.scopes) {
+      if (!VALID_DECISIONS.has(scope.decision)) {
+        throw new Error(
+          `Invalid decision "${String(scope.decision)}" in scope "${scope.actionName}": expected one of ${[...VALID_DECISIONS].join(', ')}`,
+        );
+      }
       for (const pattern of scope.blockedCommandPatterns ?? []) {
         this.compilePattern(pattern);
       }
@@ -99,6 +113,27 @@ export class PolicyEngine {
           reasonCode: reasonCode ?? 'SCOPE_BLOCK',
           matchedScope: scope.actionName,
           remediation: 'Change the action parameters or update the policy scope.',
+        };
+      }
+      if (scopeDecision === 'SHADOW_BLOCK') {
+        // Staged-rollout scope: report the block without executing. Must never
+        // fall through to ALLOW (#336).
+        return {
+          decision: 'SHADOW_BLOCK',
+          reasonCode: 'SHADOW_BLOCK',
+          matchedScope: scope.actionName,
+          remediation:
+            'Shadow scope: this action would be blocked. Update the policy to enforce or remove the scope.',
+        };
+      }
+      if (scopeDecision !== 'ALLOW' && scopeDecision !== 'REQUIRE_APPROVAL') {
+        // Unreachable after constructor validation unless the policy object was
+        // mutated; fail closed rather than falling through to ALLOW.
+        return {
+          decision: 'BLOCK',
+          reasonCode: 'INVALID_DECISION',
+          matchedScope: scope.actionName,
+          remediation: `Unknown decision "${String(scopeDecision)}"; fix the policy scope.`,
         };
       }
       if (scopeDecision === 'REQUIRE_APPROVAL') finalDecision = 'REQUIRE_APPROVAL';
@@ -197,7 +232,9 @@ export class PolicyEngine {
 
   private matchesBlockedPattern(argv: string[], blockedPatterns: string[] | undefined): boolean {
     if (!blockedPatterns) return false; // No restrictions
-    const normalized = argv.join(' ');
+    // Normalize argv[0] exactly like the allowlist does, so `git.exe …` and
+    // `/usr/bin/git …` cannot slip past anchored `^git …` patterns (#336).
+    const normalized = [normalizeCommandName(argv[0] ?? ''), ...argv.slice(1)].join(' ');
     for (const pattern of blockedPatterns) {
       if (this.getPattern(pattern).test(normalized)) return true;
     }

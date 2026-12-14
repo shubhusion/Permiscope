@@ -7,13 +7,40 @@ const SHELLS = new Set(['sh', 'bash', 'dash', 'zsh', 'cmd', 'cmd.exe', 'powershe
 // case-insensitive, so `-Command` and `-COMMAND` are both covered.
 const SHELL_COMMAND_FLAGS = new Set([
   '-c',
+  '-e',
+  '-ec',
+  '-enc',
+  '-encodedcommand',
+  '-command',
+  '-f',
+  '-file',
+  '-s',
   '/c',
   '/k',
   '/r',
+  '//c',
   '--command',
-  '-command',
-  '-encodedcommand',
+  '-encoded',
 ]);
+
+const INTERPRETERS = new Set(['python', 'python3', 'node', 'deno', 'bun', 'perl', 'ruby', 'php']);
+
+function isShellCommandFlag(arg: string): boolean {
+  const lower = arg.toLowerCase();
+  if (SHELL_COMMAND_FLAGS.has(lower)) return true;
+  // Bundled POSIX short flags: -lc, -xc, -ec, -cl, …
+  if (/^-[a-z]{2,3}$/i.test(arg) && /[cesf]/i.test(arg)) return true;
+  // PowerShell parameter prefixes are accepted by the host itself (-enc, -comm, …).
+  if (/^-(enc|encodedcommand|command|file)/i.test(arg)) return true;
+  return false;
+}
+
+function isInterpreterCodeFlag(arg: string): boolean {
+  const lower = arg.toLowerCase();
+  if (lower === '-c' || lower === '-e' || lower === '-r' || lower === '--eval') return true;
+  // Bundled forms such as perl -pe / ruby -e variants.
+  return /^-[cp]*e$/i.test(arg);
+}
 
 function basename(value: string): string {
   const parts = value.split(/[\\/]/);
@@ -46,6 +73,12 @@ export function parseCommand(command: string): CommandParseResult {
   if (command.includes('$') || command.includes('`')) {
     return { ok: false, reason: 'shell substitution is not allowed' };
   }
+  // shell-quote parses newlines as plain whitespace, flattening a multi-line
+  // command into one argv. Hook hosts execute the ORIGINAL string in a real
+  // shell, where newline separates commands the policy never saw (#336).
+  if (/[\n\r\0\u2028\u2029]/.test(command)) {
+    return { ok: false, reason: 'multi-line commands are not allowed' };
+  }
 
   let tokens: unknown[];
   try {
@@ -69,11 +102,12 @@ export function parseCommand(command: string): CommandParseResult {
     return { ok: false, reason: 'empty command' };
   }
 
-  if (
-    SHELLS.has(normalizeCommandName(argv[0])) &&
-    argv.slice(1).some((arg) => SHELL_COMMAND_FLAGS.has(arg.toLowerCase()))
-  ) {
+  const executable = normalizeCommandName(argv[0]);
+  if (SHELLS.has(executable) && argv.slice(1).some((arg) => isShellCommandFlag(arg))) {
     return { ok: false, reason: 'nested shells are not allowed' };
+  }
+  if (INTERPRETERS.has(executable) && argv.slice(1).some((arg) => isInterpreterCodeFlag(arg))) {
+    return { ok: false, reason: 'interpreter code execution is not allowed' };
   }
 
   return { ok: true, argv };
