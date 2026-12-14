@@ -41,7 +41,7 @@ Until 2.2.3 is published, run this from a checkout after `npm ci` and `npm run b
 
 ```bash
 node dist/cli/index.js report --since 7d --out report.html
-# 184 actions · 3 blocked · 2 approvals · chain verified ✓
+# 184 actions · 3 blocked · 2 approval requests · chain verified ✓
 ```
 
 The HTML is self-contained and redacted by default (`run_command (git)`, never the logged
