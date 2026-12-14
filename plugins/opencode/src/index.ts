@@ -1,4 +1,4 @@
-import { createHookDecisionRecorder, resolvePolicy } from 'permiscope';
+import { createHookDecisionRecorder, createHookPolicy, resolvePolicy } from 'permiscope';
 import type { Policy } from 'permiscope';
 import { resolveApprovalMode } from './approval';
 import { evaluatePermission, PermissionEvent } from './permission';
@@ -37,6 +37,7 @@ const plugin = {
         policyFile: typeof optionFile === 'string' ? optionFile : undefined,
         cwd: directory,
         baseDir: directory,
+        basePolicy: createHookPolicy(directory),
       }).policy;
     } catch (error) {
       policyError = error instanceof Error ? error.message : String(error);

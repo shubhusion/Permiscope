@@ -49,6 +49,12 @@ export type {
   AuditVerificationReport,
 } from './logging/AuditLogger';
 export { defaultPolicy } from './defaults/defaultPolicy';
+export { createHookPolicy } from './defaults/hookPolicy';
+export {
+  PROTECTED_RELATIVE_PATHS,
+  protectedRoots,
+  isProtectedPath,
+} from './defaults/protectedPaths';
 export { definePolicy, PolicyBuilder, ScopeBuilder } from './policy/builder';
 export { loadPolicyFile, mergePolicy, resolvePolicy, PolicyFileError } from './policy/loadPolicy';
 export type {

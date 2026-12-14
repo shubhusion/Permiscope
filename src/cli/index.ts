@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import { createAgent } from '../index';
 import { AuditLogger } from '../logging/AuditLogger';
 import { resolvePolicy } from '../policy/loadPolicy';
+import { createHookPolicy } from '../defaults/hookPolicy';
 import { Policy } from '../core/types';
 import { reportHint } from './hints';
 import { enabled, flush, record, recordError } from '../telemetry';
@@ -90,7 +91,7 @@ function policyDenyOutput(host: HookTarget, raw: string, message: string): unkno
 
 function readHookPolicy(host: HookTarget, raw: string): Policy | null {
   try {
-    return resolvePolicy().policy;
+    return resolvePolicy({ basePolicy: createHookPolicy() }).policy;
   } catch (error: any) {
     const output = policyDenyOutput(host, raw, error.message);
     if (output) process.stdout.write(`${JSON.stringify(output)}\n`);

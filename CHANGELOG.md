@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Host hooks now govern a coding agent's normal work. `Write`/`Edit` inside the workspace is allowed instead of denied by the library default, `WebFetch` asks for approval instead of being denied by a missing scope, and sensitive files ask (ADR-0042).
+- Writes to `.permiscope/`, `.claude/`, `.cursor/`, `.codex/`, `.opencode/` and `opencode.json` are refused for every governed action, so an agent cannot rewrite its own policy, audit log or hook configuration. The new policy-level `protectedPaths` is enforced before scope matching and cannot be removed by a declarative policy file.
 - Block gateway execution when the audit logger reports that the required INTENT write failed.
 - Return an actionable 503 from the dashboard when the built console is missing, instead of serving the unauthenticated legacy fallback page.
 - Align the declarative policy JSON schema with the fields the loader actually accepts, and add schema regression tests (#302).
@@ -28,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Report audit-chain integrity and signature coverage separately in the CLI and dashboard.
 - Add opt-in typed execution and evidence results to the TypeScript adapter.
+- Export `createHookPolicy`, `protectedRoots`, `isProtectedPath` and `PROTECTED_RELATIVE_PATHS` for host integrations that build their own hook entry point.
 
 - Dashboard liveness and bounded storage readiness probes for the dashboard and sidecar.
 

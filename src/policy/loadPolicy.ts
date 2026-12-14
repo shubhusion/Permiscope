@@ -259,7 +259,7 @@ export function mergePolicy(
     );
   }
 
-  return { policy: { scopes }, warnings };
+  return { policy: { ...base, scopes }, warnings };
 }
 
 /** Load and validate a declarative policy file, merged with the built-in default. */

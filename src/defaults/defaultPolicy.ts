@@ -1,5 +1,6 @@
 import { Policy } from '../core/types';
 import * as os from 'os';
+import { isSensitivePath } from './sensitivePaths';
 
 const TEMP_DIR = os.tmpdir();
 const WORKSPACE = process.cwd();
@@ -14,18 +15,7 @@ export const defaultPolicy: Policy = {
       actionName: 'read_file',
       decision: 'REQUIRE_APPROVAL',
       allowedPaths: READ_ROOTS,
-      when: (action) => {
-        const p = (action.parameters.path || '').toLowerCase();
-        // Return true for sensitive files that need approval
-        return (
-          p.includes('.env') ||
-          p.includes('id_rsa') ||
-          p.includes('shadow') ||
-          p.includes('passwd') ||
-          p.includes('.pem') ||
-          p.includes('.key')
-        );
-      },
+      when: (action) => isSensitivePath(action.parameters.path),
     },
 
     // 2. Command Safety

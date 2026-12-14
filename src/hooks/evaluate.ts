@@ -1,5 +1,5 @@
 import { Action, Policy } from '../core/types';
-import { defaultPolicy } from '../defaults/defaultPolicy';
+import { createHookPolicy } from '../defaults/hookPolicy';
 import { PolicyEngine } from '../engine/PolicyEngine';
 
 export type HookVerdictDecision = 'allow' | 'deny' | 'ask';
@@ -38,7 +38,7 @@ export function unmappedDenyVerdict(): HookVerdict {
  */
 export async function evaluateHookAction(
   action: Action,
-  policy: Policy = defaultPolicy,
+  policy: Policy = createHookPolicy(),
 ): Promise<HookVerdict> {
   try {
     const result = await new PolicyEngine(policy).evaluateDetailed(action);

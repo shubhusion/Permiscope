@@ -51,3 +51,5 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0038](./0038-searchable-documentation-site.md) | Searchable documentation site on GitHub Pages | Accepted |
 | [0039](./0039-light-first-web-identity.md) | Light-first web identity and decision-led landing page | Accepted |
 | [0040](./0040-pilot-evidence-gate.md) | Pilot evidence gates infrastructure expansion | Accepted |
+| [0041](./0041-project-local-pinned-hooks.md) | Project-local, pinned hook commands | Accepted |
+| [0042](./0042-host-hook-default-policy.md) | Host hooks get their own default policy | Accepted |
