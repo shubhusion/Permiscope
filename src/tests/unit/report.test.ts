@@ -235,8 +235,10 @@ describe('buildReportFromDir', () => {
     expect(report.chainValid).toBe(true);
     expect(report.byReasonCode.GUARDRAIL_PROTECTED_PATH).toBe(1);
     expect(renderTextSummary(report)).toBe(
-      '3 actions · 1 blocked · 1 approvals · chain verified ✓',
+      '3 actions · 1 blocked · 1 approval request · chain verified ✓',
     );
+    expect(renderHtml(report)).toContain('1 approval request<');
+    expect(renderTextSummary({ ...report, approvals: 2 })).toContain('2 approval requests');
     expect(JSON.stringify(report)).not.toContain(SECRET);
     expect(renderHtml(report)).not.toContain(SECRET);
     expect(renderHtml(report)).not.toContain('http');

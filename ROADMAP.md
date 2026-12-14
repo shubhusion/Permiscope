@@ -41,11 +41,14 @@ one. This sequencing is recorded in
 - [#287](https://github.com/shubhusion/Permiscope/issues/287) Record the pilot evidence
   and decide which infrastructure, if any, the results justify.
 
-### Fixes surfaced by validation
+### OpenCode validation follow-up
 
-- [#318](https://github.com/shubhusion/Permiscope/issues/318) Evaluate all resources in
-  OpenCode compound permission events; the #286 repeat showed that a compound shell command
-  can execute a denied subcommand.
+[The implementation](https://github.com/shubhusion/Permiscope/commit/1f0d5e8)
+for [#318](https://github.com/shubhusion/Permiscope/issues/318) now evaluates
+all resources in compound events and includes regression tests. The #286
+report preserves the earlier observation. Repeat the live comparison on a
+recorded host and plugin version under [#358](https://github.com/shubhusion/Permiscope/issues/358)
+before claiming live confirmation.
 
 ### Release and trial operations
 

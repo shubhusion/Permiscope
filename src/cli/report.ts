@@ -420,7 +420,7 @@ export function renderTextSummary(report: ReportData): string {
       : `No hook decisions since ${report.since}.`;
   }
   const chain = report.chainValid ? 'chain verified ✓' : 'chain INVALID ✗';
-  return `${report.total} actions · ${report.blocked} blocked · ${report.approvals} approvals · ${chain}`;
+  return `${report.total} actions · ${report.blocked} blocked · ${report.approvals} approval request${report.approvals === 1 ? '' : 's'} · ${chain}`;
 }
 
 /** Self-contained HTML: inline styles only, no scripts, no external requests. */
@@ -476,7 +476,7 @@ code{font-family:ui-monospace,monospace}
 <h1>Permiscope report</h1>
 ${rawBanner}${invalidBanner}<p>${escapeHtml(renderTextSummary(report))}</p>
 <p>Generated <time>${escapeHtml(report.generatedAt)}</time> · since ${escapeHtml(report.since)} · log <code>${escapeHtml(report.logDir)}</code></p>
-<p>${chainLine} · signatures: ${verified} verified, ${unsigned} unsigned, ${missingKey} missing key, ${invalid} invalid · ${report.allowed} allowed · ${report.blocked} blocked · ${report.approvals} approvals</p>
+<p>${chainLine} · signatures: ${verified} verified, ${unsigned} unsigned, ${missingKey} missing key, ${invalid} invalid · ${report.allowed} allowed · ${report.blocked} blocked · ${report.approvals} approval request${report.approvals === 1 ? '' : 's'}</p>
 <h2>By host</h2>
 <ul>${hosts || '<li>none</li>'}</ul>
 <h2>Decisions</h2>
