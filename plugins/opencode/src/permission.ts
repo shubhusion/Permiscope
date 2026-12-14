@@ -1,4 +1,4 @@
-import { defaultPolicy, evaluateHookAction, unmappedDenyVerdict } from 'permiscope';
+import { createHookPolicy, evaluateHookAction, unmappedDenyVerdict } from 'permiscope';
 import type {
   Action,
   HookEffect,
@@ -108,7 +108,7 @@ export function mapPermission(
  */
 export async function evaluatePermission(
   event: PermissionEvent,
-  policy: Policy = defaultPolicy,
+  policy: Policy = createHookPolicy(),
   now: Date = new Date(),
   options: PermissionOptions = {},
 ): Promise<PermissionVerdict | null> {

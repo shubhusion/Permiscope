@@ -9,6 +9,7 @@ import safeRegex from 'safe-regex';
 import { isRegexSafe } from './regexSafety';
 import { normalizeCommandName, parseCommand } from './commandPolicy';
 import { isPathWithin } from './pathGuard';
+import { isProtectedPath } from '../defaults/protectedPaths';
 
 export class PolicyEngine {
   private policy: Policy;
@@ -35,6 +36,21 @@ export class PolicyEngine {
 
   /** Same decision as evaluate(), plus why it was made and how to proceed. */
   async evaluateDetailed(action: Action): Promise<DecisionExplanation> {
+    // A hard invariant, checked before any scope. An agent that can rewrite the
+    // policy, audit log or hook config that governs it has left the gate, so no
+    // ALLOW scope and no declarative file may re-enable these writes.
+    if (
+      action.actionName === 'write_file' &&
+      isProtectedPath(action.parameters.path, this.policy.protectedPaths)
+    ) {
+      return {
+        decision: 'BLOCK',
+        reasonCode: 'GUARDRAIL_PROTECTED_PATH',
+        remediation:
+          'Permiscope and host configuration paths are not writable by a governed action. Change the policy or host config outside the agent.',
+      };
+    }
+
     const matchingScopes = this.findMatchingScopes(action);
 
     if (matchingScopes.length === 0) {

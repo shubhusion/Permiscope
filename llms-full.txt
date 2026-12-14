@@ -578,6 +578,8 @@ redacted by default; `?raw=1` exposes them to administrators.
 | Wildcards | Suffix wildcards such as `mcp:*` work; other names match exactly |
 | No inheritance | Each scope is independent |
 | Grouping | Use `roles` or a `when` predicate for conditions |
+| Protected paths are a fixed list | `protectedPaths` covers the governor paths Permiscope knows. A host that stores its configuration elsewhere needs a code change, not a policy change |
+| Two defaults | Library callers get `defaultPolicy` (writes in temp/logs only); host hooks get `createHookPolicy` (writes in the workspace). See [ADR-0042](./adr/0042-host-hook-default-policy.md) |
 
 ## Dashboard and Sidecar
 
@@ -1022,6 +1024,28 @@ No scopes match → BLOCK (default deny)
 - Residual risk: a swap of the already-canonical path after resolution, or a hostile
   filesystem that lies about `realpath`, is outside the library's control. Use OS-level
   isolation for adversarial environments.
+
+### Protected paths
+
+A policy may also carry top-level `protectedPaths`: absolute paths a governed action must
+never write, whatever a scope allows.
+
+```typescript
+{
+  protectedPaths: ['/repo/.permiscope', '/repo/.claude'],
+  scopes: [{ actionName: 'write_file', decision: 'ALLOW', allowedPaths: ['/repo'] }]
+}
+```
+
+- The engine checks them before any scope, so an `ALLOW` scope and a declarative policy file
+  cannot re-enable the write. The decision reason is `GUARDRAIL_PROTECTED_PATH`.
+- `createHookPolicy()` sets them for `.permiscope`, `.claude`, `.cursor`, `.codex`,
+  `.opencode` and `opencode.json`, so a coding agent cannot rewrite the policy, audit log or
+  hook configuration that governs it. The library default leaves the field unset.
+- Writes are refused; reads are not. Inspecting the configuration is not a privilege
+  escalation.
+- The check resolves the nearest existing ancestor, so a path that does not exist yet (a new
+  file in a protected directory) and a symlinked parent are both handled.
 
 ### Command Allowlist
 
@@ -1686,6 +1710,10 @@ By default, evaluated hook decisions write a
 
 ## Limitations
 
+- Hooks run the **host hook policy**, not the library default. It allows writes inside the
+  workspace (the normal work of a coding agent), asks for sensitive files and network calls,
+  and refuses writes to `.permiscope/`, `.claude/`, `.cursor/`, `.codex/`, `.opencode/` and
+  `opencode.json` (ADR-0042). `run_command` keeps the same allowlist as the library default.
 - Hooks write decision records, not execution results. Use the `ExecutionGateway`, sidecar or
   MCP wrapper when you need signed INTENT/RESULT evidence for the execution itself.
 - `ask` requires a human; it does not create a cached approval.
@@ -3214,6 +3242,8 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0038](./0038-searchable-documentation-site.md) | Searchable documentation site on GitHub Pages | Accepted |
 | [0039](./0039-light-first-web-identity.md) | Light-first web identity and decision-led landing page | Accepted |
 | [0040](./0040-pilot-evidence-gate.md) | Pilot evidence gates infrastructure expansion | Accepted |
+| [0041](./0041-project-local-pinned-hooks.md) | Project-local, pinned hook commands | Accepted |
+| [0042](./0042-host-hook-default-policy.md) | Host hooks get their own default policy | Accepted |
 
 ---
 

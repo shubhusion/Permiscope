@@ -67,6 +67,28 @@ No scopes match → BLOCK (default deny)
   filesystem that lies about `realpath`, is outside the library's control. Use OS-level
   isolation for adversarial environments.
 
+### Protected paths
+
+A policy may also carry top-level `protectedPaths`: absolute paths a governed action must
+never write, whatever a scope allows.
+
+```typescript
+{
+  protectedPaths: ['/repo/.permiscope', '/repo/.claude'],
+  scopes: [{ actionName: 'write_file', decision: 'ALLOW', allowedPaths: ['/repo'] }]
+}
+```
+
+- The engine checks them before any scope, so an `ALLOW` scope and a declarative policy file
+  cannot re-enable the write. The decision reason is `GUARDRAIL_PROTECTED_PATH`.
+- `createHookPolicy()` sets them for `.permiscope`, `.claude`, `.cursor`, `.codex`,
+  `.opencode` and `opencode.json`, so a coding agent cannot rewrite the policy, audit log or
+  hook configuration that governs it. The library default leaves the field unset.
+- Writes are refused; reads are not. Inspecting the configuration is not a privilege
+  escalation.
+- The check resolves the nearest existing ancestor, so a path that does not exist yet (a new
+  file in a protected directory) and a symlinked parent are both handled.
+
 ### Command Allowlist
 
 ```typescript

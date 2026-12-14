@@ -1,5 +1,5 @@
 import { Action, HookEffect, Policy } from '../core/types';
-import { defaultPolicy } from '../defaults/defaultPolicy';
+import { createHookPolicy } from '../defaults/hookPolicy';
 import {
   createHookDecisionRecorder,
   finalizeHookDecision,
@@ -127,7 +127,7 @@ function output(permission: CursorHookOutput['permission'], reason: string): Cur
  */
 export async function runCursorHook(
   raw: string,
-  policy: Policy = defaultPolicy,
+  policy: Policy = createHookPolicy(),
   now: Date = new Date(),
   options: HookAdapterOptions = {},
 ): Promise<CursorHookOutput | null> {

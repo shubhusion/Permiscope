@@ -48,6 +48,11 @@ export interface PermissionScope {
 
 export interface Policy {
   scopes: PermissionScope[];
+  /**
+   * Absolute paths a governed action must never write, whatever a scope allows.
+   * Enforced before scope matching so no declarative file can remove it.
+   */
+  protectedPaths?: string[];
 }
 
 export interface DecisionExplanation {
