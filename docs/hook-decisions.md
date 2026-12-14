@@ -95,7 +95,7 @@ permiscope report --json             # one JSON document on stdout
 ```
 
 ```text
-184 actions · 3 blocked · 2 approvals · chain verified ✓
+184 actions · 3 blocked · 2 approval requests · chain verified ✓
 ```
 
 `report` is read-only over the same log directory (honouring
@@ -128,3 +128,7 @@ directory rather than deleting individual files.
   A user can remove the hook or bypass it entirely.
 - Decision records are local files. They are not a centralized or multi-host audit service.
 - A record proves a decision, not the tool's resulting side effects.
+
+The JSON field `approvals` in report and doctor counts decisions marked
+`REQUIRE_APPROVAL`. A host may prompt, defer or deny. This counter alone
+cannot establish human authorization or execution.

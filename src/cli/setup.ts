@@ -698,7 +698,7 @@ export function formatHookActivity(activity: HookActivity): string {
     return 'none yet — add a host config with permiscope init';
   }
   const since = activity.firstSeenAt ? activity.firstSeenAt.slice(0, 10) : 'unknown date';
-  const base = `${activity.total} actions governed since ${since} · ${activity.blocked} blocked · ${activity.approvals} approvals`;
+  const base = `${activity.total} actions governed since ${since} · ${activity.blocked} blocked · ${activity.approvals} approval request${activity.approvals === 1 ? '' : 's'}`;
   return activity.chainValid === false ? `${base} · chain INVALID — run permiscope verify` : base;
 }
 
