@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import stringify from 'fast-json-stable-stringify';
 import { loadPolicyFile } from '../policy/loadPolicy';
 import { createHookPolicy } from '../defaults/hookPolicy';
 import { AuditLogger } from '../logging/AuditLogger';
@@ -147,13 +148,22 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Merge by appending unique array items; never remove existing configuration. */
+/**
+ * Merge by appending unique array items; never remove or overwrite existing
+ * configuration (#341): scalars and type-mismatched subtrees from the user's
+ * file always win over template values, and de-duplication uses stable
+ * stringification so key-reordered duplicates are not installed twice.
+ */
 export function mergeConfig(existing: unknown, incoming: unknown): unknown {
   if (Array.isArray(existing) && Array.isArray(incoming)) {
     const merged = [...existing];
+    const seen = new Set(merged.map((entry) => stringify(entry)));
     for (const item of incoming) {
-      if (!merged.some((entry) => JSON.stringify(entry) === JSON.stringify(item)))
+      const key = stringify(item);
+      if (!seen.has(key)) {
+        seen.add(key);
         merged.push(item);
+      }
     }
     return merged;
   }
@@ -164,15 +174,75 @@ export function mergeConfig(existing: unknown, incoming: unknown): unknown {
     }
     return merged;
   }
-  return incoming === undefined ? existing : incoming;
+  return existing;
 }
 
 export interface InitPlan {
   host: Host;
+  root: string;
   file: string;
   before: string;
   after: string;
+  /** True when the config file did not exist at plan time (undo may delete it). */
+  createdFile: boolean;
   warning?: string;
+}
+
+/** Provenance record written by applyInit so undo knows whether init created the file (#341). */
+interface InitStateRecord {
+  created: boolean;
+  host: string;
+}
+
+function initStatePath(root: string): string {
+  return path.join(root, '.permiscope', 'init-state.json');
+}
+
+function readInitState(root: string): Record<string, InitStateRecord> {
+  try {
+    const parsed: unknown = JSON.parse(fs.readFileSync(initStatePath(root), 'utf-8'));
+    if (!isObject(parsed)) return {};
+    const records = (parsed as { records?: unknown }).records;
+    return isObject(records) ? (records as Record<string, InitStateRecord>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeInitState(root: string, records: Record<string, InitStateRecord>): void {
+  const target = initStatePath(root);
+  if (Object.keys(records).length === 0) {
+    fs.rmSync(target, { force: true });
+    return;
+  }
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  writeFileAtomic(target, `${JSON.stringify({ version: 1, records }, null, 2)}\n`);
+}
+
+/** Atomic replace via a sibling temp file + rename (shared-config safety, #341). */
+function writeFileAtomic(file: string, content: string): void {
+  const temporary = `${file}.permiscope-tmp-${process.pid}`;
+  try {
+    fs.writeFileSync(temporary, content, 'utf-8');
+    fs.renameSync(temporary, file);
+  } catch (error) {
+    try {
+      fs.rmSync(temporary, { force: true });
+    } catch {
+      // Best-effort cleanup; the original error is the useful one.
+    }
+    throw error;
+  }
+}
+
+/** Refuse to apply a stale plan over edits made after the preview (#341). */
+function assertPlanCurrent(file: string, before: string): void {
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+  if (current.trim() !== before.trim()) {
+    throw new Error(
+      `Config changed since the preview (${file}); rerun init/undo so the new content is reviewed.`,
+    );
+  }
 }
 
 export function planInit(root: string, host: Host): InitPlan {
@@ -205,20 +275,32 @@ export function planInit(root: string, host: Host): InitPlan {
   }
   return {
     host,
+    root,
     file: filePath,
     before: existing,
     after: `${JSON.stringify(merged, null, 2)}\n`,
+    createdFile: !fs.existsSync(filePath),
     warning,
   };
 }
 
 export function applyInit(plan: InitPlan): void {
+  assertPlanCurrent(plan.file, plan.before);
   fs.mkdirSync(path.dirname(plan.file), { recursive: true });
-  fs.writeFileSync(plan.file, plan.after, 'utf-8');
+  writeFileAtomic(plan.file, plan.after);
+  try {
+    const records = readInitState(plan.root);
+    records[plan.file] = { created: plan.createdFile, host: plan.host };
+    writeInitState(plan.root, records);
+  } catch {
+    // Provenance is best-effort: without it, undo conservatively keeps a
+    // skeleton file instead of deleting it.
+  }
 }
 
 export interface UndoPlan {
   host: Host;
+  root: string;
   file: string;
   before: string;
   /** File content after undo; `null` removes the file (init created it). */
@@ -227,6 +309,8 @@ export interface UndoPlan {
   removed: string[];
   /** Descriptions of entries left behind, e.g. a teammate's own hooks. */
   kept: string[];
+  /** True only when init-state provenance says init created the file (#341). */
+  createdByInit?: boolean;
 }
 
 const PERMISCOPE_MARKERS = ['permiscope@latest', 'permiscope hook', 'permiscope-opencode-plugin'];
@@ -265,12 +349,19 @@ function normalizeEntryJson(json: string): string {
   return json.replace(/permiscope@[A-Za-z0-9.+-]+/g, 'permiscope');
 }
 
+/**
+ * Every object array element the templates would write, serialised for exact
+ * matching. Version tokens are normalized away (`permiscope@2.2.3` ≡
+ * `permiscope`, #340), and scalar elements are deliberately excluded (#341):
+ * the template's bare strings (`"-y"`, `"hook"`) must never act as match keys
+ * against a teammate's unrelated hook arguments.
+ */
 function templateEntries(config: Record<string, unknown>): Set<string> {
   const entries = new Set<string>();
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) {
       for (const item of value) {
-        entries.add(normalizeEntryJson(JSON.stringify(item)));
+        if (isObject(item)) entries.add(normalizeEntryJson(JSON.stringify(item)));
         visit(item);
       }
     } else if (isObject(value)) {
@@ -297,7 +388,7 @@ export function planUndo(root: string, host: Host): UndoPlan {
   const config = HOST_CONFIGS[host];
   const filePath = path.join(root, config.file);
   if (!fs.existsSync(filePath)) {
-    return { host, file: filePath, before: '', after: null, removed: [], kept: [] };
+    return { host, root, file: filePath, before: '', after: null, removed: [], kept: [] };
   }
   const raw = fs.readFileSync(filePath, 'utf-8');
   let parsed: unknown;
@@ -382,16 +473,34 @@ export function planUndo(root: string, host: Host): UndoPlan {
     return node;
   };
   const onlySkeleton = JSON.stringify(result) === JSON.stringify(skeleton(config.config));
-  const after = !changed ? raw : onlySkeleton ? null : `${JSON.stringify(result, null, 2)}\n`;
-  return { host, file: filePath, before: raw, after, removed, kept };
+  // Deleting a skeleton-only file is allowed only with init-time provenance
+  // (#341): a pre-existing {"version":1} file must survive undo.
+  const createdByInit = readInitState(root)[filePath]?.created === true;
+  const after = !changed
+    ? raw
+    : onlySkeleton && createdByInit
+      ? null
+      : `${JSON.stringify(result, null, 2)}\n`;
+  return { host, root, file: filePath, before: raw, after, removed, kept, createdByInit };
 }
 
 export function applyUndo(plan: UndoPlan): void {
+  if (plan.before !== '') assertPlanCurrent(plan.file, plan.before);
   if (plan.after === null) {
     if (plan.before !== '') fs.rmSync(plan.file, { force: true });
-    return;
+  } else if (plan.before !== '') {
+    writeFileAtomic(plan.file, plan.after);
   }
-  fs.writeFileSync(plan.file, plan.after, 'utf-8');
+  try {
+    const records = readInitState(plan.root);
+    if (plan.file in records) {
+      delete records[plan.file];
+      writeInitState(plan.root, records);
+    }
+  } catch {
+    // Provenance cleanup is best-effort; a stale record only makes a future
+    // skeleton deletion conservative (records are re-read at plan time).
+  }
 }
 
 export async function runInitUndo(
