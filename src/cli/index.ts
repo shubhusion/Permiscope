@@ -245,8 +245,9 @@ async function main() {
         return;
       }
       if (args[0] === 'doctor' && args.includes('--json')) {
-        const checks = runDoctor(process.cwd(), host);
-        console.log(JSON.stringify({ checks, hooks: readHookActivity(process.cwd()) }, null, 2));
+        const hooks = readHookActivity(process.cwd());
+        const checks = runDoctor(process.cwd(), host, hooks);
+        console.log(JSON.stringify({ checks, hooks }, null, 2));
         if (checks.some((check) => check.status === 'fail')) process.exit(1);
         return;
       }
