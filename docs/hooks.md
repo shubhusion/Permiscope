@@ -42,7 +42,7 @@ Add a `PreToolUse` hook to `.claude/settings.json`:
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|Write|Edit|Read|WebFetch",
+        "matcher": "Bash|PowerShell|Write|Edit|Read|NotebookEdit|NotebookRead|Glob|Grep|WebFetch",
         "hooks": [
           {
             "type": "command",
@@ -99,6 +99,9 @@ fail open:
     ],
     "beforeReadFile": [
       { "command": "npx --no-install permiscope hook cursor", "failClosed": true }
+    ],
+    "beforeMCPExecution": [
+      { "command": "npx -y permiscope hook cursor", "failClosed": true }
     ],
     "preToolUse": [
       {

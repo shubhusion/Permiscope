@@ -65,10 +65,10 @@ writes the matching hook config, runs the demo, and leaves changes uncommitted:
 Install permiscope in this project as a pinned (exact) dev dependency — e.g. "npm install --save-dev --save-exact permiscope" or the equivalent for this project's package manager — so the hooks below run the local copy and never download code inside a tool call. Detect which coding agent host this workspace uses by checking for .claude/, .cursor/, .codex/, .opencode/ or opencode.json. Write the matching config below into that host's config file. If the file exists, merge the Permiscope entry and keep every other hook. Do not commit anything. Then run "npx permiscope --demo" and summarize the allowed and blocked actions. Ask before changing files outside the host config directory or package.json.
 
 Claude Code (.claude/settings.json):
-{"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Write|Edit|Read|WebFetch","hooks":[{"type":"command","command":"npx","args":["--no-install","permiscope","hook"],"timeout":30}]}]}}
+{"hooks":{"PreToolUse":[{"matcher":"Bash|PowerShell|Write|Edit|Read|NotebookEdit|NotebookRead|Glob|Grep|WebFetch","hooks":[{"type":"command","command":"npx","args":["--no-install","permiscope","hook"],"timeout":30}]}]}}
 
 Cursor (.cursor/hooks.json):
-{"version":1,"hooks":{"beforeShellExecution":[{"command":"npx --no-install permiscope hook cursor","timeout":30,"failClosed":true}],"beforeReadFile":[{"command":"npx --no-install permiscope hook cursor","failClosed":true}],"preToolUse":[{"command":"npx --no-install permiscope hook cursor","matcher":"Shell|Read|Write|Edit|Delete|Grep|MCP:","failClosed":true}]}}
+{"version":1,"hooks":{"beforeShellExecution":[{"command":"npx --no-install permiscope hook cursor","timeout":30,"failClosed":true}],"beforeReadFile":[{"command":"npx --no-install permiscope hook cursor","failClosed":true}],"beforeMCPExecution":[{"command":"npx --no-install permiscope hook cursor","failClosed":true}],"preToolUse":[{"command":"npx --no-install permiscope hook cursor","matcher":"Shell|Read|Write|Edit|Delete|Grep|MCP:","failClosed":true}]}}
 
 Codex (.codex/hooks.json):
 {"hooks":{"PreToolUse":[{"matcher":"Bash|apply_patch|Write|Edit|mcp__.*","hooks":[{"type":"command","command":"npx --no-install permiscope hook codex","timeout":30,"statusMessage":"Checking Permiscope policy"}]}],"PermissionRequest":[{"matcher":"Bash|apply_patch|Write|Edit","hooks":[{"type":"command","command":"npx --no-install permiscope hook codex"}]}]}}

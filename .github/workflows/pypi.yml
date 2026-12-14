@@ -27,6 +27,8 @@ jobs:
           VERSION=$(python -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
           test "$NAME" = "permiscope" || { echo "Package name $NAME != permiscope"; exit 1; }
           test "$TAG" = "$VERSION" || { echo "Tag $TAG != SDK version $VERSION"; exit 1; }
+      - name: Python SDK tests gate
+        run: python -m unittest discover -s python -p 'test_*.py'
       - name: Install build dependencies
         run: pip install --upgrade pip build twine
       - name: Build package

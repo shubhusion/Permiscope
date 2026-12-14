@@ -76,7 +76,8 @@ export function mapHookAction(input: ClaudeHookInput, now: Date = new Date()): A
     return command ? { ...base, actionName: 'run_command', parameters: { command } } : null;
   }
   if (WRITE_TOOLS.has(tool)) {
-    const filePath = text(toolInput.file_path);
+    // NotebookEdit carries notebook_path, not file_path (#343).
+    const filePath = text(toolInput.file_path) ?? text(toolInput.notebook_path);
     return filePath
       ? // The governed path is applied LAST: a `path` key inside tool_input must
         // never overwrite the file_path the host will actually write (#337).
@@ -84,7 +85,8 @@ export function mapHookAction(input: ClaudeHookInput, now: Date = new Date()): A
       : null;
   }
   if (READ_TOOLS.has(tool)) {
-    const filePath = text(toolInput.file_path) ?? text(toolInput.path);
+    const filePath =
+      text(toolInput.file_path) ?? text(toolInput.path) ?? text(toolInput.notebook_path);
     return filePath ? { ...base, actionName: 'read_file', parameters: { path: filePath } } : null;
   }
   if (tool === 'WebFetch') {

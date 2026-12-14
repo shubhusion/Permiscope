@@ -20,9 +20,10 @@ module.exports = {
     '!src/**/*.test.ts',
     '!src/tests/**',
     '!src/dashboard/**',
-    // CLI and package barrel are exercised via smoke tests, not unit tests.
+    // CLI entry (index.ts) is exercised via smoke/e2e tests, not unit tests;
+    // report/setup are unit-tested and stay in the coverage gate (#343).
     '!src/index.ts',
-    '!src/cli/**',
+    '!src/cli/index.ts',
   ],
   coverageReporters: ['text-summary'],
   coverageThreshold: {

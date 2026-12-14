@@ -45,6 +45,30 @@ describe('current-release example pins', () => {
     }
   });
 
+  test('release manifests and lockfile agree with the root version', () => {
+    const plugin = JSON.parse(
+      fs.readFileSync(path.join(root, 'plugins/opencode/package.json'), 'utf-8'),
+    ) as { version: string };
+    expect(plugin.version).toBe(version);
+
+    const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf-8')) as {
+      version: string;
+      packages: Record<string, { version?: string }>;
+    };
+    expect(lock.version).toBe(version);
+    expect(lock.packages['']?.version).toBe(version);
+
+    const pyproject = fs.readFileSync(path.join(root, 'python/pyproject.toml'), 'utf-8');
+    expect(pyproject).toContain(`version = "${version}"`);
+  });
+
+  test('integrations example pins the root major-minor as a caret range', () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(root, 'examples/integrations/package.json'), 'utf-8'),
+    ) as { dependencies?: Record<string, string> };
+    expect(manifest.dependencies?.permiscope).toBe(`^${version}`);
+  });
+
   test('examples do not describe shipped features as unreleased', () => {
     const readme = fs.readFileSync(path.join(root, 'examples/README.md'), 'utf-8');
     expect(readme).not.toContain('v2.2.0 (unreleased)');

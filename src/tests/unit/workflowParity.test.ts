@@ -28,15 +28,20 @@ describe('verification workflow parity', () => {
       'typecheck:tests',
       'lint',
       'format:check',
+      'build:web',
       'test',
       'eval',
       'redteam',
-      'build:web',
       'docs:site',
       'check:package',
+      'check:package-size',
     ]) {
       expect(manifest.scripts.verify).toContain(`npm run ${gate}`);
     }
+    // build:web must precede test so web_assets runs against the current
+    // bundle instead of skipping (clean CI) or reading stale dist (local).
+    const verify = manifest.scripts.verify;
+    expect(verify.indexOf('npm run build:web')).toBeLessThan(verify.indexOf('npm run test'));
   });
 
   test('publishers run the release preflight before publishing', () => {

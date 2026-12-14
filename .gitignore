@@ -62,3 +62,7 @@ build/
 
 # VitePress local caches
 docs/.vitepress/cache/
+
+# Local scratch output (recorded test runs are not source artifacts)
+/test-output*.txt
+/files.txt
