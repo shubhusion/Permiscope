@@ -684,7 +684,7 @@ export function readHookActivity(root: string, env?: NodeJS.ProcessEnv): HookAct
 
 export function formatHookActivity(activity: HookActivity): string {
   if (activity.unreadable) {
-    return 'hook log unreadable — run `permiscope verify .permiscope/logs/hooks`';
+    return 'hook log unreadable — check PERMISCOPE_HOOK_LOG_DIR (default .permiscope/logs/hooks) and run `permiscope verify <log-directory>`';
   }
   if (activity.total === 0) {
     return 'none yet — add a host config with permiscope init';

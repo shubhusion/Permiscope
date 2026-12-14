@@ -268,6 +268,13 @@ describe('buildReportFromDir', () => {
     });
     expect(report.total).toBe(0);
     expect(report.chainValid).toBe(true);
-    expect(renderTextSummary(report)).toMatch(/nothing governed/);
+    expect(renderTextSummary(report)).toMatch(/No hook history/);
+    expect(renderTextSummary({ ...report, noHistory: false })).toContain('No hook decisions since');
+    const invalid = { ...report, chainValid: false };
+    for (const output of [renderTextSummary(invalid), renderHtml(invalid)]) {
+      expect(output).toContain('Activity unavailable');
+      expect(output).toContain('INVALID');
+      expect(output).not.toMatch(/No hook decisions|nothing governed|0 allowed/);
+    }
   });
 });

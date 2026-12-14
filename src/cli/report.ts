@@ -39,6 +39,8 @@ export interface ReportData {
   approvals: number;
   byHost: Record<string, number>;
   byReasonCode: Record<string, number>;
+  /** No history has been recorded in this directory yet. */
+  noHistory?: boolean;
   chainValid: boolean;
   chainErrors: string[];
   signatures: { verified: number; unsigned: number; missingKey: number; invalid: number };
@@ -395,6 +397,7 @@ export function buildReportFromDir(logDir: string, options: ReportOptions = {}):
     approvals,
     byHost,
     byReasonCode,
+    noHistory: state === 'empty' || undefined,
     chainValid: verification.valid,
     chainErrors: verification.errors,
     signatures: verification.signatures,
@@ -411,8 +414,10 @@ export function buildReport(options: ReportOptions = {}): ReportData {
 
 export function renderTextSummary(report: ReportData): string {
   if (report.total === 0) {
-    const base = `No hook decisions since ${report.since} — nothing governed yet.`;
-    return report.chainValid ? base : `${base} Chain INVALID ✗`;
+    if (!report.chainValid) return 'Activity unavailable. Chain INVALID ✗';
+    return report.noHistory
+      ? 'No hook history recorded yet.'
+      : `No hook decisions since ${report.since}.`;
   }
   const chain = report.chainValid ? 'chain verified ✓' : 'chain INVALID ✗';
   return `${report.total} actions · ${report.blocked} blocked · ${report.approvals} approvals · ${chain}`;
@@ -444,6 +449,13 @@ export function renderHtml(report: ReportData): string {
   const invalidBanner = report.chainValid
     ? ''
     : `<p><strong>Chain verification failed.</strong></p><ul>${errors}</ul>\n`;
+  if (!report.chainValid && report.total === 0) {
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Permiscope report</title></head>
+<body><h1>Permiscope report</h1><p>${escapeHtml(renderTextSummary(report))}</p>
+<p>Generated <time>${escapeHtml(report.generatedAt)}</time></p>
+${invalidBanner}</body></html>`;
+  }
   const emptyRow = report.entries.length
     ? rows
     : '<tr><td colspan="5">No hook decisions in this window.</td></tr>';
