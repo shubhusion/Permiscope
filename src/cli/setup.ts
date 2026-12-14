@@ -35,8 +35,10 @@ const CURSOR_CONFIG = {
   hooks: {
     beforeShellExecution: [
       {
+        // No matcher: Cursor tests a matcher against the full command string, and
+        // without one the hook fires for every shell command. A substring list
+        // missed bash/sh/pwsh/bun/deno/go/cargo/perl/ruby entirely (#329).
         command: 'npx -y permiscope@latest hook cursor',
-        matcher: 'curl|wget|rm|npm|git|node|python',
         timeout: 30,
         failClosed: true,
       },
