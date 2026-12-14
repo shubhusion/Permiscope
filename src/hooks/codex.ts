@@ -25,8 +25,8 @@ function decisionRecord(
 ): HookDecisionEvent {
   return {
     host: 'codex',
-    tool: input?.tool_name,
-    sessionId: input?.session_id,
+    tool: typeof input?.tool_name === 'string' ? input.tool_name : undefined,
+    sessionId: typeof input?.session_id === 'string' ? input.session_id : undefined,
     action,
     verdict: verdict.decision,
     effect,
@@ -79,9 +79,12 @@ function object(value: unknown): Record<string, unknown> {
 
 /** Translate a Codex tool call into a governed action. */
 export function mapCodexAction(input: CodexHookInput, now: Date = new Date()): Action | null {
-  const tool = input.tool_name ?? '';
+  const tool = typeof input.tool_name === 'string' ? input.tool_name : '';
   const toolInput = object(input.tool_input);
-  const base = { agentId: input.session_id ?? 'codex-hook', timestamp: now };
+  const base = {
+    agentId: typeof input.session_id === 'string' ? input.session_id : 'codex-hook',
+    timestamp: now,
+  };
 
   if (tool === 'Bash') {
     const command = text(toolInput.command);

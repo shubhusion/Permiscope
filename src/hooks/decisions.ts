@@ -129,7 +129,14 @@ export interface FinalizeHookDecisionOptions<T> {
  */
 export async function finalizeHookDecision<T>(options: FinalizeHookDecisionOptions<T>): Promise<T> {
   if (!options.recorder) return options.output;
-  const result = await options.recorder.record(options.decision);
+  let result: HookDecisionResult;
+  try {
+    result = await options.recorder.record(options.decision);
+  } catch (error) {
+    // A recorder that throws instead of returning { ok:false } must not escape
+    // into the hook path: treat it exactly like a failed write (#337).
+    result = { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
   if (result.ok || options.isDeny(options.output)) return options.output;
   return options.deny(
     `Permiscope could not record the decision; failing closed: ${result.error}. ` +

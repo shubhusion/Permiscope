@@ -25,7 +25,9 @@ function decisionRecord(
 ): HookDecisionEvent {
   return {
     host: 'cursor',
-    tool: input?.tool_name || input?.hook_event_name,
+    tool:
+      (typeof input?.tool_name === 'string' ? input.tool_name : undefined) ||
+      (typeof input?.hook_event_name === 'string' ? input.hook_event_name : undefined),
     action,
     verdict: verdict.decision,
     effect,
@@ -87,8 +89,8 @@ function object(value: unknown): Record<string, unknown> {
 
 /** Translate a Cursor hook payload into a governed action. */
 export function mapCursorAction(input: CursorHookInput, now: Date = new Date()): Action | null {
-  const event = input.hook_event_name ?? '';
-  const tool = input.tool_name ?? '';
+  const event = typeof input.hook_event_name === 'string' ? input.hook_event_name : '';
+  const tool = typeof input.tool_name === 'string' ? input.tool_name : '';
   const toolInput = object(input.tool_input);
   const base = { agentId: 'cursor-hook', timestamp: now };
   const path = text(toolInput.file_path) ?? text(toolInput.path) ?? text(input.file_path);
