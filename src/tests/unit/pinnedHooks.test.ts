@@ -152,7 +152,13 @@ describe('ADR-0041 pinned hooks (#340)', () => {
       const undo = planUndo(root, 'cursor');
       expect(undo.removed.length).toBe(3);
       applyUndo(undo);
-      expect(fs.existsSync(path.join(root, '.cursor', 'hooks.json'))).toBe(false);
+      // No init provenance for a hand-copied example file: the skeleton is
+      // kept conservatively (ADR-0049); provenance-based deletion is covered
+      // in undoMergeHardening.test.ts.
+      const remaining = JSON.parse(
+        fs.readFileSync(path.join(root, '.cursor', 'hooks.json'), 'utf-8'),
+      ) as unknown;
+      expect(remaining).toEqual({ version: 1 });
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
