@@ -150,7 +150,7 @@ describe('ADR-0041 pinned hooks (#340)', () => {
       fs.mkdirSync(path.join(root, '.cursor'), { recursive: true });
       fs.writeFileSync(path.join(root, '.cursor', 'hooks.json'), example);
       const undo = planUndo(root, 'cursor');
-      expect(undo.removed.length).toBe(3);
+      expect(undo.removed.length).toBe(4);
       applyUndo(undo);
       // No init provenance for a hand-copied example file: the skeleton is
       // kept conservatively (ADR-0049); provenance-based deletion is covered

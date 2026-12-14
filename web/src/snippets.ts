@@ -43,9 +43,7 @@ const CURSOR_CONFIG = {
     ],
     beforeReadFile: [{ command: 'npx --no-install permiscope hook cursor', failClosed: true }],
     // Dedicated MCP permission hook: `ask` is enforced here, unlike preToolUse (#343).
-    beforeMCPExecution: [
-      { command: 'npx --no-install permiscope hook cursor', failClosed: true },
-    ],
+    beforeMCPExecution: [{ command: 'npx --no-install permiscope hook cursor', failClosed: true }],
     preToolUse: [
       {
         command: 'npx --no-install permiscope hook cursor',
