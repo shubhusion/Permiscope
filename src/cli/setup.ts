@@ -702,6 +702,18 @@ export function formatHookActivity(activity: HookActivity): string {
   return activity.chainValid === false ? `${base} · chain INVALID — run permiscope verify` : base;
 }
 
+function cliVersion(): string {
+  try {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'),
+    );
+    if (typeof manifest.version === 'string' && manifest.version) return manifest.version;
+  } catch {
+    /* Keep diagnostics usable when CLI metadata is unavailable. */
+  }
+  return 'unknown';
+}
+
 export interface DoctorCheck {
   name: string;
   status: 'ok' | 'warn' | 'fail';
@@ -718,29 +730,21 @@ export function runDoctor(root: string, host: Host | null): DoctorCheck[] {
   });
 
   const packagePath = path.join(root, 'package.json');
-  let version: string | undefined;
-  let packageUnreadable = false;
+  const version = cliVersion();
+  let detail = 'Permiscope ' + version;
+  let status: DoctorCheck['status'] = version === 'unknown' ? 'fail' : 'ok';
   if (fs.existsSync(packagePath)) {
     try {
-      const parsed: unknown = JSON.parse(fs.readFileSync(packagePath, 'utf-8'));
-      const rawVersion =
-        parsed && typeof parsed === 'object'
-          ? (parsed as { version?: unknown }).version
-          : undefined;
-      version = typeof rawVersion === 'string' ? rawVersion : undefined;
+      JSON.parse(fs.readFileSync(packagePath, 'utf-8'));
     } catch {
-      packageUnreadable = true;
+      status = 'fail';
+      detail += ' — project package.json is not valid JSON';
     }
+  } else {
+    detail += ' — no project package.json in this directory';
+    if (status === 'ok') status = 'warn';
   }
-  checks.push({
-    name: 'package',
-    status: packageUnreadable ? 'fail' : version ? 'ok' : 'warn',
-    detail: packageUnreadable
-      ? 'package.json is not valid JSON'
-      : version
-        ? `Permiscope ${version}`
-        : 'No package.json in this directory',
-  });
+  checks.push({ name: 'package', status, detail });
 
   const policyFile = path.join(root, '.permiscope', 'policy.json');
   if (fs.existsSync(policyFile)) {
@@ -869,15 +873,7 @@ function readReasonCodes(root: string): string[] {
 
 /** Redacted diagnostics the user can paste into a GitHub issue. */
 export function buildReport(root: string, host: Host | null): string {
-  const packagePath = path.resolve(__dirname, '../../package.json');
-  let version = 'unknown';
-  try {
-    version =
-      (JSON.parse(fs.readFileSync(packagePath, 'utf-8')) as { version?: string }).version ??
-      'unknown';
-  } catch {
-    // The report must still work when package metadata is unavailable.
-  }
+  const version = cliVersion();
 
   const checks = runDoctor(root, host);
   const policyFile = path.join(root, '.permiscope', 'policy.json');

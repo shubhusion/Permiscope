@@ -37,9 +37,10 @@ To try human approval and verify the resulting audit records, use the
 
 After a coding agent has run under a hook, summarise what it was allowed, blocked and asked
 about — and verify the chain behind it — with one command:
+Until 2.2.3 is published, run this from a checkout after `npm ci` and `npm run build`.
 
 ```bash
-npx permiscope@latest report --since 7d --out report.html
+node dist/cli/index.js report --since 7d --out report.html
 # 184 actions · 3 blocked · 2 approvals · chain verified ✓
 ```
 
