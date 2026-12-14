@@ -24,7 +24,8 @@ test('agent host tabs are keyboard navigable and copy only the selected prompt',
   await expect(verify).toContainText('Permiscope entry found');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain('Codex (.codex/hooks.json):');
-  expect(copied).toContain('permiscope@latest hook codex');
+  expect(copied).toContain('--no-install permiscope hook codex');
+  expect(copied).not.toContain('@latest hook');
   expect(copied).not.toContain('Claude Code (');
   expect(copied).not.toContain('Cursor (');
   expect(copied).not.toContain('OpenCode V2 (');
@@ -79,7 +80,7 @@ test('package manager choice persists across reloads', async ({ page }) => {
     'true',
   );
   await expect(page.locator('.quickstart .cmd-panel code')).toHaveText(
-    'pnpm add permiscope@latest',
+    'pnpm add --save-dev --save-exact permiscope@latest',
   );
 });
 
