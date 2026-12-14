@@ -10,6 +10,15 @@ The diagram shows the main path: an agent SDK calls the gateway through an adapt
 Python and other languages use the HTTP sidecar; MCP and the console are additional
 governed consumers. Credentials travel in request context, never on the `Action`.
 
+### What a native hook records
+
+![An event passes through mapping and policy evaluation. The adapter selects a host response and records the decision for review.](./assets/hook-decision.svg)
+
+This is the normal path for a mapped action. An approval request can lead to
+a prompt, a denial or a handoff to the host. A decision record by itself
+does not prove execution. Check the [host matrix](./hook-coverage.md)
+and [decision records](./hook-decisions.md) for details.
+
 ## Components
 
 ### PermiscopeAdapter

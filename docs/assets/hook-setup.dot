@@ -1,0 +1,20 @@
+digraph G {
+ graph [bgcolor="#f7fafc", pad=.28, ranksep=.37, nodesep=.25, fontname="DejaVu Sans"]
+ node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,margin="0.17,0.11",color="#a7bfd3",fillcolor="#ffffff",fontcolor="#132f49"]
+ edge [color="#567187",arrowsize=.7,fontname="DejaVu Sans",fontsize=10,fontcolor="#234664"]
+ start [label="Try the demo",fillcolor="#163550",fontcolor="white"]
+ install [label="Install a pinned version in the project"]
+ init [label="Run init for the chosen host"]
+ doctor [label="Check configuration with doctor",fillcolor="#d9eafa"]
+ test [label="Ask the agent to perform a routine task"]
+ seen [label="Did doctor record a decision?",fillcolor="#fff0cd"]
+ debug [label="Check host coverage,\nhook settings and logging"]
+ report [label="Review the decision with report",fillcolor="#d4f4e4"]
+ keep [label="Continue using hooks"]
+ undo [label="Remove generated hooks\nwith init --undo"]
+ start -> install -> init -> doctor -> test -> seen
+ seen -> debug [label="No"]
+ debug -> doctor
+ seen -> report [label="Yes"]
+ report -> {keep undo}
+}
