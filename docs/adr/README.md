@@ -60,3 +60,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0047](./0047-engine-decisions-fail-closed.md) | Engine decisions fail closed (`SHADOW_BLOCK`, unknown decisions rejected) | Accepted |
 | [0048](./0048-protected-path-invariant-completed.md) | Protected-path invariant completed (any write-shaped action, gateway re-check) | Accepted |
 | [0049](./0049-undo-merge-hardening.md) | Undo/merge hardening: provenance-gated deletion, non-overwriting merges | Accepted |
+| [0050](./0050-report-output-sanitized.md) | Report output sanitized at every field; verifier errors never echo log content | Accepted |
