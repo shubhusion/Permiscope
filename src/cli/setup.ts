@@ -1,3 +1,4 @@
+import { logDirectoryState } from './logDirectory';
 import * as fs from 'fs';
 import * as path from 'path';
 import stringify from 'fast-json-stable-stringify';
@@ -640,18 +641,9 @@ export function readHookActivity(root: string, env?: NodeJS.ProcessEnv): HookAct
   const empty: HookActivity = { total: 0, allowed: 0, blocked: 0, approvals: 0 };
   try {
     const logDir = resolveHookLogDir({ directory: root, env: env ?? process.env });
-    const manifestPath = path.join(logDir, 'manifest.json');
-    if (!fs.existsSync(manifestPath)) {
-      // Orphan segments without their anchor = deleted/rolled-back evidence,
-      // not "nothing governed yet" (#338).
-      let orphan = false;
-      try {
-        orphan = fs.readdirSync(logDir).some((name) => /^segment-\d+\.(log|head)$/.test(name));
-      } catch {
-        orphan = false;
-      }
-      return orphan ? { ...empty, unreadable: true, chainValid: false } : empty;
-    }
+    const state = logDirectoryState(logDir);
+    if (state === 'empty') return empty;
+    if (state !== 'present') return { ...empty, unreadable: true, chainValid: false };
     const logger = new AuditLogger(logDir, false, {
       segmented: true,
       logDir,

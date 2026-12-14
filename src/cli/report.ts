@@ -1,3 +1,4 @@
+import { logDirectoryState } from './logDirectory';
 import * as fs from 'fs';
 import * as path from 'path';
 import { AuditLogEntry } from '../core/types';
@@ -291,15 +292,6 @@ function emptyVerification() {
   };
 }
 
-/** Segment files exist but their manifest anchor does not. */
-export function hasOrphanSegments(logDir: string): boolean {
-  try {
-    return fs.readdirSync(logDir).some((name) => /^segment-\d+\.(log|head)$/.test(name));
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Build a report from a hook log directory. A missing log is an empty report,
  * not an error: nothing governed yet is a valid state. The chain is verified
@@ -311,12 +303,14 @@ export function buildReportFromDir(logDir: string, options: ReportOptions = {}):
   const since = options.since ?? new Date(now.getTime() - 86_400_000);
   const raw = options.raw ?? false;
   const workspaceRoot = options.workspaceRoot ?? process.cwd();
-  const manifest = path.join(logDir, 'manifest.json');
+  const state = logDirectoryState(logDir);
 
   let rawEntries: AuditLogEntry[] = [];
   let verification = emptyVerification();
-  const manifestExists = fs.existsSync(manifest);
-  if (!manifestExists && hasOrphanSegments(logDir)) {
+  if (state === 'unreadable') {
+    verification.valid = false;
+    verification.errors.push('Hook log directory could not be read');
+  } else if (state === 'orphan') {
     // Segments without their manifest anchor were deleted or rolled back;
     // that is an invalid chain, not an empty log (#338).
     verification = {
@@ -324,7 +318,7 @@ export function buildReportFromDir(logDir: string, options: ReportOptions = {}):
       errors: ['Audit log segments present but manifest is missing'],
       signatures: { verified: 0, unsigned: 0, missingKey: 0, invalid: 0 },
     };
-  } else if (manifestExists) {
+  } else if (state === 'present') {
     try {
       const logger = new AuditLogger(logDir, false, {
         segmented: true,
