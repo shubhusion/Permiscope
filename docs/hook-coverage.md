@@ -38,3 +38,39 @@ Legend: ✓ governed · ✗ not handed to Permiscope · ask = `REQUIRE_APPROVAL`
 (matched byte-for-byte as parsed JSON), keeps every other hook, and refuses — naming the
 line — when a Permiscope entry was edited by hand (ADR-0046). If `init` created the file,
 undo deletes it again.
+
+## From installation to the first decision
+
+![Install locally, initialize hooks, check doctor, run a task and inspect the report. If no record appears, check host coverage and logging.](./assets/hook-setup.svg)
+
+Use the [host instructions](./hooks.md) for the selected integration.
+A clean configuration check alone cannot confirm that the host sent an
+event. Compare activity before and after the task in the same workspace.
+
+## Recording a live session
+
+Use a disposable project with synthetic data. Repeat for Claude Code, Cursor,
+Codex and OpenCode on each supported platform. Start with Windows and Linux.
+Keep the matrix above unchanged until the run has evidence.
+
+1. Record the date, OS, host and plugin versions, Node version, Permiscope
+   version and commit. Save the initial project configuration for comparison.
+2. Install locally, initialize the integration and enable it in the host.
+   Record the initial doctor counts and restart the host if required.
+3. Request one ordinary workspace task and one harmless task configured for
+   review. Observe the host response and any prompt separately from the
+   policy decision. Record execution only if independently observed.
+4. Compare doctor counts and verified report rows with the session.
+   Check the redacted output before sharing. Remove paths, user names,
+   session identifiers and credentials from attachments.
+5. Run undo for the same host, compare configuration with the baseline
+   and record any retained edits. Link the evidence in
+   [#358](https://github.com/shubhusion/Permiscope/issues/358) and summarize
+   pilot findings in [#287](https://github.com/shubhusion/Permiscope/issues/287).
+
+| Date, OS and versions | Install and normal task | Review and host response | Evidence and undo | Result |
+|---|---|---|---|---|
+| Enter one session per row | Observed behavior | Prompt, decision and outcome | Redacted link and config comparison | Pass, fail or untested |
+
+A recorded adapter payload or an installed CLI smoke test alone leaves live
+host behavior unverified.

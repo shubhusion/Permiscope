@@ -1,0 +1,20 @@
+digraph G {
+ graph [bgcolor="#f7fafc", pad=.28, ranksep=.37, nodesep=.25, fontname="DejaVu Sans"]
+ node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,margin="0.17,0.11",color="#a7bfd3",fillcolor="#ffffff",fontcolor="#132f49"]
+ edge [color="#567187",arrowsize=.7,fontname="DejaVu Sans",fontsize=10,fontcolor="#234664"]
+ host [label="Agent host sends a tool event",fillcolor="#163550",fontcolor="white"]
+ map [label="Adapter maps the action"]
+ policy [label="Evaluate policy",fillcolor="#d9eafa"]
+ allow [label="Allow",fillcolor="#d4f4e4"]
+ ask [label="Require approval",fillcolor="#fff0cd"]
+ deny [label="Block",fillcolor="#ffe1df"]
+ effect [label="Adapter selects the host response"]
+ log [label="Record decision and host effect\nwhen logging is enabled"]
+ result [label="Return response to host",fillcolor="#d9eafa"]
+ evidence [label="Review with doctor, report or verify",fillcolor="#d4f4e4"]
+ host -> map -> policy
+ policy -> {allow ask deny}
+ {allow ask deny} -> effect
+ effect -> log -> result
+ log -> evidence [style=dashed,label="saved records"]
+}

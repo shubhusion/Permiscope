@@ -3,6 +3,8 @@
 This page gets you from zero to one governed action in a few minutes. If you already know
 which integration you need, jump to [choose your path](#choose-your-path).
 
+For coding agents, follow the [hook setup flowchart](./hook-coverage.md#from-installation-to-the-first-decision) to confirm that your host records decisions.
+
 ## Before you start
 
 - Node.js 24+ and npm 10+
