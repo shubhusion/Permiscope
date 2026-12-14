@@ -1446,12 +1446,15 @@ payloads and verdicts.
 
 ## One-command setup
 
-Run `npx --no-install permiscope init` in a project with Permiscope 2.2.3 installed. It detects Claude Code,
+The generated hooks, activity counts and undo steps here describe the 2.2.3
+source checkout. For published 2.2.2, use the [pinned example configurations](../examples/README.md).
+Review older generated commands for floating version references before enabling them.
+
+With the checkout build installed in your project, run `npx --no-install permiscope init`. It detects Claude Code,
 Cursor, Codex or OpenCode, prints the config it proposes and writes it only after confirmation.
 Pass `--host=<name>` when more than one host marker exists, and `--yes` for automation. Existing
 hooks are preserved. Follow with `permiscope doctor` to check Node, policy, signing and host
-wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. These
-commands are available in the published package. See [ADR-0032](./adr/0032-cli-host-detection.md) and
+wiring, or `permiscope doctor --report` for a redacted bundle to attach to a bug report. See [ADR-0032](./adr/0032-cli-host-detection.md) and
 [feedback](./feedback.md).
 
 Generated hooks run `npx --no-install permiscope hook …`: the local, lockfile-pinned copy
@@ -2041,7 +2044,7 @@ Permiscope is designed as a **framework-agnostic trust layer**. It does not crea
 
 ## Choose a runtime
 
-The table describes the published 2.2.3 packages. Execution evidence refers to
+The table describes this checkout. Public npm commands use 2.2.2. Execution evidence refers to
 actions invoked through the gateway. Enable HMAC signing with an audit key.
 
 | Runtime | What it governs | Human approval | Evidence and verification |
@@ -2177,7 +2180,7 @@ It requires a bearer token, binds to `127.0.0.1` by default, validates JSON bodi
 with zod, caps request size at 64 KB, and never waits for interactive approval.
 
 ```bash
-PERMISCOPE_SIDECAR_TOKEN=dev-token PERMISCOPE_AUDIT_SECRET=dev-signing-key npx permiscope@2.2.3 serve
+PERMISCOPE_SIDECAR_TOKEN=dev-token PERMISCOPE_AUDIT_SECRET=dev-signing-key npx permiscope@2.2.2 serve
 # optional: PERMISCOPE_SIDECAR_HOST / PERMISCOPE_SIDECAR_PORT
 ```
 
@@ -2994,7 +2997,7 @@ Version 2.0.0 contains breaking changes. Review them before upgrading from any 1
    protected storage. Verify the backup with the currently installed CLI.
 2. Follow the policy and host changes above and the additional 1.0.x notes below where
    applicable. Configure signing and dashboard credentials before starting the hosts.
-3. Update the package and lockfile with `npm install --save-exact permiscope@2.2.3`.
+3. Update the package and lockfile with `npm install --save-exact permiscope@2.2.2`.
    Review any native hook installation before enabling it.
 4. With the [historical signing secret or key ring](./audit-logging.md#hmac-signing) configured, run
    `npx --no-install permiscope verify ./logs/audit.log` against the copied legacy
@@ -3342,7 +3345,7 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/approval-starter
 
 Preview a fictional operations report, request permission to write it, and
 verify the resulting audit records. This example uses the published
-`permiscope@2.2.3` gateway and the private console built from the checkout.
+`permiscope@2.2.2` gateway and the private console built from the checkout.
 
 ## Setup
 
@@ -3751,7 +3754,7 @@ In a new directory with Node.js 24 or newer, install these dependencies:
 
 ```bash
 npm init -y
-npm install --save-exact permiscope@2.2.3 @langchain/core@1.5.1 zod@4.6.7
+npm install --save-exact permiscope@2.2.2 @langchain/core@1.5.1 zod@4.6.7
 ```
 
 ## Wrap and invoke the tool
@@ -4651,7 +4654,7 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/validation/trial
 
 # Trial brief
 
-This brief uses the published `permiscope@2.2.3` release so all five participants run
+This brief uses the published `permiscope@2.2.2` release so all five participants run
 the same version. See the [trial plan](./trial-plan.md) for recruitment and recording.
 ## Before you start
 
@@ -4667,11 +4670,11 @@ Use a fresh project directory and Node.js 24 or newer:
 
 ```bash
 npm init -y
-npm install --save-exact permiscope@2.2.3
+npm install --save-exact permiscope@2.2.2
 ```
 
 Claude Code users can also copy the [starter](../../examples/starter/README.md) as their
-test project. Keep the pinned version for the duration of the trial.
+test project. Keep the pinned version for the duration of the trial. Use the 2.2.2 configuration examples for this trial.
 
 
 ## Three tasks
@@ -4679,8 +4682,8 @@ test project. Keep the pinned version for the duration of the trial.
 1. Run `npx permiscope --demo` and describe what was allowed and blocked.
 2. Run `npx --no-install permiscope init` for your host, review the diff and accept it.
    If the generated hook command uses `permiscope@latest`, change it to
-   `permiscope@2.2.3` for the trial. For OpenCode, install
-   `permiscope-opencode-plugin@2.2.3` alongside the pinned core.
+   `permiscope@2.2.2` for the trial. For OpenCode, install
+   `permiscope-opencode-plugin@2.2.2` alongside the pinned core.
    Python or MCP participants can use their [integration path](../integrations.md)
    for the same governed-action task.
 3. Govern one real but harmless action; if it is blocked, use `permiscope doctor --report` and
@@ -4717,7 +4720,7 @@ Source: https://github.com/shubhusion/Permiscope/blob/main/docs/validation/trial
 # Five-developer trial plan
 
 Purpose: decide whether to keep building Permiscope as a product. Run this against the
-published `permiscope@2.2.3` release.
+published `permiscope@2.2.2` release.
 
 ## Participants
 
