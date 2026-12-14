@@ -35,8 +35,8 @@ const CURSOR_CONFIG = {
   hooks: {
     beforeShellExecution: [
       {
+        // No matcher: without one, Cursor fires the hook for every shell command.
         command: 'npx -y permiscope@latest hook cursor',
-        matcher: 'curl|wget|rm|npm|git|node|python',
         timeout: 30,
         failClosed: true,
       },

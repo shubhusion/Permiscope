@@ -3,21 +3,20 @@
   "hooks": {
     "beforeShellExecution": [
       {
-            "command": "npx --no-install permiscope@2.2.3 hook cursor",
-        "matcher": "curl|wget|rm|npm|git|node|python",
+        "command": "npx --no-install permiscope@2.2.3 hook cursor",
         "timeout": 30,
         "failClosed": true
       }
     ],
     "beforeReadFile": [
       {
-            "command": "npx --no-install permiscope@2.2.3 hook cursor",
+        "command": "npx --no-install permiscope@2.2.3 hook cursor",
         "failClosed": true
       }
     ],
     "preToolUse": [
       {
-            "command": "npx --no-install permiscope@2.2.3 hook cursor",
+        "command": "npx --no-install permiscope@2.2.3 hook cursor",
         "matcher": "Shell|Read|Write|Edit|Delete|Grep|MCP:",
         "failClosed": true
       }
