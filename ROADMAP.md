@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** v2.2.2 released · alpha
+**Status:** v2.2.3 aligned in-tree (release pending) · alpha
 [![CI](https://github.com/shubhusion/Permiscope/actions/workflows/ci.yml/badge.svg)](https://github.com/shubhusion/Permiscope/actions/workflows/ci.yml)
 **[Live demo →](https://shubhusion.github.io/Permiscope/)** ·
 [Eval corpus](./eval/cases.json) · [Security policy](./SECURITY.md) ·
@@ -110,6 +110,9 @@ Per-issue and per-artifact detail lives in the [CHANGELOG](./CHANGELOG.md) and
 - Release integrity and audit follow-ups: #285, #301, #302, #303, #304, #305, #306,
   #307.
 - Validation evidence: #286 (pinned OpenCode A/B/C repeat).
+- Front door and hook governance: #325 (pinned hooks, packaging), #326 (hook workspace
+  policy + protected paths), #327 (`permiscope report`), #328 (doctor hook activity),
+  #329 (Cursor shell matcher), #330 (`init --undo` + coverage matrix).
 
 ## Non-goals
 

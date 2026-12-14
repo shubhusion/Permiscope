@@ -16,7 +16,7 @@ const CLAUDE_CONFIG = {
   hooks: {
     PreToolUse: [
       {
-        matcher: 'Bash|PowerShell|Write|Edit|Read|WebFetch',
+        matcher: 'Bash|PowerShell|Write|Edit|Read|NotebookEdit|NotebookRead|Glob|Grep|WebFetch',
         hooks: [
           {
             type: 'command',
@@ -42,6 +42,10 @@ const CURSOR_CONFIG = {
       },
     ],
     beforeReadFile: [{ command: 'npx --no-install permiscope hook cursor', failClosed: true }],
+    // Dedicated MCP permission hook: `ask` is enforced here, unlike preToolUse (#343).
+    beforeMCPExecution: [
+      { command: 'npx --no-install permiscope hook cursor', failClosed: true },
+    ],
     preToolUse: [
       {
         command: 'npx --no-install permiscope hook cursor',

@@ -32,6 +32,12 @@ jobs:
       - run: npm run build:opencode
       - name: Release preflight check
         run: npm run release:preflight -- --scope plugin --tag "$GITHUB_REF_NAME"
+      # A red main must not ship plugin artifacts (#343): gate publishing on
+      # the test suite and a clean moderate-severity audit.
+      - name: Test suite gate
+        run: npm test
+      - name: Audit gate
+        run: npm audit --audit-level=moderate
       - name: Publish OpenCode plugin to npm with provenance
         working-directory: plugins/opencode
         run: npm publish --provenance --access public

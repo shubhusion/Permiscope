@@ -14,6 +14,12 @@
         "failClosed": true
       }
     ],
+    "beforeMCPExecution": [
+      {
+        "command": "npx --no-install permiscope@2.2.3 hook cursor",
+        "failClosed": true
+      }
+    ],
     "preToolUse": [
       {
         "command": "npx --no-install permiscope@2.2.3 hook cursor",
