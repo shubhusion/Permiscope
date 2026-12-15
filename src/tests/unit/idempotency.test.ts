@@ -1,3 +1,6 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { AddressInfo } from 'net';
 import { Server } from 'http';
 import { setTimeout as delay } from 'timers/promises';
@@ -11,6 +14,13 @@ const result = (): GatewayResult => ({
   decision: 'ALLOW',
   success: true,
   sideEffects: 'committed',
+});
+
+const preExecutionBlock = (): GatewayResult => ({
+  decision: 'BLOCK',
+  success: false,
+  sideEffects: 'none',
+  outcome: 'failed_before_execution',
 });
 
 describe('idempotency cache', () => {
@@ -58,6 +68,82 @@ describe('idempotency cache', () => {
     expect(second.replayed).toBe(true);
     expect((await cache.getOrCompute('p', 'same', compute)).replayed).toBe(true);
     expect(calls).toBe(1);
+  });
+
+  test('does not cache pre-execution outcomes', async () => {
+    const cache = new IdempotencyCache();
+    await cache.set('p', 'blocked', preExecutionBlock());
+    expect(await cache.get('p', 'blocked')).toBeUndefined();
+    expect(cache.size).toBe(0);
+  });
+
+  test('a pre-execution result does not poison a later retry', async () => {
+    const cache = new IdempotencyCache();
+    let calls = 0;
+    const blocked = await cache.getOrCompute('p', 'key', 'fingerprint', async () => {
+      calls += 1;
+      return preExecutionBlock();
+    });
+    expect(blocked.replayed).toBeUndefined();
+    expect(cache.size).toBe(0);
+
+    const completed = await cache.getOrCompute('p', 'key', 'fingerprint', async () => {
+      calls += 1;
+      return result();
+    });
+    expect(completed.replayed).toBeUndefined();
+    expect(calls).toBe(2);
+
+    const replayed = await cache.getOrCompute('p', 'key', 'fingerprint', async () => {
+      calls += 1;
+      return result();
+    });
+    expect(replayed.replayed).toBe(true);
+    expect(calls).toBe(2);
+  });
+
+  test('committed results replay even when RESULT evidence failed', async () => {
+    const cache = new IdempotencyCache();
+    const committedWithEvidenceFailure: GatewayResult = {
+      ...result(),
+      evidenceStatus: 'failed',
+      errorCode: 'AUDIT_WRITE_FAILED',
+    };
+    await cache.set('p', 'key', committedWithEvidenceFailure);
+    expect(await cache.get('p', 'key')).toMatchObject({
+      replayed: true,
+      evidenceStatus: 'failed',
+      sideEffects: 'committed',
+    });
+  });
+
+  test('coalesced pre-execution results are shared but not cached', async () => {
+    const cache = new IdempotencyCache();
+    let calls = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const compute = async () => {
+      calls += 1;
+      await gate;
+      return preExecutionBlock();
+    };
+    const first = cache.getOrCompute('p', 'same', compute);
+    const second = cache.getOrCompute('p', 'same', compute);
+    await delay(0);
+    release();
+    const [firstResult, secondResult] = await Promise.all([first, second]);
+    expect(calls).toBe(1);
+    expect(firstResult.replayed).toBeUndefined();
+    expect(secondResult.replayed).toBeUndefined();
+    expect(cache.size).toBe(0);
+    const retry = await cache.getOrCompute('p', 'same', async () => {
+      calls += 1;
+      return result();
+    });
+    expect(calls).toBe(2);
+    expect(retry.replayed).toBeUndefined();
   });
 
   test('rejects a different fingerprint for a completed key', async () => {
@@ -172,5 +258,66 @@ describe('sidecar idempotency', () => {
     await post();
     await post();
     expect(execute).toHaveBeenCalledTimes(2);
+  });
+
+  test('a pre-execution approval block can be retried with the same key after approval', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'permiscope-idempotency-approval-'));
+    const executeApproved = jest.fn().mockResolvedValue('approved-done');
+    const approver = jest.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const { app } = createSidecar({
+      policy: { scopes: [{ actionName: 'needs_approval', decision: 'REQUIRE_APPROVAL' }] },
+      token: 'test-token',
+      customExecutors: { needs_approval: executeApproved },
+      gatewayOptions: {
+        auditLogger: { log: async () => undefined } as unknown as AuditLogger,
+        approvalCache: new ApprovalCache(dir, 60_000),
+        approver,
+      },
+    });
+    const approvalServer = app.listen(0);
+    await new Promise<void>((resolve) => approvalServer.once('listening', resolve));
+    const url = `http://127.0.0.1:${(approvalServer.address() as AddressInfo).port}/v1/execute`;
+    const send = () =>
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer test-token',
+          'Idempotency-Key': 'approval-key',
+        },
+        body: JSON.stringify({ actionName: 'needs_approval', parameters: { ticket: 7 } }),
+      });
+
+    try {
+      const first = await (await send()).json();
+      expect(first).toMatchObject({
+        decision: 'BLOCK',
+        success: false,
+        reasonCode: 'APPROVAL_NOT_GRANTED',
+        sideEffects: 'none',
+        outcome: 'failed_before_execution',
+      });
+      expect(first.replayed).toBeUndefined();
+      expect(executeApproved).not.toHaveBeenCalled();
+
+      const second = await (await send()).json();
+      expect(second).toMatchObject({
+        decision: 'ALLOW',
+        success: true,
+        output: 'approved-done',
+        sideEffects: 'committed',
+        outcome: 'completed',
+      });
+      expect(second.replayed).toBeUndefined();
+      expect(executeApproved).toHaveBeenCalledTimes(1);
+
+      const third = await (await send()).json();
+      expect(third).toMatchObject({ replayed: true, output: 'approved-done' });
+      expect(executeApproved).toHaveBeenCalledTimes(1);
+    } finally {
+      approvalServer.closeAllConnections?.();
+      approvalServer.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
