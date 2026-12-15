@@ -1,9 +1,11 @@
 <div align="center">
   <img src="web/public/brand/avatar.png" alt="" width="72" height="72">
   <h1>Permiscope</h1>
-  <p><strong>Decide what your AI agent can do.</strong></p>
+  <p><strong>Set limits on AI agent actions. See what was allowed, blocked, or sent for review.</strong></p>
   <p>
-    <a href="https://shubhusion.github.io/Permiscope/#/console/scenario"><strong>Try the demo</strong></a> ·
+    <a href="https://shubhusion.github.io/Permiscope/#sample-approval"><strong>Try the demo</strong></a> ·
+    <a href="https://shubhusion.github.io/Permiscope/demo/">Watch the 36-second demo</a> ·
+    <a href="https://shubhusion.github.io/Permiscope/demo/receipt.html">View an activity receipt</a> ·
     <a href="https://shubhusion.github.io/Permiscope/docs/">Read the docs</a> ·
     <a href="#choose-your-integration">Choose an integration</a> ·
     <a href="#contributing">Contribute</a>
@@ -14,16 +16,15 @@
   </p>
 </div>
 
-Permiscope gives you a policy checkpoint for AI agent actions. It can allow routine
-work, pause sensitive requests for human approval, and block actions outside policy.
-The gateway records decisions and execution results in a hash-linked audit log, with
-optional HMAC signatures.
+**Permiscope** is an open-source policy engine for AI agents. Let a coding agent run tests,
+ask a reviewer before exporting a report, or block a write outside your workspace.
 
-| Example request | Policy decision |
-| --- | --- |
-| Run the test suite | **Allow** |
-| Export a report | **Require approval** |
-| Write outside the permitted directory | **Block** |
+Use **hooks** to record policy decisions in supported coding tools. Use the **execution gateway**
+when you also need evidence of what ran and how it ended. Both support hash-linked logs
+and optional HMAC signatures. Permiscope covers actions routed through it and does not
+isolate the agent from your operating system.
+
+[![Watch a simulated approval and a Claude Code activity receipt](https://shubhusion.github.io/Permiscope/demo/preview.jpg)](https://shubhusion.github.io/Permiscope/demo/)
 
 ## Try it in 60 seconds
 
@@ -35,18 +36,23 @@ The demo shows an allowed command and a policy block. It requires Node.js 24+ an
 To try human approval and verify the resulting audit records, use the
 [approval-to-evidence starter](./docs/approval-starter.md).
 
-After a coding agent has run under a hook, summarise what it was allowed, blocked and asked
-about — and verify the chain behind it — with one command:
-Until 2.2.3 is published, run this from a checkout after `npm ci` and `npm run build`.
+## Review an agent session
+
+In a [Claude Code smoke test](./docs/hook-coverage.md#claude-code-session), the hook
+allowed a Git status check, blocked an unlisted command and requested review of
+a file read. The noninteractive host denied the read.
+[Inspect the redacted receipt](https://shubhusion.github.io/Permiscope/demo/receipt.html).
+
+With Permiscope 2.2.3 installed locally, run this in the project where the hooks recorded activity.
+Check the installed version with `npm ls permiscope`. For a pre-release build, use
+`npm ci`, `npm run build` and `node dist/cli/index.js report` in the checkout.
 
 ```bash
-node dist/cli/index.js report --since 7d --out report.html
-# 184 actions · 3 blocked · 2 approval requests · chain verified ✓
+npx --no-install permiscope report --since 7d --out report.html
 ```
 
-The HTML is self-contained and redacted by default (`run_command (git)`, never the logged
-command text), so it can be attached to a PR or incident review. See
-[Hook decision records](./docs/hook-decisions.md#report-a-shareable-summary).
+The self-contained HTML export summarizes commands by default. Review the remaining
+paths and metadata before sharing. [How verification works](./docs/hook-decisions.md#report-a-shareable-summary).
 
 ## Choose your integration
 

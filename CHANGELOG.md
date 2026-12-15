@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.3] - 2026-12-15
+
+### Added
+
+- Review recorded hook decisions with `permiscope report` and inspect activity in `doctor`. Approval requests are counted separately from confirmed outcomes. Large JSON exports drain before exit.
+- Remove generated entries with `init --undo`. See the host coverage matrix for scope and limitations.
+- [Watch the approval demo](https://shubhusion.github.io/Permiscope/demo/) and inspect a [Claude Code activity receipt](https://shubhusion.github.io/Permiscope/demo/receipt.html).
+- Check both pinned and packaged starter workflows in CI, including policy validation and signed doctor diagnostics.
+
+### Reliability
+
+- Correct budget accounting, expiry validation, child process environment handling, retry behavior and policy replacement (#377–#381).
+- Distinguish unavailable logs from empty reports and share one activity snapshot across doctor outputs.
+
 ### Changed
 
 - Lead the landing page with an interactive policy example and a direct link to the demo scenario.

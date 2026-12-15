@@ -10,7 +10,7 @@ Legend: ✓ governed · ✗ not handed to Permiscope · ask = `REQUIRE_APPROVAL`
 
 | Host | Shell | Read | Write / Edit | MCP / network | `ask` enforced | Tested in CI (recorded payloads) | Live host session |
 |---|---|---|---|---|---|---|---|
-| Claude Code (`PreToolUse`) | ✓ `Bash`, `PowerShell` | ✓ `Read`, `Glob`, `Grep` | ✓ `Write`, `Edit`, `NotebookEdit` | ✓ `WebFetch` → `call_api`; MCP tools are unmapped → `ask` | ✓ | ✓ | **Not run in CI — unverified live** |
+| Claude Code (`PreToolUse`) | ✓ `Bash`, `PowerShell` | ✓ `Read`, `Glob`, `Grep` | ✓ `Write`, `Edit`, `NotebookEdit` | ✓ `WebFetch` → `call_api`; MCP tools are unmapped → `ask` | ✓ | ✓ | [Linux CLI fixture](#claude-code-session), Bash and Read only |
 | Cursor (`beforeShellExecution`, no matcher) | ✓ every shell command string, incl. `bash -c`, `pwsh`, `bun`, `deno` | — | — | — | ✓ | ✓ | **Not run in CI — unverified live** (matcher semantics per Cursor docs) |
 | Cursor (`preToolUse`, `beforeReadFile`, `beforeMCPExecution`) | ✓ `Shell` tool | ✓ `Read`, `Grep` | ✓ `Write`, `Edit`, `Delete` | ✓ `MCP:*` | `before*` ✓; `preToolUse` ✗ (`ask` → deny) | ✓ | **Not run in CI — unverified live** |
 | Codex (`PreToolUse`) | ✓ `Bash` | ✗ no read mapping in the matcher | ✓ `apply_patch`, `Write`, `Edit` (a path is required; pathless `apply_patch` denies) | ✓ `mcp__*` → `call_api` | ✗ left to Codex's native prompt | ✓ | **Not run in CI — unverified live** |
@@ -46,6 +46,28 @@ undo deletes it again.
 Use the [host instructions](./hooks.md) for the selected integration.
 A clean configuration check alone cannot confirm that the host sent an
 event. Compare activity before and after the task in the same workspace.
+
+## Claude Code session
+
+On 15 December 2026, Claude Code 2.1.347 ran in print mode on Linux with Node 24.24.0
+and the packed 2.2.3 candidate built from [e70d218](https://github.com/shubhusion/Permiscope/commit/e70d21814f3b5900db3076884e587eadde4a7f2b).
+A local scripted model supplied deterministic tool requests. The actual host loaded the
+generated project hook and returned the following results in a disposable Git project.
+
+| Request | Decision | Host observation |
+| --- | --- | --- |
+| `git status` | Allow | Git returned workspace status |
+| `node --version` | Block | Host reported the pre-tool hook block |
+| Read synthetic `review.env` | Require approval | No interactive reviewer. The host denied the read. |
+
+Doctor counted three decisions. The verifier checked five signatures across entries and
+anchors with zero missing keys or invalid signatures. Undo removed the generated
+Claude settings file. [Read the sample receipt](https://shubhusion.github.io/Permiscope/demo/receipt.html).
+
+This run did not exercise an interactive grant, a hosted model, Windows or every mapped tool.
+The Codex CLI session stopped during sandbox startup before hooks ran. Cursor was unavailable.
+The available OpenCode 1.19.6 was outside the plugin's supported 2.x range.
+Keep [#358](https://github.com/shubhusion/Permiscope/issues/358) open for these checks.
 
 ## Recording a live session
 

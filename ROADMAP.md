@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status:** v2.2.3 aligned in-tree (release pending) · alpha
+**Status:** v2.2.3 · alpha · [Published versions](https://github.com/shubhusion/Permiscope/releases)
 [![CI](https://github.com/shubhusion/Permiscope/actions/workflows/ci.yml/badge.svg)](https://github.com/shubhusion/Permiscope/actions/workflows/ci.yml)
 **[Live demo →](https://shubhusion.github.io/Permiscope/)** ·
 [Eval corpus](./eval/cases.json) · [Security policy](./SECURITY.md) ·
@@ -31,6 +31,8 @@ one. This sequencing is recorded in
 [ADR-0040](./docs/adr/0040-pilot-evidence-gate.md).
 
 ## Now
+
+[Watch the approval demo](https://shubhusion.github.io/Permiscope/demo/) or review the [Claude Code session](./docs/hook-coverage.md#claude-code-session). Live results for other hosts remain tracked in #358.
 
 ### Validation gate
 

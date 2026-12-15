@@ -288,7 +288,7 @@
 }
 
 .landing-demo .section-head { margin: 0; }
-.landing-demo .section-head a { display: inline-block; margin-top: 8px; }
+.landing-demo .section-head a { display: block; width: fit-content; margin-top: 8px; }
 
 .prompt-preview summary {
   cursor: pointer;
