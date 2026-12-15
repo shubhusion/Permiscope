@@ -20,6 +20,8 @@ the bundled same-machine backend. Corrupt shared state fails closed.
 - A policy-blocked call does not consume an execution.
 - Concurrent callers cannot exceed the cap; a reservation can still fail after INTENT.
 - Cross-host deployments must supply their own atomic store.
+- A configured `budget` is a default per-principal limit for every principal; counters
+  remain separate per principal, and explicit `BudgetTracker` entries override the default.
 
 ## Alternatives
 
