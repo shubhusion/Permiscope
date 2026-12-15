@@ -10,6 +10,11 @@ export interface JwtVerifierOptions {
   idClaim?: string;
   roleClaim?: string;
   clockToleranceSeconds?: number;
+  /**
+   * Accept tokens that omit `exp`. Defaults to false: expiry is required.
+   * Non-numeric or non-finite `exp`, `nbf` and `iat` claims are always rejected.
+   */
+  allowMissingExp?: boolean;
 }
 
 interface DecodedToken {
@@ -20,7 +25,11 @@ interface DecodedToken {
 }
 
 function decodePart(part: string): Record<string, any> {
-  return JSON.parse(Buffer.from(part, 'base64url').toString('utf-8'));
+  const decoded: unknown = JSON.parse(Buffer.from(part, 'base64url').toString('utf-8'));
+  if (decoded === null || typeof decoded !== 'object' || Array.isArray(decoded)) {
+    throw new Error('Invalid principal token');
+  }
+  return decoded as Record<string, any>;
 }
 
 function decodeToken(token: string): DecodedToken {
@@ -59,18 +68,35 @@ function verifyTokenSignature(token: DecodedToken, options: JwtVerifierOptions):
   if (!valid) throw new Error('Invalid principal token signature');
 }
 
+function numericClaim(
+  payload: Record<string, any>,
+  claim: 'exp' | 'nbf' | 'iat',
+): number | undefined {
+  const value = payload[claim];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error(`Token ${claim} claim must be a finite number`);
+  }
+  return value;
+}
+
 function assertTokenClaims(
   payload: Record<string, any>,
   options: JwtVerifierOptions,
   now: number,
 ): void {
   const tolerance = options.clockToleranceSeconds ?? 30;
-  if (payload.exp !== undefined && now > payload.exp + tolerance) {
+  const exp = numericClaim(payload, 'exp');
+  if (exp === undefined) {
+    if (options.allowMissingExp !== true) throw new Error('Token missing expiry claim');
+  } else if (now > exp + tolerance) {
     throw new Error('Token expired');
   }
-  if (payload.nbf !== undefined && now < payload.nbf - tolerance) {
+  const nbf = numericClaim(payload, 'nbf');
+  if (nbf !== undefined && now < nbf - tolerance) {
     throw new Error('Token not valid yet');
   }
+  numericClaim(payload, 'iat');
   if (options.issuer && payload.iss !== options.issuer) {
     throw new Error('Token issuer mismatch');
   }
