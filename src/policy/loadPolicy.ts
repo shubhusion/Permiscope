@@ -96,26 +96,45 @@ function guardrailKeys(scope: PermissionScope): string[] {
 }
 
 /**
+ * Mirrors PolicyEngine matching enough to know whether a scope can govern
+ * `run_command`: either the exact action name or a suffix wildcard prefix such
+ * as `run_*` or `*`.
+ */
+function matchesRunCommand(actionName: string): boolean {
+  return (
+    actionName === 'run_command' ||
+    (actionName.endsWith('*') && 'run_command'.startsWith(actionName.slice(0, -1)))
+  );
+}
+
+interface DeclarativeScopeOrigin {
+  scopeNumber: number;
+  allowUnrestricted: boolean;
+}
+
+/**
  * An ALLOW scope for run_command without allowedCommands means "any executable".
- * Require an explicit opt-in instead of letting a policy-file edit silently
- * restore unrestricted command execution.
+ * A post-merge invariant requires an explicit declarative opt-in for every
+ * declarative scope that matches run_command (exact or wildcard). Code-defined
+ * base scopes that were never created or replaced by the policy file are exempt.
  */
 function requireCommandAllowlistOptIn(
-  incoming: PolicyFileScope,
-  index: number,
-  actionName: string,
-  baseHadAllowlist: boolean,
+  scopes: PermissionScope[],
+  origins: Map<number, DeclarativeScopeOrigin>,
 ): void {
-  if (
-    actionName === 'run_command' &&
-    incoming.decision === 'ALLOW' &&
-    incoming.allowedCommands === undefined &&
-    baseHadAllowlist &&
-    incoming.allowUnrestrictedCommands !== true
-  ) {
-    throw new Error(
-      `Scope ${index}: dropping the run_command allowlist requires "allowUnrestrictedCommands": true`,
-    );
+  for (const [index, scope] of scopes.entries()) {
+    const origin = origins.get(index);
+    if (!origin) continue;
+    if (
+      scope.decision === 'ALLOW' &&
+      scope.allowedCommands === undefined &&
+      matchesRunCommand(scope.actionName) &&
+      !origin.allowUnrestricted
+    ) {
+      throw new Error(
+        `Scope ${origin.scopeNumber}: unrestricted run_command ALLOW scope requires "allowUnrestrictedCommands": true`,
+      );
+    }
   }
 }
 
@@ -131,6 +150,7 @@ export function mergePolicy(
 ): { policy: Policy; warnings: string[] } {
   const warnings: string[] = [];
   const scopes: PermissionScope[] = base.scopes.map((scope) => cloneScope(scope, baseDir));
+  const origins = new Map<number, DeclarativeScopeOrigin>();
   const indexById = new Map<string, number>();
   scopes.forEach((scope, index) => {
     if (!scope.id) return;
@@ -172,20 +192,16 @@ export function mergePolicy(
         },
         baseDir,
       );
-      requireCommandAllowlistOptIn(
-        incoming,
-        index + 1,
-        scope.actionName,
-        base.scopes.some(
-          (candidate) => candidate.actionName === 'run_command' && candidate.allowedCommands,
-        ),
-      );
       const matches = scopes.filter((existing) => existing.actionName === scope.actionName);
       if (matches.length && scope.decision === 'ALLOW') {
         warnings.push(
           `Scope ${index + 1}: a new ALLOW scope cannot loosen or override an existing scope's guardrails; use mode: "replace" with the target id`,
         );
       }
+      origins.set(scopes.length, {
+        scopeNumber: index + 1,
+        allowUnrestricted: incoming.allowUnrestrictedCommands === true,
+      });
       scopes.push(scope);
       continue;
     }
@@ -230,25 +246,28 @@ export function mergePolicy(
         `Scope ${index + 1}: ${incoming.id} uses code predicates and cannot be replaced from JSON; use mode: "extend" or definePolicy() in code`,
       );
     }
+    if (incoming.actionName && incoming.actionName !== baseScope.actionName) {
+      throw new Error(
+        `Scope ${index + 1}: replace cannot change actionName (${baseScope.actionName})`,
+      );
+    }
     if (!incoming.decision) {
       throw new Error(`Scope ${index + 1}: replace requires a decision`);
     }
-    requireCommandAllowlistOptIn(
-      incoming,
-      index + 1,
-      incoming.actionName ?? baseScope.actionName,
-      baseScope.allowedCommands !== undefined,
-    );
     const dropped = guardrailKeys(baseScope).filter(
       (key) => incoming[key as keyof PolicyFileScope] === undefined,
     );
     if (dropped.length) {
       warnings.push(`Scope ${index + 1}: replacing ${incoming.id} drops ${dropped.join(', ')}`);
     }
+    origins.set(targetIndex, {
+      scopeNumber: index + 1,
+      allowUnrestricted: incoming.allowUnrestrictedCommands === true,
+    });
     scopes[targetIndex] = cloneScope(
       {
         id: baseScope.id,
-        actionName: incoming.actionName ?? baseScope.actionName,
+        actionName: baseScope.actionName,
         decision: incoming.decision,
         allowedPaths: incoming.allowedPaths,
         allowedCommands: incoming.allowedCommands,
@@ -258,6 +277,8 @@ export function mergePolicy(
       baseDir,
     );
   }
+
+  requireCommandAllowlistOptIn(scopes, origins);
 
   return { policy: { ...base, scopes }, warnings };
 }

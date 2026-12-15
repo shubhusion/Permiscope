@@ -3,9 +3,14 @@ import * as os from 'os';
 import * as path from 'path';
 import { PermiscopeAdapter } from '../../adapters/PermiscopeAdapter';
 import { McpGovernor } from '../../adapters/McpGovernor';
-import { Action } from '../../core/types';
+import { Action, Policy } from '../../core/types';
 import { PolicyEngine } from '../../engine/PolicyEngine';
-import { loadPolicyFile, PolicyFileError, resolvePolicy } from '../../policy/loadPolicy';
+import {
+  loadPolicyFile,
+  mergePolicy,
+  PolicyFileError,
+  resolvePolicy,
+} from '../../policy/loadPolicy';
 import { createSidecar } from '../../sidecar/server';
 import { AuditLogger } from '../../logging/AuditLogger';
 
@@ -134,6 +139,159 @@ describe('declarative policy files', () => {
     expect(
       loaded.policy.scopes.find((scope) => scope.id === 'run_command:default')?.allowedCommands,
     ).toBeUndefined();
+  });
+
+  test('an explicit opt-in allows a new unrestricted command scope', () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'run_command', decision: 'ALLOW', allowUnrestrictedCommands: true }],
+    });
+    const loaded = loadPolicyFile(file, { baseDir: dir });
+    expect(
+      loaded.policy.scopes.some(
+        (scope) => scope.actionName === 'run_command' && scope.allowedCommands === undefined,
+      ),
+    ).toBe(true);
+  });
+
+  test('replace cannot change a scope actionName', () => {
+    const dir = tempDir();
+    const file = writePolicy(dir, {
+      version: 1,
+      scopes: [
+        {
+          id: 'write_file:default',
+          mode: 'replace',
+          actionName: 'run_command',
+          decision: 'ALLOW',
+          allowedCommands: ['echo hi'],
+        },
+      ],
+    });
+    expect(() => loadPolicyFile(file, { baseDir: dir })).toThrow(PolicyFileError);
+    expect(() => loadPolicyFile(file, { baseDir: dir })).toThrow(
+      /replace cannot change actionName/,
+    );
+  });
+
+  test('the two-scope rename bypass fails validation', () => {
+    const dir = tempDir();
+    const file = writePolicy(
+      dir,
+      {
+        version: 1,
+        scopes: [
+          {
+            id: 'run_command:default',
+            mode: 'replace',
+            actionName: 'host_capability',
+            decision: 'ALLOW',
+          },
+          {
+            id: 'host_capability:default',
+            mode: 'replace',
+            actionName: 'run_command',
+            decision: 'ALLOW',
+          },
+        ],
+      },
+      'rename.json',
+    );
+    expect(() => loadPolicyFile(file, { baseDir: dir })).toThrow(/cannot change actionName/);
+  });
+
+  test('wildcard ALLOW scopes matching run_command require the explicit opt-in', () => {
+    const dir = tempDir();
+    for (const actionName of ['run_*', '*']) {
+      const file = writePolicy(
+        dir,
+        { version: 1, scopes: [{ actionName, decision: 'ALLOW' }] },
+        `wildcard-${actionName.length}.json`,
+      );
+      expect(() => loadPolicyFile(file, { baseDir: dir })).toThrow(/allowUnrestrictedCommands/);
+    }
+
+    const withAllowlist = writePolicy(
+      dir,
+      {
+        version: 1,
+        scopes: [{ actionName: 'run_*', decision: 'ALLOW', allowedCommands: ['echo hi'] }],
+      },
+      'wildcard-allowlist.json',
+    );
+    expect(loadPolicyFile(withAllowlist, { baseDir: dir }).policy.scopes).toHaveLength(6);
+
+    const optedIn = writePolicy(
+      dir,
+      {
+        version: 1,
+        scopes: [{ actionName: 'run_*', decision: 'ALLOW', allowUnrestrictedCommands: true }],
+      },
+      'wildcard-optin.json',
+    );
+    expect(loadPolicyFile(optedIn, { baseDir: dir }).policy.scopes).toHaveLength(6);
+  });
+
+  test('code-defined base scopes are exempt while declarative replacements need opt-in', () => {
+    const dir = tempDir();
+    const basePolicy: Policy = {
+      scopes: [
+        { id: 'code:commands', actionName: 'run_command', decision: 'ALLOW' },
+        { id: 'code:wildcard', actionName: 'run_*', decision: 'ALLOW' },
+      ],
+    };
+    const unrelated = writePolicy(dir, {
+      version: 1,
+      scopes: [{ actionName: 'mcp:note', decision: 'BLOCK' }],
+    });
+    const loaded = loadPolicyFile(unrelated, { baseDir: dir, basePolicy });
+    expect(
+      loaded.policy.scopes.find((scope) => scope.id === 'code:commands')?.allowedCommands,
+    ).toBeUndefined();
+
+    const extended = mergePolicy(
+      basePolicy,
+      [{ id: 'code:commands', mode: 'extend', blockedCommandPatterns: ['rm -rf'] }],
+      dir,
+    );
+    expect(
+      extended.policy.scopes.find((scope) => scope.id === 'code:commands')?.allowedCommands,
+    ).toBeUndefined();
+
+    expect(() =>
+      mergePolicy(basePolicy, [{ id: 'code:commands', mode: 'replace', decision: 'ALLOW' }], dir),
+    ).toThrow(/allowUnrestrictedCommands/);
+    expect(() =>
+      mergePolicy(basePolicy, [{ id: 'code:wildcard', mode: 'replace', decision: 'ALLOW' }], dir),
+    ).toThrow(/allowUnrestrictedCommands/);
+
+    const replacedWithOptIn = mergePolicy(
+      basePolicy,
+      [
+        {
+          id: 'code:commands',
+          mode: 'replace',
+          decision: 'ALLOW',
+          allowUnrestrictedCommands: true,
+        },
+      ],
+      dir,
+    );
+    expect(
+      replacedWithOptIn.policy.scopes.find((scope) => scope.id === 'code:commands')
+        ?.allowedCommands,
+    ).toBeUndefined();
+  });
+
+  test('a new unrestricted command scope is rejected even without a base allowlist', () => {
+    const dir = tempDir();
+    const basePolicy: Policy = {
+      scopes: [{ id: 'other:default', actionName: 'other', decision: 'ALLOW' }],
+    };
+    expect(() =>
+      mergePolicy(basePolicy, [{ actionName: 'run_command', decision: 'ALLOW' }], dir),
+    ).toThrow(/allowUnrestrictedCommands/);
   });
 
   test('rejects unknown ids, duplicate ids and mode without id', () => {
