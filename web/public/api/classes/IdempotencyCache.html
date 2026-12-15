@@ -14,7 +14,9 @@
 <div class="tsd-comment tsd-typography"><p>Bounded, TTL'd replay cache for side-effecting requests. Keys are hashed so
 bearer tokens never appear in memory as part of a cache key. Concurrent
 duplicates share one in-flight execution. Entries are request-bound by a
-canonical payload fingerprint so a key cannot replay a different action.</p>
+canonical payload fingerprint so a key cannot replay a different action.
+Only results with committed side effects are retained; pre-execution
+outcomes are returned but never cached or replayed.</p>
 </div></section>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
