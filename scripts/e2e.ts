@@ -277,7 +277,10 @@ async function main(): Promise<void> {
 
     console.log('JWT principals:');
     const secret = 'e2e-jwt-secret';
-    const jwt = signHs256Token({ sub: 'alice', roles: ['admin'] }, secret);
+    const jwt = signHs256Token(
+      { sub: 'alice', roles: ['admin'], exp: Math.floor(Date.now() / 1000) + 600 },
+      secret,
+    );
     const principal = await withRequestContext({ token: jwt }, () =>
       verifiedPrincipalProvider({ secret })({
         actionName: 'noop',

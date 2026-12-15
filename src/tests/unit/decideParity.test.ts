@@ -9,7 +9,7 @@ import { Action } from '../../core/types';
 const secret = 'parity-secret';
 
 function token(roles: string[]): string {
-  return signHs256Token({ sub: 'alice', roles }, secret);
+  return signHs256Token({ sub: 'alice', roles, exp: Math.floor(Date.now() / 1000) + 600 }, secret);
 }
 
 function action(): Action {
