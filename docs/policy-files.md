@@ -70,8 +70,10 @@ Scopes with an `id` can be targeted precisely:
 
 - **`replace`** (requires `id`): substitutes a whole declarative scope. `decision` is
   required. Predicate-based scopes (`read_file:sensitive`) cannot be replaced from JSON —
-  use `extend` or `definePolicy()` in code. The loader warns when a replacement drops
-  existing guardrails, because an omitted allowlist or path list changes the policy.
+  use `extend` or `definePolicy()` in code. `replace` cannot change `actionName` either;
+  define a new scope or use a code-defined policy when an action needs a different name.
+  The loader warns when a replacement drops existing guardrails, because an omitted
+  allowlist or path list changes the policy.
 
 - **New scope** (no `id`): requires `actionName` and `decision`. It is appended. New `ALLOW`
   scopes cannot loosen an existing scope's guardrails; the most restrictive decision wins.
@@ -82,10 +84,15 @@ Scopes with an `id` can be targeted precisely:
 Relative entries in `allowedPaths` resolve against the **project root** (the directory where
 the host runs), not the policy file's directory. They are converted to absolute paths at
 load time so later cwd changes cannot alter containment. An explicitly empty
-`allowedCommands` list denies every command. Omitting it on a new `run_command` ALLOW scope,
-or dropping it with `mode: "replace"`, now fails validation: set
-`"allowUnrestrictedCommands": true` on that scope to opt in deliberately. See
-[ADR-0031](./adr/0031-explicit-unrestricted-commands.md).
+`allowedCommands` list denies every command. Omitting it on a declarative `ALLOW` scope
+that can match `run_command` — exactly or through a suffix wildcard such as `run_*` or
+`*` — fails validation unless the scope sets `"allowUnrestrictedCommands": true`. The
+same opt-in is required when `mode: "replace"` drops an existing `allowedCommands`
+guardrail. The invariant is checked after all file scopes are merged, so renaming scopes
+cannot sidestep it; `replace` and `extend` both refuse to change `actionName`, and
+code-defined base scopes that were not created or replaced by the file are exempt. See
+[ADR-0031](./adr/0031-explicit-unrestricted-commands.md) and
+[ADR-0053](./adr/0053-policy-replace-and-unrestricted-command-invariant.md).
 
 Command allowlist entries are parsed without a shell and block patterns are checked
 conservatively when the file is loaded: nested quantifiers, alternation inside a quantified

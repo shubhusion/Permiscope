@@ -63,3 +63,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0050](./0050-report-output-sanitized.md)                | Report output sanitized at every field; verifier errors never echo log content | Accepted               |
 | [0051](./0051-require-finite-jwt-expiry.md)              | Verified JWTs require a finite numeric expiry                                  | Accepted               |
 | [0052](./0052-scrub-child-process-environment.md)        | Governed child processes do not inherit `PERMISCOPE_*` environment             | Accepted               |
+| [0053](./0053-policy-replace-and-unrestricted-command-invariant.md) | Policy replace cannot rename scopes; unrestricted-command opt-in checked post-merge | Accepted |
