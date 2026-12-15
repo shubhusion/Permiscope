@@ -32,7 +32,7 @@ export interface AdapterConfig {
   approvalTimeoutMs?: number;
   approvalCache?: ApprovalCache;
   auditLogger?: AuditLogger;
-  /** Per-principal call/spend limits enforced by the gateway. */
+  /** Per-principal call/spend limits applied to every resolved principal. */
   budget?: Budget;
   /** Shared budget backend for multiple adapter instances. */
   budgetStore?: BudgetStore;

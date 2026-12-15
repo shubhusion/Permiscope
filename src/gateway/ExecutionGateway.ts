@@ -76,6 +76,7 @@ export interface GatewayOptions {
   approvalPollIntervalMs?: number;
   approvalCache?: ApprovalCache;
   auditLogger?: AuditLogger;
+  /** Per-principal call/spend limits applied to every resolved principal. */
   budget?: Budget;
   budgetTracker?: BudgetTracker;
   /** Optional shared backend used when the gateway builds its own tracker. */
@@ -120,10 +121,10 @@ export class ExecutionGateway {
     this.shadowMode = options.shadowMode ?? false;
     this.clock = options.clock ?? (() => new Date());
     if (!this.budgetTracker && options.budget) {
-      this.budgetTracker = new BudgetTracker(
-        { [this.defaultPrincipalId]: options.budget },
-        options.budgetStore,
-      );
+      // The single configured budget is a per-principal policy for every
+      // principal; counters stay keyed by the authenticated identity. A
+      // BudgetTracker with explicit entries can override it per principal.
+      this.budgetTracker = new BudgetTracker({}, options.budgetStore, options.budget);
     }
   }
 

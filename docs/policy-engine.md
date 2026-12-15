@@ -290,8 +290,13 @@ const gateway = new ExecutionGateway(engine, executors, {
 });
 ```
 
-Budgets are keyed by the authenticated principal and reset after `windowMs`. Ordering
-is deliberate:
+Budgets are keyed by the authenticated principal and reset after `windowMs`. A single
+`budget` (or `PermiscopeAdapter`'s `budget`) is a per-principal policy: every principal
+resolved from `principalProvider` gets its own counter governed by that limit, so a
+verified principal never falls through to unlimited. To set different limits for specific
+principals, pass a `BudgetTracker` and call `configure(principalId, budget)`;
+`configureDefault()` changes the fallback for principals without an explicit entry.
+Ordering is deliberate:
 
 1. `noteAttempt()` records every governable call, including policy-blocked ones.
 2. `check()` is a non-mutating preflight — a blocked call does **not** burn an execution.

@@ -40,21 +40,37 @@ export interface BudgetStore {
 
 const DEFAULT_WINDOW_MS = 3_600_000;
 
-/** Budget enforcement keyed by authenticated principal. */
+/**
+ * Budget enforcement keyed by authenticated principal. A `defaultBudget`
+ * applies to every principal that does not have an explicit entry, so a
+ * configured budget can never silently become unlimited for a new or verified
+ * principal identity.
+ */
 export class BudgetTracker {
   private budgets = new Map<string, Budget>();
   private state = new Map<string, BudgetSnapshot>();
   private store?: BudgetStore;
+  private defaultBudget?: Budget;
 
-  constructor(budgets: Record<string, Budget> = {}, store?: BudgetStore) {
+  constructor(budgets: Record<string, Budget> = {}, store?: BudgetStore, defaultBudget?: Budget) {
     for (const [principal, budget] of Object.entries(budgets)) {
       this.budgets.set(principal, budget);
     }
     this.store = store;
+    this.defaultBudget = defaultBudget;
   }
 
   configure(principal: string, budget: Budget): void {
     this.budgets.set(principal, budget);
+  }
+
+  /** Sets the budget used for principals without an explicit entry. */
+  configureDefault(budget: Budget | undefined): void {
+    this.defaultBudget = budget;
+  }
+
+  private budgetFor(principal: string): Budget | undefined {
+    return this.budgets.get(principal) ?? this.defaultBudget;
   }
 
   reset(principal: string): void {
@@ -106,7 +122,7 @@ export class BudgetTracker {
 
   /** Non-mutating preflight. Use before evaluation so blocked calls do not burn a call. */
   async check(principal: string): Promise<BudgetCheck> {
-    const budget = this.budgets.get(principal);
+    const budget = this.budgetFor(principal);
     if (!budget) return { allowed: true };
     const { state } = await this.load(principal, budget.windowMs ?? DEFAULT_WINDOW_MS);
     if (
@@ -124,7 +140,7 @@ export class BudgetTracker {
 
   /** Records that a governable call arrived, whether or not it was allowed. */
   async noteAttempt(principal: string): Promise<void> {
-    const budget = this.budgets.get(principal);
+    const budget = this.budgetFor(principal);
     if (!budget) return;
     const { state, expected } = await this.load(principal, budget.windowMs ?? DEFAULT_WINDOW_MS);
     await this.commit(principal, expected, { ...state, attempts: state.attempts + 1 });
@@ -132,7 +148,7 @@ export class BudgetTracker {
 
   /** Atomically reserves one execution. Call only just before the real side effect. */
   async consumeExecution(principal: string, amount?: number): Promise<BudgetCheck> {
-    const budget = this.budgets.get(principal);
+    const budget = this.budgetFor(principal);
     if (!budget) return { allowed: true };
     const windowMs = budget.windowMs ?? DEFAULT_WINDOW_MS;
     const cost = amount ?? budget.costPerCall ?? 0;

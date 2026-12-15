@@ -4,6 +4,8 @@ import { ApprovalCache } from '../../gateway/ApprovalCache';
 import { AuditLogger } from '../../logging/AuditLogger';
 import { PolicyEngine } from '../../engine/PolicyEngine';
 import { Action } from '../../core/types';
+import { withRequestContext } from '../../core/requestContext';
+import { signHs256Token, verifiedPrincipalProvider } from '../../auth/verifiedPrincipal';
 
 const auditLogger = { log: async () => undefined } as unknown as AuditLogger;
 const approvalCache = {
@@ -20,7 +22,13 @@ function action(): Action {
   };
 }
 
-function gateway(tracker?: BudgetTracker) {
+function gateway(
+  tracker?: BudgetTracker,
+  options: {
+    budget?: { maxCalls?: number };
+    principalProvider?: (action: Action) => { id: string } | Promise<{ id: string }>;
+  } = {},
+) {
   return new ExecutionGateway(
     new PolicyEngine({ scopes: [{ actionName: 'safe', decision: 'ALLOW' }] }),
     { safe: async () => 'ok' },
@@ -28,6 +36,7 @@ function gateway(tracker?: BudgetTracker) {
       auditLogger,
       approvalCache,
       defaultPrincipalId: 'budget-test',
+      ...options,
       ...(tracker ? { budgetTracker: tracker } : {}),
     },
   );
@@ -124,5 +133,63 @@ describe('action budgets', () => {
 
     expect((await gateway(first).run(action())).success).toBe(true);
     expect((await gateway(second).run(action())).reasonCode).toBe('BUDGET_EXCEEDED');
+  });
+
+  test('gateway budget applies to a verified principal different from the default id', async () => {
+    const secret = 'budget-verify-secret';
+    const token = signHs256Token(
+      { sub: 'alice', exp: Math.floor(Date.now() / 1000) + 600 },
+      secret,
+    );
+    const gw = gateway(undefined, {
+      budget: { maxCalls: 1 },
+      principalProvider: verifiedPrincipalProvider({ secret }),
+    });
+
+    const first = await withRequestContext({ token }, () => gw.run(action()));
+    expect(first.success).toBe(true);
+    expect(first.budgetRemaining).toEqual({ calls: 0, spend: null });
+
+    const second = await withRequestContext({ token }, () => gw.run(action()));
+    expect(second.decision).toBe('BLOCK');
+    expect(second.reasonCode).toBe('BUDGET_EXCEEDED');
+  });
+
+  test('gateway budget keeps separate counters per principal', async () => {
+    let current = 'alice';
+    const gw = gateway(undefined, {
+      budget: { maxCalls: 1 },
+      principalProvider: () => ({ id: current }),
+    });
+
+    expect((await gw.run(action())).success).toBe(true);
+    expect((await gw.run(action())).reasonCode).toBe('BUDGET_EXCEEDED');
+
+    current = 'bob';
+    expect((await gw.run(action())).success).toBe(true);
+    expect((await gw.run(action())).reasonCode).toBe('BUDGET_EXCEEDED');
+  });
+
+  test('explicit tracker configuration overrides the default budget', async () => {
+    const tracker = new BudgetTracker({}, undefined, { maxCalls: 5 });
+    tracker.configure('alice', { maxCalls: 1 });
+    let current = 'alice';
+    const gw = gateway(tracker, { principalProvider: () => ({ id: current }) });
+
+    expect((await gw.run(action())).success).toBe(true);
+    expect((await gw.run(action())).reasonCode).toBe('BUDGET_EXCEEDED');
+
+    current = 'bob';
+    expect((await gw.run(action())).success).toBe(true);
+    expect((await gw.run(action())).success).toBe(true);
+  });
+
+  test('configureDefault sets the fallback for principals without an entry', async () => {
+    const tracker = new BudgetTracker({ alice: { maxCalls: 1 } });
+    tracker.configureDefault({ maxCalls: 1 });
+    expect((await tracker.consumeExecution('bob')).allowed).toBe(true);
+    expect((await tracker.consumeExecution('bob')).allowed).toBe(false);
+    expect((await tracker.consumeExecution('alice')).allowed).toBe(true);
+    expect((await tracker.consumeExecution('alice')).allowed).toBe(false);
   });
 });
