@@ -29,10 +29,21 @@ export class IdempotencyCapacityError extends Error {
 }
 
 /**
+ * Only results whose side effects committed are safe to replay. A pre-execution
+ * block (for example approval not yet granted or budget exhausted) must not be
+ * cached, so a retry after the operator or budget changes can execute.
+ */
+function isReplayable(result: GatewayResult): boolean {
+  return result.sideEffects === 'committed';
+}
+
+/**
  * Bounded, TTL'd replay cache for side-effecting requests. Keys are hashed so
  * bearer tokens never appear in memory as part of a cache key. Concurrent
  * duplicates share one in-flight execution. Entries are request-bound by a
  * canonical payload fingerprint so a key cannot replay a different action.
+ * Only results with committed side effects are retained; pre-execution
+ * outcomes are returned but never cached or replayed.
  */
 export class IdempotencyCache {
   private entries = new Map<string, CacheEntry>();
@@ -75,6 +86,7 @@ export class IdempotencyCache {
     result: GatewayResult,
     fingerprint?: string,
   ): Promise<void> {
+    if (!isReplayable(result)) return;
     const cacheKey = this.cacheKey(principal, key);
     this.entries.delete(cacheKey);
     this.entries.set(cacheKey, {
@@ -123,8 +135,12 @@ export class IdempotencyCache {
       if (fingerprint !== undefined && inFlight.fingerprint !== fingerprint) {
         throw new IdempotencyConflictError();
       }
-      // Every coalesced caller is a replay of the one in-flight computation.
-      return inFlight.promise.then((result) => ({ ...result, replayed: true }));
+      // Every coalesced caller shares the one in-flight computation. Mark it
+      // as a replay only when that result is cacheable; pre-execution outcomes
+      // are not stored and do not poison later retries.
+      return inFlight.promise.then((result) =>
+        isReplayable(result) ? { ...result, replayed: true } : result,
+      );
     }
 
     if (this.pending.size >= this.maxPending) {
@@ -133,7 +149,9 @@ export class IdempotencyCache {
 
     const promise = compute()
       .then(async (result) => {
-        await this.set(principal, key, result, fingerprint);
+        if (isReplayable(result)) {
+          await this.set(principal, key, result, fingerprint);
+        }
         return result;
       })
       .finally(() => {

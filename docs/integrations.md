@@ -155,7 +155,10 @@ Endpoints (all except `/health` require `Authorization: Bearer <token>`):
 `POST /v1/execute` accepts an optional `Idempotency-Key` header. Keys are scoped to the
 authenticated principal and bound to a canonical fingerprint of the action name,
 parameters and reason. A retry with the same key and fingerprint replays the stored
-result with `replayed: true` instead of executing again. Reusing a key for different
+result with `replayed: true` instead of executing again. Only results with committed
+side effects are cached; pre-execution blocks (for example `APPROVAL_NOT_GRANTED` or
+`BUDGET_EXCEEDED` with `sideEffects: "none"`) are not cached, so retrying the same key
+after approval or budget changes can execute. Reusing a key for different
 request contents returns HTTP `409` with code `IDEMPOTENCY_KEY_REUSE`. The cache is
 bounded (1000 completed entries and 1000 pending operations by default); when pending
 work is full, new keys return HTTP `503` with code `IDEMPOTENCY_CAPACITY`, while an
