@@ -396,6 +396,8 @@ export default function Landing() {
             <h2 id="demo-heading">Run the demo locally</h2>
             <p>Use Node.js 24+ to see an allowed command and a policy block.</p>
             <a href={guide('approval-starter')}>Try the human approval walkthrough</a>
+            <a href="./demo/index.html">Watch the 36-second demo</a>
+            <a href="./demo/receipt.html">See a Claude Code activity receipt</a>
           </div>
           <div className="setup-demo-command">
             <code>{DEMO_COMMAND}</code>

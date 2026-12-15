@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Permiscope report</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:2rem;color:#111}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #ccc;padding:.35rem .5rem;text-align:left;font-size:.9rem}
+th{background:#f4f4f4}
+code{font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<h1>Permiscope report</h1>
+<p>3 actions · 1 blocked · 1 approval request · chain verified ✓</p>
+<p>Generated <time>2026-12-15T15:05:48.598Z</time> · since 2026-12-14T15:05:48.598Z · log <code>.permiscope/logs/hooks</code></p>
+<p>Chain verified ✓ · signatures: 5 verified, 0 unsigned, 0 missing key, 0 invalid · 1 allowed · 1 blocked · 1 approval request</p>
+<h2>By host</h2>
+<ul><li>claude-code: 3</li></ul>
+<h2>Decisions</h2>
+<table>
+<thead><tr><th>Timestamp</th><th>Host</th><th>Action</th><th>Decision</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>2026-12-15T15:05:43.696Z</td><td>claude-code</td><td>run_command (git)</td><td>ALLOW</td><td>ALLOWED</td></tr>
+<tr><td>2026-12-15T15:05:45.354Z</td><td>claude-code</td><td>run_command (node)</td><td>BLOCK</td><td>GUARDRAIL_COMMAND_NOT_ALLOWED</td></tr>
+<tr><td>2026-12-15T15:05:47.153Z</td><td>claude-code</td><td>read_file (review.env)</td><td>REQUIRE_APPROVAL</td><td>APPROVAL_REQUIRED</td></tr>
+</tbody>
+</table>
+</body>
+</html>

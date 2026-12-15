@@ -145,3 +145,23 @@ test('landing dark mode is keyboard accessible, persistent, and readable on mobi
   await toggle.click();
   await expect(landing).toHaveAttribute('data-theme', 'light');
 });
+
+test('walkthrough links to the receipt and original decision report', async ({ page, request }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Watch the 36-second demo' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Should the agent export this report?' }),
+  ).toBeVisible();
+  const src = await page.locator('video').getAttribute('src');
+  expect(src).toBe('permiscope.mp4');
+  const video = await request.get(new URL(src!, page.url()).href);
+  expect(video.ok()).toBe(true);
+  expect((await video.body()).subarray(4, 8).toString()).toBe('ftyp');
+  await page.locator('summary').click();
+  await expect(page.getByText('A separate Claude Code test', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'View a sample receipt' }).click();
+  await expect(page.getByText('APPROVAL REQUESTED', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'View the redacted CLI export' }).click();
+  await expect(page.locator('tbody tr')).toHaveCount(3);
+  await expect(page.locator('body')).toContainText('5 verified, 0 unsigned');
+});

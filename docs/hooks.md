@@ -323,7 +323,7 @@ By default, evaluated hook decisions write a
 
 Which tools each host hands to Permiscope, whether `ask` is enforced there, and how each
 claim was verified (recorded-payload unit tests in CI; live host sessions are **not** run
-in CI, except a manual OpenCode smoke test) is published in the
+in CI, with separate manual host checks) is published in the
 [host coverage matrix](./hook-coverage.md). Short version: Claude Code governs
 shell/file/read/`WebFetch` with `ask`; Cursor governs every shell command (no matcher,
 ADR-0045) plus file/MCP tools, with `ask` only on its `before*` hooks; Codex governs

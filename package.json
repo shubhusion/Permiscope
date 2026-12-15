@@ -1,7 +1,7 @@
 {
   "name": "permiscope",
   "version": "2.2.3",
-  "description": "Governed side effects for cooperative agents: policy, human approval and signed audit evidence.",
+  "description": "Set rules for AI agent actions, request human approval and verify decision logs locally.",
   "main": "dist/index.js",
   "bin": {
     "permiscope": "dist/cli/index.js"

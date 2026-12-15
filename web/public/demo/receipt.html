@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Code activity receipt · Permiscope</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3fa;color:#102042;font:16px/1.5 system-ui,sans-serif}
+main{max-width:820px;margin:5vh auto;background:white;border:1px solid #d4dfea;border-radius:20px;padding:clamp(20px,5vw,46px)}
+header,article,nav{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{font-weight:700}header span{display:flex;align-items:center;gap:9px}small,footer,p{color:#425271}small,b{font:600 13px monospace;letter-spacing:.03em}
+h1{font-size:clamp(29px,5vw,43px);line-height:1.1;letter-spacing:-.04em;margin:30px 0 10px}
+article{border-top:1px solid #dde6f1;padding:18px 0}code{font-size:17px}p{margin:5px 0 0}section{margin:25px 0 0}
+b{color:#076147;background:#e3f7ed;padding:5px 10px;border-radius:6px}
+.stop{background:#ffebe9;color:#9f2f2b}.ask{background:#fff2d7;color:#805005}
+aside{background:#eff5ff;padding:18px;border-radius:12px;margin:8px 0 20px}
+footer{font-size:14px}nav{margin-top:18px;justify-content:flex-start}a{color:#1d48ab;font-weight:600}
+@media(max-width:620px){main{margin:0 auto;border-radius:0}article{gap:8px}article div{width:100%}}
+</style>
+<main>
+<header><span><img src="../brand/mark.svg" width="30" height="30" alt="">Permiscope</span><small>SAMPLE · 15 DEC 2026 · UTC</small></header>
+<h1>Claude Code activity receipt</h1>
+<p>Three requests in a disposable Linux project. Claude Code 2.1.347 used a local scripted model and the Permiscope 2.2.3 candidate.</p>
+<section aria-label="Policy decisions">
+<article><div><code>git status</code><p>15:05:43 · The host returned the working tree status.</p></div><b>ALLOWED</b></article>
+<article><div><code>node --version</code><p>15:05:45 · Outside the default command list.</p></div><b class="stop">BLOCKED</b></article>
+<article><div><code>Read review.env</code><p>15:05:47 · No reviewer was present. The host denied the read.</p></div><b class="ask">APPROVAL REQUESTED</b></article>
+</section>
+<aside><strong>Chain verified at export</strong><p>Five signatures verified across three decisions and their log anchors. No invalid signatures or missing keys.</p></aside>
+<footer>Command labels and observed outcomes come from the synthetic test session. The hook log records decisions. This summary cannot independently verify execution or the original signatures.
+<nav><a href="report.html">View the redacted CLI export</a><a href="../docs/hook-decisions.html">Generate your own</a><a href="./">Watch the demo</a></nav></footer>
+</main>
+</html>
