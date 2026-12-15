@@ -68,6 +68,21 @@ interface ExecutionOutcome {
   uncertain?: boolean;
 }
 
+/**
+ * Environment inherited by governed child processes. Permiscope control-plane
+ * variables are removed case-insensitively so a child cannot read audit keys,
+ * sidecar tokens or dashboard credentials from the host environment.
+ */
+function childProcessEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value === undefined) continue;
+    if (key.toLowerCase().startsWith('permiscope_')) continue;
+    env[key] = value;
+  }
+  return env;
+}
+
 export interface GatewayOptions {
   defaultPrincipalId?: string;
   principalProvider?: PrincipalProvider;
@@ -707,7 +722,11 @@ export class ExecutionGateway {
           typeof parameters.maxOutputBytes === 'number' ? parameters.maxOutputBytes : 1024 * 1024;
 
         return new Promise<string>((resolve, reject) => {
-          const child = spawn(program, args, { shell: false, windowsHide: true });
+          const child = spawn(program, args, {
+            shell: false,
+            windowsHide: true,
+            env: childProcessEnv(),
+          });
           let stdout = '';
           let stderr = '';
           let timedOut = false;

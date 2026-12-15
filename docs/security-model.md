@@ -43,6 +43,7 @@ token authenticates the request only, not the caller's identity.
 | **Dashboard CSRF** | CORS restricted to localhost |
 | **Unauthorized approvals** | Token-based authentication |
 | **Approval spoofing** | Caller-supplied `agentId` ignored; identity comes from a configured `principalProvider`, otherwise a static default |
+| **Control-plane env leakage** | Governed `run_command` children strip every `PERMISCOPE_*` variable (case-insensitive) while preserving other host env |
 | **Hanging approvals** | Hard timeout; non-interactive environments fail closed |
 
 ## What is NOT Protected

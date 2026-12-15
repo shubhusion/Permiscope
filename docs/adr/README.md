@@ -61,3 +61,4 @@ description. If a material decision has no ADR, add one in the same PR. See
 | [0048](./0048-protected-path-invariant-completed.md) | Protected-path invariant completed (any write-shaped action, gateway re-check) | Accepted |
 | [0049](./0049-undo-merge-hardening.md) | Undo/merge hardening: provenance-gated deletion, non-overwriting merges | Accepted |
 | [0050](./0050-report-output-sanitized.md) | Report output sanitized at every field; verifier errors never echo log content | Accepted |
+| [0052](./0052-scrub-child-process-environment.md) | Governed child processes do not inherit `PERMISCOPE_*` environment | Accepted |
