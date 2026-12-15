@@ -55,6 +55,13 @@ interface GatewayOptions {
 | `write_file` | `fs.promises.writeFile(path, content, 'utf-8')` |
 | `run_command` | `shell-quote` AST tokenization, then `spawn(argv, { shell: false })` with a timeout and output cap |
 
+Governed `run_command` children inherit the host environment except every `PERMISCOPE_*`
+variable (matched case-insensitively). Control-plane secrets such as
+`PERMISCOPE_AUDIT_SECRET`, `PERMISCOPE_SIDECAR_TOKEN` and `PERMISCOPE_DASHBOARD_TOKEN`
+are therefore not visible to spawned commands. This is a cooperative boundary, not OS
+sandboxing: a child process can still read files or launch other processes outside the
+gateway.
+
 File paths are re-resolved to a canonical path immediately before I/O and must remain
 inside the scope's `allowedPaths`. Commands containing shell operators, nested shells or
 `$`/backtick substitution are rejected.
