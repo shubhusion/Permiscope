@@ -116,7 +116,7 @@ manifest that lags a valid chain.
 | Deadlock | Single lock per file, no cross-file locking |
 | High contention | Lock held briefly; computation happens outside locks where safe |
 | Manifest crash window | Explicit `audit recover` under lock; construction never repairs |
-| Duplicate idempotency keys | Fingerprint-bound replay cache with 409 on mismatch and 503 at capacity |
+| Duplicate idempotency keys | Fingerprint-bound replay cache for committed results; 409 on mismatch and 503 at capacity; pre-execution blocks are not cached |
 
 ## Performance Considerations
 

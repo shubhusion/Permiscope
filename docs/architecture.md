@@ -56,6 +56,7 @@ and [decision records](./hook-decisions.md) for details.
   and atomically reserves a call just before the side effect.
 - **IdempotencyCache** (`src/gateway/IdempotencyCache.ts`): bounded, TTL'd replay cache
   keyed by principal and `Idempotency-Key`, bound to a canonical request fingerprint.
+  It retains only results with committed side effects.
 - **HTTP sidecar** (`src/sidecar/server.ts`): loopback API for language-agnostic clients.
 - **McpGovernor** (`src/adapters/McpGovernor.ts`): governs MCP tool calls.
 
@@ -78,7 +79,8 @@ and [decision records](./hook-decisions.md) for details.
    fact; they do not undo committed side effects.
 8. **RESULT**: a second signed record with the same `intentHash` records the outcome.
 9. **Response**: the result is returned; a matching `Idempotency-Key` replay skips steps
-   2-8, while a key reused for different contents is rejected.
+   2-8 for committed results, while pre-execution blocks and keys reused for different
+   contents are not replayed.
 
 ## Trust Boundaries
 

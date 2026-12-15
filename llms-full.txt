@@ -871,6 +871,7 @@ and [decision records](./hook-decisions.md) for details.
   and atomically reserves a call just before the side effect.
 - **IdempotencyCache** (`src/gateway/IdempotencyCache.ts`): bounded, TTL'd replay cache
   keyed by principal and `Idempotency-Key`, bound to a canonical request fingerprint.
+  It retains only results with committed side effects.
 - **HTTP sidecar** (`src/sidecar/server.ts`): loopback API for language-agnostic clients.
 - **McpGovernor** (`src/adapters/McpGovernor.ts`): governs MCP tool calls.
 
@@ -893,7 +894,8 @@ and [decision records](./hook-decisions.md) for details.
    fact; they do not undo committed side effects.
 8. **RESULT**: a second signed record with the same `intentHash` records the outcome.
 9. **Response**: the result is returned; a matching `Idempotency-Key` replay skips steps
-   2-8, while a key reused for different contents is rejected.
+   2-8 for committed results, while pre-execution blocks and keys reused for different
+   contents are not replayed.
 
 ## Trust Boundaries
 
@@ -2218,7 +2220,10 @@ Endpoints (all except `/health` require `Authorization: Bearer <token>`):
 `POST /v1/execute` accepts an optional `Idempotency-Key` header. Keys are scoped to the
 authenticated principal and bound to a canonical fingerprint of the action name,
 parameters and reason. A retry with the same key and fingerprint replays the stored
-result with `replayed: true` instead of executing again. Reusing a key for different
+result with `replayed: true` instead of executing again. Only results with committed
+side effects are cached; pre-execution blocks (for example `APPROVAL_NOT_GRANTED` or
+`BUDGET_EXCEEDED` with `sideEffects: "none"`) are not cached, so retrying the same key
+after approval or budget changes can execute. Reusing a key for different
 request contents returns HTTP `409` with code `IDEMPOTENCY_KEY_REUSE`. The cache is
 bounded (1000 completed entries and 1000 pending operations by default); when pending
 work is full, new keys return HTTP `503` with code `IDEMPOTENCY_CAPACITY`, while an
@@ -2869,7 +2874,7 @@ manifest that lags a valid chain.
 | Deadlock | Single lock per file, no cross-file locking |
 | High contention | Lock held briefly; computation happens outside locks where safe |
 | Manifest crash window | Explicit `audit recover` under lock; construction never repairs |
-| Duplicate idempotency keys | Fingerprint-bound replay cache with 409 on mismatch and 503 at capacity |
+| Duplicate idempotency keys | Fingerprint-bound replay cache for committed results; 409 on mismatch and 503 at capacity; pre-execution blocks are not cached |
 
 ## Performance Considerations
 

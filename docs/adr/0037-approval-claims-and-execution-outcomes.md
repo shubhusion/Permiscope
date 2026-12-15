@@ -67,8 +67,14 @@ existing records did not cover:
   fingerprint of the action name, parameters and reason.
 - A matching retry replays the stored result with `replayed: true`; a key reused for
   different contents returns HTTP `409` with `code: "IDEMPOTENCY_KEY_REUSE"`.
+- Only results with committed side effects are stored: `completed` and
+  `execution_uncertain` outcomes, including a RESULT evidence failure. Pre-execution
+  outcomes (`failed_before_execution`, or `sideEffects: "none"`, including blocks for
+  missing approval or exhausted budget) are returned but never cached, so a retry after
+  approval or budget changes with the same key can execute.
 - Concurrent matching requests coalesce onto one execution. Pending work is bounded; a
   new key beyond the bound returns HTTP `503` with `code: "IDEMPOTENCY_CAPACITY"`.
+  Coalesced callers receive `replayed: true` only when the shared result is cacheable.
 - The replay cache remains in-memory. Restart-safe replay requires durable storage in
   front of the sidecar.
 
@@ -93,6 +99,8 @@ existing records did not cover:
   failed request.
 - Retries are safe against accidental request changes and cannot exhaust memory with
   unbounded in-flight keys.
+- A pre-execution block does not become sticky: once approval or budget permits the
+  action, retrying with the same key is a fresh attempt rather than a cached denial.
 - A read-only verification cannot change bytes or timestamps in the evidence store.
 - Dashboard exposure is loopback-first, and the live console has no third-party network
   dependency.
@@ -112,6 +120,9 @@ existing records did not cover:
   committed, so a request failure misstates what happened.
 - **Replay by key alone** — rejected: a key typo or reuse could return another action's
   output.
+- **Cache every resolved result** — rejected: a pre-execution BLOCK would be replayed
+  after the operator grants approval or budget resets, stranding the grant and never
+  executing the action.
 - **Auto-recover in the constructor** — rejected: verification must not mutate evidence,
   and recovery must be an explicit operator action.
 - **Bind the dashboard publicly by default** — rejected: the approval console is a
