@@ -105,7 +105,7 @@
     "./package.json": "./package.json"
   },
   "overrides": {
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.31",
     "glob": "^14.0.6"
   },
   "dependencies": {
